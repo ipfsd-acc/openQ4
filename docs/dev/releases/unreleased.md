@@ -14,6 +14,10 @@ the [development roadmap](../roadmap.md) for current scope.
   room with one steady light, about as bright as before, instead of six or seven
   on the same spot. That matters most with weapon light shadows on, as on
   Quality, Ultra and Maximum (#344).
+- **Every gun draws its muzzle flash shadows once, not twice.** On Quality, Ultra
+  and Maximum, Quake 4's own flash and openQ4's brighter one each cast shadows
+  from almost the same spot. Now only the brighter one does, and Quake 4's flash
+  is shadowless again, as in the original (#344).
 - **Russian subtitles for the campaign.** Set the language to Russian and turn
   on **Dialogue Subtitles** to read the original campaign's dialogue and radio
   chatter in Russian. Voices stay as installed (#307).
@@ -770,6 +774,10 @@ the [development roadmap](../roadmap.md) for current scope.
 
 ## Upgrade Notes
 
+- **Xbox-type controllers on Windows may use a newer driver.** openQ4 now reads
+  them through Microsoft's GameInput when your PC has it. If yours stops
+  working or behaves oddly, set the Windows environment variable
+  `SDL_JOYSTICK_GAMEINPUT` to `0` to go back, and please report the model.
 - **Update your server and your players together.** Network games now use
   protocol 2.45, and 0.16.0 can't join them or host for this version. Older
   recordings still play (#315).
@@ -1368,7 +1376,11 @@ the [development roadmap](../roadmap.md) for current scope.
 - Demos recorded on servers without cheats can be paused, slowed and sped up
   again, and the playback timeline follows the position. Playback took over
   the server's cheat setting, which locked those controls.
-- The bundled libraries are updated to their latest releases. SDL 3.4.18
+- openQ4 now builds on SDL-SZ and RmlUi-SZ, speed-focused versions of the
+  libraries behind its window, input and menus. Expect the same frame rate:
+  the gain shows in small tests of the library, not in the game. Replace the
+  whole package as usual.
+- The bundled libraries are updated. SDL
   adds support for the Flydigi Apex 6 controller, stops the Keychron Q6
   System Control from appearing as a gamepad, and fixes a startup crash on
   PCs with a broken EZFRD64.DLL installed. The OpenXR loader 1.1.65 copes
