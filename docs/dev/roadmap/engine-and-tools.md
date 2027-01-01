@@ -858,17 +858,44 @@ than CORE-01 or the desktop CORE-08..CORE-13 closures.
   entity, player, clip, math, string, parser and renderer helpers, and
   commented-out code. See the
   [record](../release-completion.md#unreleased--dead-quake4doom-code-removed-core-21).
-  Remaining: about 4,900 lines that match Quake4Doom and none of the six
-  reference trees compared (Doom 3, Doom 3 BFG, Quake 4 SDK, Quake4BSE, dhewm3,
-  RBDOOM-3-BFG). Most are in `src/bse/` (1,800) and `src/renderer/` (2,000), then
-  `src/ui/`, `src/cm/` and `src/framework/`. Files that only Quake4Doom had and
-  that are still in use are `src/cm/CollisionModel.cpp`,
-  `src/framework/DeclLipSync.cpp`, `DeclMatType.cpp`, `DeclPlayback.cpp`,
-  `DeclPlayerModel.cpp`, `src/game/Game_render.cpp`, `src/game/bots/Bot.cpp`,
-  `Bot.h` and `src/renderer/OpenGL/gl_RenderTexture.cpp`. Unused entries in the
-  module interfaces wait for that work so the interface versions change once:
-  `GetRandomBotName`, `ServerSetBotUserName`, `GetNumInlinedProcClipModels`,
-  `GetCollisionModel( int )`, `PointContents`, `FindImage` and `ResizeImage`.
+  Progress, 1 January 2027, stage 2 (small live files): replaced
+  `src/cm/CollisionModel.cpp`, `src/framework/DeclMatType.cpp`,
+  `src/framework/DeclPlayerModel.cpp`, `src/framework/DeclLipSync.cpp` and
+  `src/framework/DeclPlayback.cpp` from the SDK headers, retail behavior,
+  shipped assets and openQ4 hardening invariants (tint lookup memoization,
+  checked `.hit` cache bounds, `idSuppressPlayerModelMediaCaching`, stable
+  polygon feature IDs and LP64-safe `ModelInfo` formatting). Remaining: about
+  4,800 lines that match Quake4Doom and none of the six reference trees compared
+  (Doom 3, Doom 3 BFG, Quake 4 SDK, Quake4BSE, dhewm3, RBDOOM-3-BFG); the only
+  lines left matching in those five files are SDK-mandated method signatures.
+  Most remaining lines are in `src/bse/` (1,832) and `src/renderer/` (1,789),
+  then `src/ui/`, `src/cm/` and `src/framework/`. Whole live files that only
+  Quake4Doom had and that still remain are `src/game/Game_render.cpp`,
+  `src/game/bots/Bot.cpp`, `Bot.h` and `src/renderer/OpenGL/gl_RenderTexture.cpp`.
+  Unused entries in the module interfaces wait for that work so the interface
+  versions change once: `GetRandomBotName`, `ServerSetBotUserName`,
+  `GetNumInlinedProcClipModels`, `GetCollisionModel( int )`, `PointContents`,
+  `FindImage` and `ResizeImage`.
+
+  **Stage 2 validation, 1 January 2027.** Windows x64 debug builds, links and
+  stages with zero compiler warnings across all five replaced files; `5 / 5`
+  targeted native Meson tests (`openq4-cm-real-parallel`,
+  `openq4-imported-game-regressions` `74 / 74`, `openq4-material-compiler`,
+  `openq4-save-codec`, `openq4-savegame-durability`) and `7 / 7` targeted
+  Python contract/portability checks (`decl_checksum_stability_contract.py`,
+  `linux_arm64_source_portability.py`, `material_hit_map_lifetime.py`,
+  `audio_subtitles.py`, `savegame_restore_events.py`,
+  `macos_gamelibs_alignment.py`, `repository_path_portability.py`) pass.
+  WSL2 Ubuntu Linux x64 GCC 13 builds `openQ4-client_x64`, `openQ4-ded_x64` and
+  `openq4-cm-real-parallel-test` and passes `openq4-cm-real-parallel` (a
+  follow-up edit cleared 4 C++20 `-Wdeprecated-enum-enum-conversion` warnings on
+  `PBFL_*` masks in `DeclPlayback.cpp`). Against staged `.install/`:
+  `windows_dedicated_server_smoke.py` passes; `writeDeclFile` + `checkDecls`
+  pass (`0` decl errors); `game_mode_switch_smoke.py` (SP/MP/SP) passes; and a
+  live `game/medlabs` OpenGL audit executes `collisionModelInfo 0`, parses all
+  `21 / 21` `materialType` and `14 / 14` retail `playback` decls plus
+  representative `playerModel` and `lipSync` decls with `0` errors or defaulted
+  decls. Not run locally: macOS, Android, Linux ARM64 and GLES builds.
 
   **Stage 1 validation, 1 January 2027.** The Windows x64 debug build compiles,
   links and stages with no errors or compiler warnings. A second reachability
@@ -917,16 +944,15 @@ than CORE-01 or the desktop CORE-08..CORE-13 closures.
      `src/bse/` again without that reference; the total will rise.
   2. Retire the unused interface entries above with one `GAME_API_VERSION` and
      `RENDER_API_VERSION` change, and update the tests that pin both numbers.
-  3. Replace the small live files that only Quake4Doom had: the four `Decl*.cpp`
-     files, `CollisionModel.cpp`, `Bot.cpp`, `Bot.h`, `gl_RenderTexture.cpp` and
-     `Game_render.cpp`.
+  3. Replace the remaining live files that only Quake4Doom had: `Bot.cpp`,
+     `Bot.h`, `gl_RenderTexture.cpp` and `Game_render.cpp`.
   4. Rewrite `src/bse/` against retail effect behavior, one class at a time. Its
      parser, particle and segment-template files hold most of the lines.
   5. Rewrite the renderer parts, starting with `draw_common.cpp` (613 lines),
      `draw_arb2.cpp` (436) and `tr_rendertools.cpp` (233), with image comparisons
      on OpenGL and Vulkan.
   6. Finish `src/ui/`, `src/cm/`, `src/framework/`, `src/sound/` and the rest, then
-     the remaining `jmarshall` comments (219 in 55 files), and last the credits.
+     the remaining `jmarshall` comments (218 in 54 files), and last the credits.
 
   Steps 2 to 6 are a proposed order. Land each as its own change.
 

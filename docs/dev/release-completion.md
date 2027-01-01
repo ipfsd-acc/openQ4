@@ -16,6 +16,32 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — Quake4Doom-derived decl and collision model files replaced (CORE-21)
+
+Stage 2 of replacing Quake4Doom-derived code. Replaces five small live engine
+source files from scratch against the Quake 4 SDK, retail asset behavior and
+openQ4's hardening invariants. Nothing changes for players.
+
+- **Files replaced:** `src/cm/CollisionModel.cpp`,
+  `src/framework/DeclMatType.cpp`, `src/framework/DeclPlayerModel.cpp`,
+  `src/framework/DeclLipSync.cpp` and `src/framework/DeclPlayback.cpp`.
+- **Preserved openQ4 improvements:** per-tint lookup memoization and overflow-checked
+  `.hit` cache loading for hit material maps, `idSuppressPlayerModelMediaCaching`
+  for fast main-menu dropdowns, stable polygon feature ID lookup and LP64-safe
+  `ModelInfo` formatting, duplicate-timestamp and zero-duration guards in
+  playback recording/finishing, and zero C++20 enum-bitwise warnings.
+- **Unchanged:** network protocol, save version, game/renderer module API
+  versions and credits.
+- **Checked:** Windows x64 debug builds, stages and passes `5 / 5` targeted
+  native Meson tests and `7 / 7` targeted Python contract/portability checks;
+  WSL2 Linux x64 builds client/dedicated/`openq4-cm-real-parallel-test` and
+  passes `openq4-cm-real-parallel`; staged `.install/` passes
+  `windows_dedicated_server_smoke.py`, `game_mode_switch_smoke.py` (SP/MP/SP),
+  `writeDeclFile` + `checkDecls`, and a live `game/medlabs` OpenGL audit
+  parsing all `21 / 21` `materialType` and `14 / 14` `playback` decls plus
+  `collisionModelInfo 0`, `playerModel` and `lipSync` decls with `0` errors.
+  macOS, Android, Linux ARM64 and GLES builds are left to CI.
+
 ## Unreleased — Dead Quake4Doom code removed (CORE-21)
 
 Stage 1 of replacing the code openQ4 took from Quake4Doom. It removes what
