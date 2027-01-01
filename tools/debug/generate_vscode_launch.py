@@ -5,7 +5,7 @@ The JSON is generated: edit the tables here and rerun this script.
 tools/tests/vscode_fast_build.py fails while launch.json holds anything else
 (formatting aside, so reformatting it in the editor is harmless).
 
-Every configuration runs the client that the VS Code build task stages into
+Desktop configurations run the client that the VS Code build task stages into
 .install, with .home as the savepath, and pins the archived CVars that decide
 what a launch exercises, so a value left in .home/<game>/openQ4Config.cfg
 cannot change it: r_renderApi (each launch is a GL and Vulkan pair),
@@ -15,6 +15,7 @@ ui_autoJoin 0 in multiplayer, which opens at the join screen.
 
 fs_basepath is left unset: the engine finds the installed Quake 4 through
 Steam or GOG, or OPENQ4_QUAKE4_PATH, so no machine's path is baked in.
+Steam Frame entries start the installed Android debug package via Lepton.
 
 Each group gets a separator in the Run and Debug list. VS Code orders the
 groups by name, so every name starts with its position.
@@ -326,6 +327,21 @@ def configuration(launch: Launch, renderer: tuple[str, str], group: str, order: 
     }
 
 
+def steamframe_configuration(mode: str, order: int) -> dict[str, object]:
+    # VS Code's built-in terminal launcher runs adb via the helper. SDL's
+    # Android activity supplies the renderer, retained UI and join settings.
+    command = f"tools/debug/steamframe.py {mode.lower()}"
+    return {
+        "name": f"({mode}) Steam Frame Lepton — GLES",
+        "type": "node-terminal",
+        "request": "launch",
+        "presentation": {"group": "12 Steam Frame Lepton", "order": order},
+        "cwd": "${workspaceFolder}",
+        "command": f"python3 {command}",
+        "windows": {"command": f"python {command}"},
+    }
+
+
 def build() -> dict[str, object]:
     configurations = []
     for group, launches in GROUPS:
@@ -334,6 +350,8 @@ def build() -> dict[str, object]:
             for renderer in launch.renderers:
                 order += 1
                 configurations.append(configuration(launch, renderer, group, order))
+    configurations.extend(steamframe_configuration(mode, order)
+                          for order, mode in enumerate(("SP", "MP"), start=1))
     names = [config["name"] for config in configurations]
     duplicates = sorted({name for name in names if names.count(name) > 1})
     if duplicates:
@@ -396,7 +414,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{options.output}: {count} configurations, up to date")
         return 0
     options.output.write_text(render(launch), encoding="utf-8")
-    print(f"Wrote {count} configurations in {len(GROUPS)} groups to {options.output}")
+    groups = {config["presentation"]["group"] for config in launch["configurations"]}
+    print(f"Wrote {count} configurations in {len(groups)} groups to {options.output}")
     return 0
 
 

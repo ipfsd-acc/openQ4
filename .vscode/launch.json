@@ -6320,6 +6320,24 @@
             ],
             "cwd": "${workspaceFolder}\\.install",
             "console": "integratedTerminal"
+        },
+        {
+            "name": "(SP) Steam Frame Lepton — GLES",
+            "type": "node-terminal",
+            "request": "launch",
+            "presentation": {"group": "12 Steam Frame Lepton", "order": 1},
+            "cwd": "${workspaceFolder}",
+            "command": "python3 tools/debug/steamframe.py sp",
+            "windows": {"command": "python tools/debug/steamframe.py sp"}
+        },
+        {
+            "name": "(MP) Steam Frame Lepton — GLES",
+            "type": "node-terminal",
+            "request": "launch",
+            "presentation": {"group": "12 Steam Frame Lepton", "order": 2},
+            "cwd": "${workspaceFolder}",
+            "command": "python3 tools/debug/steamframe.py mp",
+            "windows": {"command": "python tools/debug/steamframe.py mp"}
         }
     ]
 }

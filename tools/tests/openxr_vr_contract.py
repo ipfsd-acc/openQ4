@@ -3,7 +3,7 @@
 
 Pins what keeps VR safe to ship without a headset in CI:
 - the Khronos loader is pinned, built statically and only into the SDL3 client
-  on Windows and Linux, and on Android into the Meta Quest flavor and the
+  on Windows and Linux, and on Android into Quest, Steam Frame and the
   diagnostic emulator; dedicated servers and the test runtime never install it;
 - the renderer and game ABIs grew append-only (render API 21, game API 50)
   and renderView_t's off-axis fields default to a symmetric view;
@@ -13,7 +13,7 @@ Pins what keeps VR safe to ship without a headset in CI:
   before the engine destroys a swapchain, and the test runtime speaks it too;
 - an OpenGL renderer on EGL (native Wayland, render API 32) binds through
   XR_MNDX_egl_enable, which the test runtime speaks on Linux;
-- on Android (AND-05, Meta Quest) the loader is upstream's JNI runtime-broker
+- on Android (AND-05, Quest and Steam Frame) the loader is upstream's JNI runtime-broker
   build, initialized with the app's Java handles; the GLES module presents
   through XR_KHR_opengl_es_enable with its program and texture caches told of
   the sRGB decode draw, and the test runtime speaks it for the emulator;
@@ -92,7 +92,7 @@ def check_build() -> None:
     require(meson, "openxr_android = host_system == 'android' and (get_option('android_headset') or host_cpu_family == 'x86_64')\n"
                    "build_openxr = build_engine and use_sdl3_backend and not openxr_option.disabled() \\\n"
                    "  and (host_system == 'windows' or host_system == 'linux' or openxr_android)",
-            "OpenXR is limited to the SDL3 client on Windows and Linux and Android's Quest flavor and emulator")
+            "OpenXR is limited to the SDL3 client on Windows and Linux and Android's headset and emulator builds")
     snapshot = meson.index("openq4_dedicated_sources = openq4_engine_sources")
     client_sources = meson.index("openq4_engine_sources += files('src/sys/openxr/OpenXRSystem.cpp', "
                                  "'src/sys/openxr/OpenXRRuntimeProbe.cpp')")

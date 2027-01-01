@@ -49,6 +49,12 @@ uses `-Popenq4Abi=x86_64` and its matching stage. It produces a debug APK under
 `com.darkmatter.openq4.emulator` and keeps separate saves/data. Release packaging
 is disabled for that ABI; it is not a published phone upgrade.
 
+For [Steam Frame through Lepton](../../docs/dev/android-build.md#steam-frame-through-lepton),
+configure the ARM64 stage with `-Dandroid_headset=true -Dandroid_headset_target=steamframe`
+and package it with `-Popenq4SteamFrame=true`. The Steam Frame debug APK has its
+own package ID, `com.darkmatter.openq4.steamframe`, and separate SP and MP
+shortcuts in VS Code. Standalone play still needs testing on a Frame.
+
 The experimental [Meta Quest flavor](../../docs/dev/android-build.md#meta-quest-flavor)
 packages an arm64-v8a stage configured with `-Dandroid_headset=true`; add
 `-Popenq4Quest=true`. It uses application ID `com.darkmatter.openq4.quest`,

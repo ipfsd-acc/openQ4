@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Verify a signed phone release, diagnostic emulator or Meta Quest headset APK against its stage.
+"""Verify a signed phone, diagnostic emulator, Quest or Steam Frame APK against its stage.
 
 Each variant has its own identity, ABI, signing role and manifest shape
 (docs/dev/platform-recovery-review.md, Android selection and package
-matrix). The Quest flavor is the phone build declared as an immersive OpenXR
+matrix). Each headset flavor is the phone build declared as an immersive OpenXR
 headset app: the same native libraries (the OpenXR loader links into the
 client), the openq4-headset marker asset, the head-tracking requirement, the
-OpenXR permission and immersive category and the supported-device list.
+OpenXR permission and immersive category. Only Quest declares Meta devices.
 Phone and emulator APKs must carry none of that, and no distributable APK
 may carry the headset-free OpenXR test runtime."""
 from __future__ import annotations
@@ -32,20 +32,19 @@ class Variant:
     headset: bool = False
 
 
-# The Quest identity is the flavor's own until AND-05 settles distribution;
-# it never shares the phone's, so neither APK can replace the other.
+# Separate identities keep the installations and saves independent.
 VARIANT_TABLE = {
     'phone': Variant('arm64-v8a', 'com.darkmatter.openq4', False),
     'emulator': Variant('x86_64', 'com.darkmatter.openq4.emulator', True),
     'quest': Variant('arm64-v8a', 'com.darkmatter.openq4.quest', False, headset=True),
+    'steamframe': Variant('arm64-v8a', 'com.darkmatter.openq4.steamframe', False, headset=True),
 }
 # (abi, package, debuggable) for existing callers.
 VARIANTS = {name: (v.abi, v.package, v.debuggable) for name, v in VARIANT_TABLE.items()}
 SETUP_FONTS = {'fonts/marine.ttf', 'fonts/lowpixel.ttf'}
 HEADSET_MARKER = 'openq4-headset'
 XR_TEST_RUNTIME = 'libopenq4-xr-test-runtime.so'
-# What makes an APK an immersive headset app; a Quest APK needs all of them and
-# a phone or emulator APK none of the first three.
+# Quest adds an Oculus category to the shared Khronos category.
 HEADSET_FEATURE = 'android.hardware.vr.headtracking'
 HEADSET_PERMISSION = 'org.khronos.openxr.permission.OPENXR'
 HEADSET_CATEGORIES = ('org.khronos.openxr.intent.category.IMMERSIVE_HMD', 'com.oculus.intent.category.VR')
@@ -84,7 +83,7 @@ def _value(raw: str) -> str:
 
 
 def verify_headset_manifest(xmltree: str, variant: str) -> None:
-    """A Quest APK declares itself an immersive headset app; nothing else may."""
+    """Both headsets require OpenXR. Only Quest uses Meta's manifest entries."""
     headset = variant_info(variant).headset
     elements = manifest_elements(xmltree)
     names = [(element, _value(attributes.get('name', ''))) for element, attributes in elements]
@@ -95,16 +94,19 @@ def verify_headset_manifest(xmltree: str, variant: str) -> None:
     devices = [attributes for element, attributes in elements
                if element == 'meta-data' and _value(attributes.get('name', '')) == HEADSET_DEVICES]
     if not headset:
-        if feature or immersive or permission:
+        if feature or immersive or permission or devices:
             raise ValueError(f'{variant} APK must not declare the OpenXR headset feature, permission or immersive category')
         return
     if not feature or not any(re.search(r'\(type 0x12\)0xffffffff', attributes.get('required', '')) for attributes in feature):
-        raise ValueError('Quest APK must require head tracking (android.hardware.vr.headtracking)')
+        raise ValueError(f'{variant} APK must require head tracking (android.hardware.vr.headtracking)')
     if not permission:
-        raise ValueError('Quest APK must request the OpenXR runtime permission')
-    if set(immersive) != set(HEADSET_CATEGORIES):
-        raise ValueError('Quest APK must open the game as an immersive OpenXR activity')
-    if not devices or not _value(devices[0].get('value', '')):
+        raise ValueError(f'{variant} APK must request the OpenXR runtime permission')
+    if variant == 'steamframe' and any(name.startswith('com.oculus.') for _, name in names):
+        raise ValueError('Steam Frame APK must omit Quest-specific declarations')
+    categories = HEADSET_CATEGORIES if variant == 'quest' else HEADSET_CATEGORIES[:1]
+    if set(immersive) != set(categories):
+        raise ValueError(f'{variant} APK must open the game as an immersive OpenXR activity')
+    if variant == 'quest' and (not devices or not _value(devices[0].get('value', ''))):
         raise ValueError('Quest APK must name its supported headsets')
 
 
@@ -169,8 +171,8 @@ def verify_payload(apk: Path, stage: Path, version: str, variant: str = 'phone',
         expected['assets/' + name] = stage / name
     marker = stage / HEADSET_MARKER
     if headset != marker.is_file():
-        raise ValueError(f'The {HEADSET_MARKER} marker belongs to Quest stages only' if not headset
-                         else f'Quest stage must carry the {HEADSET_MARKER} marker asset')
+        raise ValueError(f'The {HEADSET_MARKER} marker belongs to headset stages only' if not headset
+                         else f'{variant} stage must carry the {HEADSET_MARKER} marker asset')
     if headset:
         expected['assets/' + HEADSET_MARKER] = marker
     with zipfile.ZipFile(stage / 'baseoq4/pak0.pk4') as content:
@@ -242,7 +244,7 @@ def verify_tools(apk: Path, tools: Path, certificate: Path, version: str, varian
         if token not in badging:
             raise ValueError(f'APK manifest mismatch: {token}')
     if not debuggable and 'application-debuggable' in badging:
-        raise ValueError(f'{"Quest" if variant_info(variant).headset else "Release"} APK must not be debuggable')
+        raise ValueError(f'{variant.capitalize()} APK must not be debuggable')
     if debuggable and 'application-debuggable' not in badging:
         raise ValueError('Emulator APK must be a diagnostic debuggable build')
     manifest = run('aapt', 'dump', 'xmltree', str(apk), 'AndroidManifest.xml')
@@ -260,7 +262,7 @@ def main() -> None:
     parser.add_argument('--certificate', type=Path, required=True)
     parser.add_argument('--variant', choices=sorted(VARIANTS), default='phone',
                         help='phone verifies the production release; emulator requires a separate debug package; '
-                             'quest requires the immersive OpenXR headset flavor')
+                             'quest and steamframe require their respective immersive OpenXR packages')
     args = parser.parse_args()
     if not re.fullmatch(r'\d{1,3}\.\d{1,3}\.\d{1,3}', args.version):
         parser.error('Invalid release version')

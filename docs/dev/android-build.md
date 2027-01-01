@@ -211,6 +211,68 @@ given `.tmp` directory. With `--check-budgets` it compares the run against the
 per-model limits in
 [`android-device-budgets.json`](android-device-budgets.json).
 
+## Steam Frame through Lepton
+
+This experimental ARM64 APK targets standalone play through Valve's Android
+container. Gameplay still needs testing on a physical Frame. For PC streaming,
+use the [desktop VR build](../user/vr.md#quick-start).
+
+### Build the debug APK
+
+Prepare the Android dependencies and cross file [as above](#toolchain-and-dependencies).
+Use the same SDL source tree for both builds. With Java 17 or 21, Gradle 8.12,
+Android SDK platform 35 and Build Tools 35.0.0 installed, set `ANDROID_HOME`
+to your SDK. From the checkout root in PowerShell, run
+
+```powershell
+$sdl = (Resolve-Path subprojects/SDL-SZ-7cf6060f87b60a0ed46a5962a2d8011e051eb083).Path
+$deps = (Resolve-Path .tmp/android-build/deps).Path
+powershell -ExecutionPolicy Bypass -File tools/build/meson_setup.ps1 setup builddir/android-steamframe --cross-file .tmp/android-build/arm64.ini "-Dandroid_deps_root=$deps" -Dandroid_headset=true -Dandroid_headset_target=steamframe -Dopenxr=enabled -Dbuildtype=release -Db_ndebug=true
+powershell -ExecutionPolicy Bypass -File tools/build/meson_setup.ps1 compile -C builddir/android-steamframe -j 8
+powershell -ExecutionPolicy Bypass -File tools/build/meson_setup.ps1 install -C builddir/android-steamframe --no-rebuild --skip-subprojects
+gradle -p mobile/android "--project-cache-dir=$PWD/.tmp/steamframe-gradle" "-Psdl3SourceRoot=$sdl" -Popenq4SteamFrame=true assembleDebug
+```
+
+The native stage lives in `.install/android/steamframe/arm64-v8a/`. Gradle
+checks its variant and headset marker, then writes
+`builddir/android-apk-steamframe/app/outputs/apk/debug/app-debug.apk`.
+The package ID is `com.darkmatter.openq4.steamframe`. It has its own saves
+and uses the Khronos immersive category without the Quest device list.
+
+### Launch SP or MP from VS Code
+
+1. Install Android platform tools and put `adb` on your path. Enable Developer
+   Mode on the Frame and open **Lepton Development** from its Steam Library.
+   The default Wi-Fi target is `frame:5555`. For a different hostname, set
+   `OPENQ4_LEPTON_SERIAL` to `hostname:5555` before opening VS Code. For USB,
+   run `adb forward tcp:5555 tcp:5555` and set the variable to `localhost:5555`.
+   See [Valve's Lepton connection guide](https://partner.steamgames.com/doc/steamhardware/steamframe/adb_lepton).
+2. Run **Terminal → Run Task → Install openQ4 (Steam Frame Lepton)** after each
+   rebuild, or use `python tools/debug/steamframe.py install`. This updates the
+   debug APK in place. Back up your saves before switching signing keys.
+3. Supply your own Quake 4 1.4.2 files using [Android setup](../user/android-setup.md).
+   For a direct transfer to primary storage over Wi-Fi, use
+
+   ```powershell
+   adb -s frame:5555 shell mkdir -p /sdcard/Android/data/com.darkmatter.openq4.steamframe/files/q4base
+   adb -s frame:5555 push "E:/SteamLibrary/steamapps/common/Quake 4/q4base/." /sdcard/Android/data/com.darkmatter.openq4.steamframe/files/q4base/
+   ```
+
+4. In **Run and Debug**, select **(SP) Steam Frame Lepton — GLES** or
+   **(MP) Steam Frame Lepton — GLES** and press **F5**. Exit the running
+   game before switching modes. The shortcuts start the installed debug APK,
+   check your files and open the selected mode. Multiplayer leaves auto-join
+   off. The terminal reports Android startup only. Confirm stereo gameplay,
+   aiming and controls in a map on the headset.
+
+Replace `frame:5555` in manual commands with your connected serial. To read the
+debug build's engine log, run `adb -s frame:5555 shell run-as com.darkmatter.openq4.steamframe cat files/saves/baseoq4/logs/openq4.log`.
+
+For a signed build, select `steamframe` in **Android APK** or set
+`OPENQ4_ANDROID_VARIANT=steamframe` in the release build environment.
+The workflow checks the signed APK with `verify_android_apk.py --variant steamframe`.
+Release builds ignore the VS Code mode shortcut. Choose SP or MP in setup.
+
 ## Meta Quest flavor
 
 The standalone headset build is the phone build declared as an immersive
@@ -268,7 +330,7 @@ configures Meson with `-Dandroid_headset=true` in `builddir/android-quest`,
 packages with `-Popenq4Quest=true` into `builddir/android-apk-quest`, and runs
 `verify_android_apk.py --variant quest`.
 
-Phones carry no OpenXR: only the Quest flavor and the diagnostic x86_64
+Phones carry no OpenXR. Only the Quest and Steam Frame builds and the diagnostic x86_64
 emulator build it. The emulator checks the headset path without a headset:
 package its debug APK with `-Popenq4XrTestRuntime=<build>/libopenq4-xr-test-runtime.so`
 (Gradle refuses the property for any other variant), then run

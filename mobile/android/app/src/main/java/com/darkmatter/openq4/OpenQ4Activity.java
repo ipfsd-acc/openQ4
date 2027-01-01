@@ -191,7 +191,7 @@ public final class OpenQ4Activity extends SDLActivity {
         SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_BACK);
     }
 
-    /** The Meta Quest flavor (Gradle -Popenq4Quest=true) carries the openq4-headset asset. */
+    /** Both Quest and Steam Frame packages carry the openq4-headset asset. */
     static boolean headsetBuild(AssetManager assets) {
         try (InputStream marker = assets.open("openq4-headset")) {
             return true;
@@ -269,6 +269,9 @@ public final class OpenQ4Activity extends SDLActivity {
                     "+set", "vr_enable", "1",
                     "+set", "in_touchControls", "0",
                     "+set", "vr_mirror", "0"));
+                if ("com.darkmatter.openq4.steamframe".equals(getPackageName())) {
+                    arguments.addAll(Arrays.asList("+set", "ui_retained", "1"));
+                }
             }
             String language = SetupLanguage.engine(getIntent().getStringExtra("setup_language"));
             if (language != null) {
