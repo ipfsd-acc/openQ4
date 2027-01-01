@@ -62,16 +62,21 @@ default. OpenGL and Vulkan draw both; OpenGL ES draws neither, and its rows wait
 
 ## Unreleased — Loading guns by hand in VR (VR-10)
 
-**Manual Reload** (`vr_manualReload`, off by default) lets VR players load the
-campaign's guns with their hands. The off hand's grip pulls a magazine or X
-drops it, a fresh one comes from the belt or over the shoulder, and it goes in
-at the gun. A gun fired dry then needs its bolt or slide. The shotgun is pumped
-after each shot and takes shells at its gate, up to four from one handful.
+Turn on **Manual Reload** (`vr_manualReload`, off by default) to load your
+guns by hand in the campaign. Pull the magazine out with your off hand or
+press X to drop it. Grab a fresh one from your belt or over your shoulder
+and push it into place. If you fired the gun dry, pull back the machinegun's
+bolt or the grenade launcher's slide and let go.
+
+The shotgun takes up to four shells per handful at the loading gate.
+Pull the pump back and push it forward after every shot, even with the magazine
+upgrade. If you let go or tracking drops briefly on the way forward, the pump
+now waits for you to finish the stroke.
 
 - **Which guns.** Machinegun, shotgun (shells, or magazines with its upgrade),
   hyperblaster, grenade launcher, nailgun, railgun and napalm launcher, with The
-  Awakening's own napalm launcher (`weapon_goobgun`). The rest have no magazine
-  and work as before.
+  Awakening's own napalm launcher (`weapon_goobgun`). The rocket launcher and
+  dark matter gun still load the next round automatically.
 - **What stays.** With the option off, everything. Multiplayer, whose guns have
   no magazines, the network protocol and both campaigns' save formats. Only stock
   models, animation frames and sounds are used.

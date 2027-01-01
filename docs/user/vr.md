@@ -366,12 +366,13 @@ pull the trigger on a gun that is not ready. Once you know the moves, choose
    the grenade launcher's slide, pull it back and let go. The other guns are
    ready as soon as the magazine is in.
 
-**The shotgun** works its own way. After each shot, take hold of the pump, pull
-it back to throw out the empty shell and push it forward again. To load it,
-take shells from your belt, up to four at once, and hold your hand by the
-loading gate under the gun: they go in one after another. Once you find the
-shotgun's magazine upgrade, it takes magazines like the rest, and still needs
-its pump.
+**Cock the shotgun after every shot.** Grip the pump with your off hand, pull
+it back to eject the empty shell, then push it forward to chamber the next one.
+If you let go halfway forward, grab the pump again and finish the stroke.
+
+To reload, take up to four shells from your belt and hold them at the loading
+gate under the gun. They go in one at a time. The magazine upgrade replaces
+the loading gate, but you still need to pump after each shot.
 
 Good to know:
 

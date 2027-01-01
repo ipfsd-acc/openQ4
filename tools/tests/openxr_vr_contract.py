@@ -936,6 +936,8 @@ def check_haptics() -> None:
 
 def check_manual_reload() -> None:
     """Loading the guns by hand (vr_manualReload): a choice, the campaign's alone, on the stock models."""
+    from openxr_vr_manual_reload_smoke import WEAPONS
+
     require(read("src/framework/VRSystem.cpp"), 'idCVar vr_manualReload( "vr_manualReload", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER',
             "loading by hand is off by default")
     require(read("src/game/VRReload.cpp"), 'GetCVarInteger( "vr_manualReload" ) != 1', "its guide has a choice of its own")
@@ -948,6 +950,12 @@ def check_manual_reload() -> None:
     for kind in ("rvWeaponMachinegun", "rvWeaponShotgun", "rvWeaponHyperblaster", "rvWeaponGrenadeLauncher", "rvWeaponNailgun",
                  "rvWeaponRailgun", "WeaponNapalmGun", "WeaponGoobGun"):
         require(glue, f'{{ "{kind}",', "every gun with a magazine is loaded by hand")
+    specs = glue.split("vrReloadSpecs[] = {", 1)[1].split("};", 1)[0]
+    variants = re.findall(r'\{\s*"([^"]+)",\s*(-?\d+),', specs)
+    tested = [(kind, "-1") for _, kind in WEAPONS.values() if kind != "rvWeaponShotgun"]
+    tested.extend([("rvWeaponShotgun", "0"), ("rvWeaponShotgun", "1")])
+    if sorted(variants) != sorted(tested):
+        raise AssertionError(f"manual reload gameplay coverage differs from vrReloadSpecs: {variants} vs {tested}")
     weapon = read("src/game/Weapon.cpp")
     require(weapon, "vrReload.Step( *this )", "the hands are read before the weapon's states run")
     for archive in ("void rvWeapon::Save (", "void rvWeapon::Restore ("):

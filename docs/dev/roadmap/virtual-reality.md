@@ -486,8 +486,18 @@ and AND-05.
   in; `VRWristDisplay.cpp` draws them, with either status display. Multiplayer
   guns have no magazines, so nothing of it runs there. The Virtual Reality
   tab's columns were full; Separate VR Profile moved into the VR PROFILE dialog
-  to make room. `openxr_vr_manual_reload_smoke.py` steers the scripted hands by
-  the places the game reports and checks every gun, ammunition counts, dry fire,
-  the two actions and the pump, the guide's steps in order, left-handed, `vr_body 0`, the option off and
-  The Awakening, whose goob gun is the napalm launcher on the same joints. Open:
-  checklist 3.27 to 3.32 on a headset.
+  to make room. `openxr_vr_manual_reload_smoke.py` uses the grip positions the
+  game reports. It checks each hand with every supported weapon, including
+  The Awakening's goob gun. Both hands empty and refill the shotgun before
+  either gets its magazine upgrade. The test counts cases and rounds, checks
+  dry triggers and the guide, and works the pump with and without two-handed
+  aim. The Windows OpenGL runs used `--profile frame` in the base campaign
+  and `--profile touch --game q4xbase` in The Awakening. Each logged 20
+  shotgun shots, 20 ejected cases and 20 completed strokes across both hands
+  and both variants. Native tests cover losing the grip or tracking halfway
+  forward. Once open, the pump waits for the hand to close it.
+
+  The wrist display copies text quads into the game's cache and releases
+  the original list in the engine so the Windows debug runtimes each free
+  their own allocations.
+  Checklist items 3.27 through 3.32 still need a physical headset.
