@@ -16,6 +16,78 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — VHS mode and chromatic aberration
+
+Two opt-in screen filters under **Settings → Display → Effects →
+Post-Processing**, applied on the next frame, left alone by presets, and off by
+default. OpenGL and Vulkan draw both; OpenGL ES draws neither, and its rows wait.
+
+- **Chromatic aberration** (`r_chromaticAberration`, `r_chromaticAberrationAmount`)
+  is a scene pass: after the underwater view and before the HUD, main view only.
+- **VHS mode** (`r_vhs`, `r_vhsAmount`, `r_vhsColorBleed`, `r_vhsNoise`,
+  `r_vhsWobble`) is a back-buffer pass over the whole frame, before the CRT
+  filter. It runs on the frame's own clock, so it plays at one speed at any
+  frame rate and through the Vulkan render thread.
+- **The sound of VHS mode** (`s_vhs`, `src/sound/SoundTape.{h,cpp}`) varies every
+  voice's pitch by up to 0.85%, takes 9 dB off at 5 kHz on the direct path and
+  both reverb sends, and loops generated hiss on a source of its own. The speed
+  error averages to zero and stays out of the sample clock, so sound does not
+  drift from the picture. Voice chat is untouched. Without OpenAL filters (Apple's
+  own OpenAL) the treble stays.
+- **Fringe quality.** A fringe takes 8 samples when narrow and up to 32 when wide.
+  With a fixed 8, strength 4 showed steps.
+- **One picture on both renderers.** The GLSL and Vulkan shaders share their
+  bodies word for word, and `src/renderer/ScreenFilters.h` clamps the settings for
+  both. On Vulkan the two passes share the last free post pipeline kind and are
+  told apart by a specialization value.
+- **VR.** Both settings belong to the VR profile and start off there.
+- **Checked in the game.** The start of `game/airdefense1`, 1920x1080, Windows,
+  RTX 4060 Laptop, OpenGL and Vulkan: both filters alone, together, at other
+  strengths, with the CRT filter and over the main menu. The centre of the view is
+  unchanged by chromatic aberration, and switching a filter off restores the
+  picture. Vulkan's validation layer reported nothing.
+- **Heard in the game.** The mix of an OpenGL run, with a test tone of 1 kHz and
+  8 kHz: VHS mode moved the pitch between -0.68% and +0.63%, lowered 8 kHz by 15 dB
+  and left 1 kHz alone. `s_vhs 0` brought the plain sound back with the picture
+  still on. The hiss alone measured -43.8 dBFS, came back after `s_restart`, and
+  left digital silence when VHS mode went off.
+- **Not measured.** Frame time, HDR output, a headset, Linux and macOS.
+
+## Unreleased — Loading guns by hand in VR (VR-10)
+
+**Manual Reload** (`vr_manualReload`, off by default) lets VR players load the
+campaign's guns with their hands. The off hand's grip pulls a magazine or X
+drops it, a fresh one comes from the belt or over the shoulder, and it goes in
+at the gun. A gun fired dry then needs its bolt or slide. The shotgun is pumped
+after each shot and takes shells at its gate, up to four from one handful.
+
+- **Which guns.** Machinegun, shotgun (shells, or magazines with its upgrade),
+  hyperblaster, grenade launcher, nailgun, railgun and napalm launcher, with The
+  Awakening's own napalm launcher (`weapon_goobgun`). The rest have no magazine
+  and work as before.
+- **What stays.** With the option off, everything. Multiplayer, whose guns have
+  no magazines, the network protocol and both campaigns' save formats. Only stock
+  models, animation frames and sounds are used.
+- **Menus.** Manual Reload is on the Virtual Reality tab in all 12 languages, on
+  both interfaces, and rests with head aim and in multiplayer. That tab was full,
+  so **Separate VR Profile** moved into its **VR Settings Profile** dialog.
+- **The guide.** **With Guide** (1) shows the next step at the gun: brackets on
+  the part to reach, chevrons the way to move it, and a panel with a picture, the
+  step's name and how many are left. It appears when the player hesitates or pulls
+  the trigger of a gun that is not ready. **Without Guide** (2) leaves it out.
+- **The wrist** shows RACK when only the bolt or pump is left to work.
+- **What to do.** The engine and game modules must come from the same build
+  (`GAME_API_VERSION` 75).
+- **Checked** on the simulated headset by `openxr_vr_manual_reload_smoke.py`, on
+  OpenGL: every gun above, right- and left-handed holds, the body with and without
+  arms, the option off, and The Awakening. On Vulkan: every base-game gun, right-
+  handed. Ammunition counts, dry fire, the bolt, the slide and the pump come from
+  the game's own log, as does the guide's order; the look of the steps and the
+  guide was reviewed in captures, also in Russian, without anti-aliasing, with
+  reduced motion and with the HUD in front. The rules have native tests.
+- **Not checked.** No real headset has run it: reach, comfort and vibration
+  strength are [checklist](vr-headset-qualification.md) 3.27 to 3.32.
+
 ## Unreleased — SDL-SZ and RmlUi-SZ replace SDL and RmlUi
 
 The bundled SDL 3.4.18 and RmlUi 6.3 give way to two optimized forks,
@@ -38,7 +110,12 @@ its hash, and both libraries keep their original licences.
   environment restores the old choice. The fork also drops the
   Windows.Gaming.Input and raw input drivers, which openQ4 never turned on.
 - **Linux.** Building with IBus or Fcitx input methods no longer needs the IBus
-  development package.
+  development package. On Wayland the first ported build hung on every quit:
+  openQ4's build file never turned on native recursive mutexes for Linux, and
+  SDL's emulation of them deadlocks after a condition wait, which the fork's new
+  Wayland job thread does. They are on now, and the Wayland renderer cases pass
+  with libdecor, without it, with synchronous window operations and on Vulkan
+  (x64, GCC, headless Weston). No release had the hang.
 - **Speed.** Against SDL 3.4.18 on one Windows PC, SDL-SZ took 10 to 37% less
   time in small tests of single SDL calls and used about 0.9 MB more memory.
   Frame rates in the game were the same. RmlUi-SZ was not compared.
@@ -229,6 +306,17 @@ between a quarter longer and a little over twice as long. See
 [automatic PBR](automatic-pbr.md).
 
 On Vulkan, PBR materials near doorways no longer lose their baked light.
+
+## Unreleased — The room in its windows
+
+`r_glassRoomCubes 2` makes glass show the room you are standing in, lined up
+with its walls, once `bakeRoomCubes` has captured the map. It works without
+screen-space reflections, on OpenGL and Vulkan, and is off by default. `1` leaves
+out the lining up. See
+[advanced screen-space lighting](../user/advanced-screen-space-lighting.md).
+
+`bakeRoomCubes` and `bakeReflectionProbes` no longer write some pictures under a
+wrong name on maps with many rooms. Bake such a map again.
 
 ## Unreleased — Finer corner shading and reflections
 

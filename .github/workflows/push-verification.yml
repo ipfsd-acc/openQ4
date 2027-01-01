@@ -345,6 +345,7 @@ jobs:
             tools/tests/awakening_gameplay_contract.py \
             tools/tests/companion_protection_contract.py \
             tools/tests/classic_flash_hold_contract.py \
+            tools/tests/room_cubemap_contract.py \
             tools/tests/awakening_content_repairs.py \
             tools/tests/voice_generation_lines.py \
             tools/tests/mp_buying_rules_contract.py \
@@ -816,6 +817,7 @@ jobs:
             tools/tests/openxr_objective_markers.py \
             tools/tests/openxr_vr_menu_smoke.py \
             tools/tests/openxr_vr_touch_smoke.py \
+            tools/tests/openxr_vr_manual_reload_smoke.py \
             tools/tests/openxr_vr_mp_smoke.py \
             tools/tests/openxr_vr_controller_profiles_smoke.py \
             tools/tests/openxr_vr_hold_closeup.py \
@@ -915,6 +917,7 @@ jobs:
             tools/tests/renderer_image_residency_runtime.py \
             tools/tests/renderer_vulkan_parallel_record_bench.py \
             tools/tests/renderer_vulkan_vk09_parity.py \
+            tools/tests/screen_filters.py \
             tools/tests/user_storage_phase1.py \
             tools/tests/user_storage_phase2.py \
             tools/tests/vr_config_profile.py \
@@ -1070,6 +1073,7 @@ jobs:
           python tools/tests/awakening_gameplay_contract.py
           python tools/tests/companion_protection_contract.py
           python tools/tests/classic_flash_hold_contract.py
+          python tools/tests/room_cubemap_contract.py
           python tools/tests/awakening_content_repairs.py
           python tools/tests/voice_generation_lines.py
           python tools/tests/mp_buying_rules_contract.py
@@ -1373,7 +1377,9 @@ jobs:
           python tools/tests/audio_decode_budget.py
           python tools/tests/audio_memory.py
           python tools/tests/audio_memory_class.py
+          python tools/tests/audio_mod_reverb.py
           python tools/tests/audio_stream_budget.py
+          python tools/tests/audio_streaming.py
           python tools/tests/audio_subtitles.py
           python tools/tests/physics_enhanced_solver.py
           python tools/tests/audio_scene_audit_contract.py
@@ -1529,6 +1535,7 @@ jobs:
           python tools/tests/renderer_vulkan_vk07_contract.py
           python tools/tests/renderer_vulkan_vk08_contract.py
           python tools/tests/renderer_vulkan_vk09_parity.py --self-test
+          python tools/tests/screen_filters.py
           python tools/tests/user_storage_phase1.py
           python tools/tests/user_storage_phase2.py
           python tools/tests/vr_config_profile.py
@@ -1984,6 +1991,14 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/validation/validate_push.ps1 --install --fail-on-dirty --skip-python-tests --skip-test-suite locales
+
+      # This job has the OpenAL Soft build Windows packages ship; the Python check
+      # jobs have none and only check the source. Loopback needs no audio device.
+      - name: Render room rolloff on the packaged OpenAL Soft
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python tools/tests/audio_mod_reverb.py --library "$env:OPENQ4_OPENAL_ROOT/bin/OpenAL32.dll" --require-provider
 
       - name: Run Windows x64 dedicated server smoke
         shell: pwsh

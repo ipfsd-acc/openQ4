@@ -10,6 +10,29 @@ the [development roadmap](../roadmap.md) for current scope.
 
 ## Highlights
 
+- **VHS mode.** Play the whole game like a worn video tape, with smeared color,
+  grain and rolling tracking lines, and sound that wavers and hisses to match. Turn it on
+  under **Settings → Display → Effects**, and set `s_vhs 0` in the console to
+  keep the sound clean.
+- **Chromatic aberration.** A new switch on the same page adds color fringes
+  toward the edges of the 3D view, like a camera lens. Your HUD and menus stay
+  sharp.
+- **See the room in its windows.** Bake a map's rooms once with `bakeRoomCubes`,
+  then set `r_glassRoomCubes 2`: glass shows the room you are standing in, lined
+  up with its walls, without turning on screen-space reflections. It is off by
+  default (#351).
+- **`bakeRoomCubes` and `bakeReflectionProbes` write every picture under its own
+  name.** On maps with many rooms a few used to end up under a wrong one. If you
+  baked a map before, bake it again (#351).
+- **Load your guns by hand in VR.** Pull out the magazine, grab a fresh one from
+  your belt, push it in and rack the bolt. Pump the shotgun after every shot and
+  feed it shells. If you hesitate, a guide at the gun shows where your hand goes
+  next and which way to move it. Set **Manual Reload** to **With Guide** under
+  **Settings → Game Options → Virtual Reality**, or to **Without Guide** once you
+  know the moves. It is for the campaign, off by default, and no headset has
+  tried it yet, so
+  [tell us how it feels](https://github.com/openQ4/openQ4/issues/new?template=vr-headset-report.yml).
+  **Separate VR Profile** moved into **VR Settings Profile** on the same tab.
 - **The Lightning Gun asks less of your graphics card.** Its beam now lights the
   room with one steady light, about as bright as before, instead of six or seven
   on the same spot. That matters most with weapon light shadows on, as on

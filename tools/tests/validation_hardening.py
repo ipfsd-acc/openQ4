@@ -948,9 +948,7 @@ def validate_validation_wiring() -> None:
         # Plays on, and records the loopback of, real output devices the operator names.
         "audio_surround_endpoint.py",
         "endpoint_loopback.py",
-        "audio_mod_reverb.py",
         "audio_scene_audit.py",
-        "audio_streaming.py",
         "audio_subtitles_runtime.py",
         "voice_chat_runtime.py",
         "voice_chat_soak.py",
@@ -1117,6 +1115,7 @@ def validate_validation_wiring() -> None:
         "openxr_vr_smoke.py",
         "openxr_vr_menu_smoke.py",
         "openxr_vr_touch_smoke.py",
+        "openxr_vr_manual_reload_smoke.py",
         "openxr_vr_mp_smoke.py",
         "openxr_objective_markers.py",
         # Imported by the UI harnesses that compile wrap sources; the workflows

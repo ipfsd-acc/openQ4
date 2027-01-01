@@ -565,6 +565,10 @@ typedef struct viewDef_s {
 
 	int					areaNum;				// -1 = not in a valid area
 	idImage *			roomCube;				// what the area looks like from its middle, NULL without a bake (SurfaceBuffer.h)
+	idImage *			glassCube;				// the same for reflecting stages with r_glassRoomCubes, NULL otherwise
+	bool				glassCubeParallax;		// glassCubeBounds and glassCubeOrigin are set: look the cube up by its room
+	idBounds			glassCubeBounds;		// of the room, in world space
+	idVec3				glassCubeOrigin;		// where the cube was captured
 
 	bool *				connectedAreas;
 	// An array in frame temporary memory that lists if an area can be reached without
@@ -663,6 +667,7 @@ typedef struct {
 	renderCommand_t		commandId, *next;
 	unsigned int	buffer;
 	int		frameCount;
+	int		timeMsec;		// when the frame began, for back-buffer passes that animate
 } setBufferCommand_t;
 
 typedef struct {
@@ -1002,6 +1007,7 @@ typedef struct {
 // from the front end state
 typedef struct {
 	int					frameCount;		// used to track all images used in a frame
+	int					frameTimeMsec;	// setBufferCommand_t::timeMsec of that frame
 	const viewDef_t	*	viewDef;
 	backEndCounters_t	pc;
 
@@ -1650,6 +1656,13 @@ extern idCVar r_crtScanlineStrength;	// scanline intensity
 extern idCVar r_crtMaskStrength;		// phosphor mask intensity
 extern idCVar r_crtCurvature;			// screen curvature
 extern idCVar r_crtChromatic;			// chromatic offset in pixel units
+extern idCVar r_chromaticAberration;	// lens colour fringing over the 3D view
+extern idCVar r_chromaticAberrationAmount;
+extern idCVar r_vhs;					// VHS mode over the whole frame
+extern idCVar r_vhsAmount;
+extern idCVar r_vhsColorBleed;
+extern idCVar r_vhsNoise;
+extern idCVar r_vhsWobble;
 extern idCVar r_underwater;				// underwater view post-process
 extern idCVar r_underwaterWarp;
 extern idCVar r_underwaterBlur;
@@ -2772,6 +2785,7 @@ bool RB_DrawSharedAuthoredPostView( const viewDef_t *viewDef,
 	drawSurf_t **drawSurfs, int firstSourceSurface, int sourceSurfaceCount );
 void RB_DrawSpecialEffects( const void *data );
 void RB_ApplyResolutionScaleToBackBuffer( void );
+void RB_ApplyVHSToBackBuffer( void );
 void RB_ApplyCRTToBackBuffer( void );
 // openQ4 VR desktop mirror (draw_common.cpp)
 void RB_VR_DrawImageRect( idImage *image, int x, int y, int width, int height, float s0, float t0, float s1, float t1 );
@@ -2853,6 +2867,7 @@ void	RB_ReportAppleGL21RouteCounters( void );
 void	RB_ARB2_MD5R_DrawDepthElements( const drawSurf_t *surf );
 void	RB_ARB2_MD5R_DrawShadowElements( const drawSurf_t *surf, int numIndexes );
 bool	RB_ARB2_BindStencilShadowDebugProgram( void );
+bool	RB_ARB2_BindRoomEnvironmentProgram( const drawSurf_t *surf, bool bumpy );
 void	RB_ARB2_MD5R_DrawBasicFog( const drawSurf_t *surf );
 void	RB_ARB2_LoadMD5RLocalViewOrigin( const drawSurf_t *surf );
 void	RB_ARB2_LoadMD5RMVPMatrix( const drawSurf_t *surf );

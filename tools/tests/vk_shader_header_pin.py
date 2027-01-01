@@ -131,6 +131,8 @@ POST_SHADERS = [
     REPO_ROOT / "src" / "renderer" / "Vulkan" / "shaders" / "post_dof.frag",
     REPO_ROOT / "src" / "renderer" / "Vulkan" / "shaders" / "post_stereo.frag",
     REPO_ROOT / "src" / "renderer" / "Vulkan" / "shaders" / "post_hdr_resolve.frag",
+    REPO_ROOT / "src" / "renderer" / "Vulkan" / "shaders" / "post_chromatic_aberration.frag",
+    REPO_ROOT / "src" / "renderer" / "Vulkan" / "shaders" / "post_vhs.frag",
 ]
 
 # The scene overlays (vk_SceneEffects.cpp): light grid, player visibility
@@ -203,6 +205,12 @@ EXTRA_HEADERS = [
         [REPO_ROOT / "src/renderer/Vulkan/shaders" / name for name in
          ("decal_surface.vert", "decal_surface.frag", "decal_wet_clearcoat.frag")],
         "__VK_DECAL_SURFACE_SPV_H__",
+    ),
+    (
+        REPO_ROOT / "src/renderer/Vulkan/shaders/room_environment_spv.h",
+        [REPO_ROOT / "src/renderer/Vulkan/shaders" / name for name in
+         ("room_environment.vert", "room_environment.frag")],
+        "__VK_ROOM_ENVIRONMENT_SPV_H__",
     ),
     (
         REPO_ROOT / "src/renderer/Vulkan/shaders/surface_buffer_spv.h",

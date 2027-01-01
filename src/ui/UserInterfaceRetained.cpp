@@ -472,10 +472,11 @@ const PlayerSetting* FindPlayerSetting(const std::string& cvar) {
 		{"in_gyroSmoothing",{0,0,0.2,false}},{"in_gyroMenuPointer",{1}},{"in_joystickTriggerRumble",{1}},
 		{"in_joystickAdaptiveTriggers",{1}},{"in_joystickDirectionalRumble",{1}},{"in_joystickLight",{1}},
 		{"in_joystickPlayerLight",{1}},{"in_joystickLowBatteryNotice",{0,0,100,true}},
-		// SYSTEM's HDR Output, VRR, Low Latency and lighting-refinement rows (tools/ui/retained_system.py):
+		// SYSTEM's HDR Output, VRR, Low Latency, lighting-refinement and screen-filter rows (tools/ui/retained_system.py):
 		// applied live on the next frame without restarting or Keep/Revert confirmation.
 		{"r_vrr",{1}},{"r_lowLatency",{0,0,2,true,{},{0,1,2}}},
 		{"r_contactShadows",{1}},{"r_skinSubsurface",{1}},{"r_decalLitHighlights",{1}},{"r_decalSurfaceResponse",{1}},
+		{"r_chromaticAberration",{1}},{"r_vhs",{1}},
 		{"r_hdrOutput",{0,0,1,true,{},{0,1}}},{"r_hdrOutputPeak",{0,0,4000,true,{},{0,400,600,800,1000,1500,2000,4000}}},
 		{"r_hdrOutputPaperWhite",{0,0,400,true,{},{0,80,120,160,200,250,300,400}}},
 		{"r_hdrOutputSDRCurve",{0,0,1,true,{},{0,1}}},{"r_hdrOutputCalibration",{0,0,2,true,{},{0,1,2}}},
@@ -509,7 +510,7 @@ const PlayerSetting* FindPlayerSetting(const std::string& cvar) {
 		{"vr_enable",{0,0,2,true,{},{0,1,2}}},{"vr_separateConfig",{1}},{"vr_aimMode",{0,0,1,true,{},{1,0}}},{"vr_leftHanded",{0,0,1,true,{},{0,1}}},
 		{"vr_turnMode",{0,0,1,true,{},{0,1}}},{"vr_snapTurnAngle",{0,30,90,true,{},{30,45,60,90}}},
 		{"vr_moveDirection",{0,0,1,true,{},{0,1}}},{"vr_roomScale",{1}},{"vr_aimLaser",{0,0,2,true,{},{0,1,2}}},
-		{"vr_hapticStrength",{2,0,0,false,{"0","0.5","1"}}},{"vr_twoHanded",{1}},
+		{"vr_hapticStrength",{2,0,0,false,{"0","0.5","1"}}},{"vr_twoHanded",{1}},{"vr_manualReload",{0,0,2,true,{},{0,1,2}}},
 		{"vr_comfortVignette",{2,0,0,false,{"0","0.5","1"}}},{"vr_physicalCrouch",{1}},
 		{"vr_playSpace",{0,0,2,true,{},{0,1,2}}},{"vr_body",{0,0,2,true,{},{0,1,2}}},{"vr_hudMode",{0,0,1,true,{},{1,0}}},{"vr_hrtf",{1}},
 		{"vr_weaponPitch",{0,-45,45,false}},{"vr_weaponYaw",{0,-30,30,false}},{"vr_hudWidth",{0,0.8,3.0,false}},
