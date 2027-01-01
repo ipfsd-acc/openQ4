@@ -130,10 +130,7 @@ public:
 	void					SetSoundPlaying(bool soundPlaying) { SetFlag(soundPlaying, SFLAG_SOUNDPLAYING); }
 	void					SetHasMotionTrail(bool hmt) { SetFlag(hmt, SFLAG_HASMOTIONTRAIL); }
 
-	int						GetMotionTrailCount(void) { return(mActiveCount); }
-
 	rvSegmentTemplate* GetSegmentTemplate(void);
-	const		rvDeclEffect* GetEffectDecl(void) { return(mEffectDecl); }
 
 	bool					GetLocked(void);
 	bool					Active(void);
@@ -161,7 +158,6 @@ public:
 	void					CalcTrailCounts(rvBSE* effect, rvSegmentTemplate* st, rvParticleTemplate* pt, float duration);
 	void					CalcCounts(rvBSE* effect, float time);
 	void					EmitSmokeParticles(rvBSE* effect, rvSegmentTemplate* st, rvParticle* particle, float time);
-	//		soundChannel_t			GetSoundChannel( void ) { return static_cast< soundChannel_t >( mSegmentTemplateHandle ) + SCHANNEL_ONE; }
 
 	void					CreateDecal(rvBSE* effect, float time);
 	void					InitLight(rvBSE* effect, rvSegmentTemplate* st, float time);
@@ -271,45 +267,22 @@ public:
 	bool					GetInverseDrawOrder(void) const { return(!!(mFlags & STFLAG_INVERSE_DRAWORDER)); }
 	bool					GetOrientateIdentity(void) const { return(!!(mFlags & STFLAG_ORIENTATE_IDENTITY)); }
 	bool					GetComplexParticle(void) const { return(!!(mFlags & STFLAG_COMPLEX)); }
-	bool					GetCalculateDuration(void) const { return(!!(mFlags & STFLAG_CALCULATE_DURATION)); }
 
 	void					SetEnabled(bool enabled) { SetFlag(enabled, STFLAG_ENABLED); }
-	void					SetLocked(bool locked) { SetFlag(locked, STFLAG_LOCKED); }
-	void					SetHasParticles(bool hasParticles) { SetFlag(hasParticles, STFLAG_HASPARTICLES); }
-	void					SetHasPhysics(bool hasPhysics) { SetFlag(hasPhysics, STFLAG_HASPHYSICS); }
-	void					SetIgnoreDuration(bool ignoreDuration) { SetFlag(ignoreDuration, STFLAG_IGNORE_DURATION); }
-	void					SetInfiniteDuration(bool infiniteDuration) { SetFlag(infiniteDuration, STFLAG_INFINITE_DURATION); }
-	void					SetAttenuateEmitter(bool attenuate) { SetFlag(attenuate, STFLAG_ATTENUATE_EMITTER); }
-	void					SetInverseAttenuate(bool attenuate) { SetFlag(attenuate, STFLAG_INVERSE_ATTENUATE); }
-	void					SetUseMaterialColor(bool attenuate) { SetFlag(attenuate, STFLAG_USEMATCOLOR); }
-	void					SetTemporary(bool persistent) { SetFlag(persistent, STFLAG_TEMPORARY); }
-	void					SetDepthSort(bool locked) { SetFlag(locked, STFLAG_DEPTH_SORT); }
-	void					SetInverseDrawOrder(bool inverseDrawOrder) { SetFlag(inverseDrawOrder, STFLAG_INVERSE_DRAWORDER); }
-	void					SetOrientateIdentity(bool orientateIdentity) { SetFlag(orientateIdentity, STFLAG_ORIENTATE_IDENTITY); }
-	void					SetComplexParticle(bool enabled) { SetFlag(enabled, STFLAG_COMPLEX); }
-	void					SetCalculateDuration(bool calculateDuration) { SetFlag(calculateDuration, STFLAG_CALCULATE_DURATION); }
 
 	const idStr& GetSegmentName(void) const { return(mSegmentName); }
 
-	const rvDeclEffect* GetEffectDecl(void) { return(mDeclEffect); }
-
 	void					EvaluateTrailSegment(rvDeclEffect* et);
-	int						GetTrailSegmentIndex(void) const { return(mTrailSegmentIndex); }
 
 	int						GetType(void) const { return(mSegType); }
 	bool					GetSmoker(void);
 	bool					Parse(rvDeclEffect* et, int segmentType, idParser* lexer);
 	void					Init(rvDeclEffect* decl);
-	float					GetStartTime(void) const { return(rvRandom::flrand(mLocalStartTime[0], mLocalStartTime[1])); }
-	float					GetDuration(void) const { return(rvRandom::flrand(mLocalDuration[0], mLocalDuration[1])); }
 	void					SetMinDuration(rvDeclEffect* effect);
 	void					SetMaxDuration(rvDeclEffect* effect);
 	bool					GetSoundLooping(void);
 	float					GetSoundVolume(void) const { return(rvRandom::flrand(mSoundVolume[0], mSoundVolume[1])); }
 	float					GetFreqShift(void) const { return(rvRandom::flrand(mFreqShift[0], mFreqShift[1])); }
-	float					GetDensity(void) const { return(rvRandom::flrand(mDensity[0], mDensity[1])); }
-	float					GetMaxDensity(void) const { return(mDensity[1]); }
-	float					GetParticleCap(void) const { return(mParticleCap); }
 	float					GetMaxCount(void) const { return(mCount[1]); }
 	int						GetTexelCount(void);
 	bool					Finish(rvDeclEffect* et);
@@ -405,23 +378,8 @@ public:
 	bool					CompareToEditorOriginal(void) const;
 	void					RevertToEditorOriginal(void);
 
-	void					SetFlag(bool on, int flag) { on ? mFlags |= flag : mFlags &= ~flag; }
-
-	bool					GetEditorModified(void) const { return(!!(mFlags & ETFLAG_EDITOR_MODIFIED)); }
 	bool					GetHasSound(void) const { return(!!(mFlags & ETFLAG_HAS_SOUND)); }
-	bool					GetHasPhysics(void) const { return(!!(mFlags & ETFLAG_HAS_PHYSICS)); }
-	bool					GetUsesEndOrigin(void) const { return(!!(mFlags & ETFLAG_USES_ENDORIGIN)); }
-	bool					GetAttenuates(void) const { return(!!(mFlags & ETFLAG_ATTENUATES)); }
-	bool					GetOrientateIdentity(void) const { return(!!(mFlags & ETFLAG_ORIENTATE_IDENTITY)); }
-	bool					GetUsesAmbientCubeMap(void) const { return(!!(mFlags & ETFLAG_USES_AMBIENT_CUBEMAP)); }
 
-	void					SetEditorModified(bool modified) { base->EnsureNotPurged(); SetFlag(modified, ETFLAG_EDITOR_MODIFIED); }
-	void					SetHasSound(bool hasSound) { SetFlag(hasSound, ETFLAG_HAS_SOUND); }
-	void					SetHasPhysics(bool hasPhysics) { SetFlag(hasPhysics, ETFLAG_HAS_PHYSICS); }
-	void					SetUsesEndOrigin(bool usesEndOrigin) { SetFlag(usesEndOrigin, ETFLAG_USES_ENDORIGIN); }
-	void					SetAttenuates(bool attenuates) { SetFlag(attenuates, ETFLAG_ATTENUATES); }
-	void					SetOrientateIdentity(bool orientateIdentity) { SetFlag(orientateIdentity, ETFLAG_ORIENTATE_IDENTITY); }
-	void					SetUsesAmbientCubeMap(bool usesAmbientCubeMap) { SetFlag(usesAmbientCubeMap, ETFLAG_USES_AMBIENT_CUBEMAP); }
 
 	rvSegmentTemplate* GetSegmentTemplate(int i) { return (i >= 0 && i < mSegmentTemplates.Num()) ? &mSegmentTemplates[i] : NULL; }
 	const rvSegmentTemplate* GetSegmentTemplate(int i) const { return (i >= 0 && i < mSegmentTemplates.Num()) ? &mSegmentTemplates[i] : NULL; }
@@ -434,9 +392,6 @@ public:
 	void					SetMaxDuration(float duration);
 	float					GetMaxDuration(void) const { return(mMaxDuration); }
 
-	float					GetSize(void) const { return(mSize); }
-	void					SetSize(float size) { mSize = size; }
-
 	int						GetNumSegmentTemplates(void) const { return(mSegmentTemplates.Num()); }
 	const rvSegmentTemplate* GetSegmentTemplate(const char* name) const;
 
@@ -445,15 +400,11 @@ public:
 	bool					ParseSegment(int segmentType, idLexer* lexer);
 	float					CalculateBounds(void);
 
-	void					IncPlayCount(void) const { mPlayCount++; }
 	int						GetPlayCount(void) const { return(mPlayCount); }
-	void					IncLoopCount(void) const { mLoopCount++; }
 	int						GetLoopCount(void) const { return(mLoopCount); }
 
 	float					EvaluateCost(int activeParticles, int segment = -1) const;
 
-	float					GetCutOffDistance(void) const { return mCutOffDistance; }
-	void					SetCutOffDistance(float dist) { mCutOffDistance = dist; }
 private:
 	bool					Compare(const rvDeclEffect& comp) const;
 
@@ -502,7 +453,6 @@ public:
 	bool					GetHasEndOrigin(void) const { return(!!(mFlags & EFLAG_HASENDORIGIN)); }
 	bool					GetEndOriginChanged(void) const { return(!!(mFlags & EFLAG_ENDORIGINCHANGED)); }
 	bool					GetStopped(void) const { return(!!(mFlags & EFLAG_STOPPED)); }
-	bool					GetOrientateIdentity(void) const { return(!!(mFlags & EFLAG_ORIENTATE_IDENTITY)); }
 	bool					GetAmbient(void) const { return(!!(mFlags & EFLAG_AMBIENT)); }
 	bool					GetInConnectedArea(void) const { return(!!(mFlags & EFLAG_IN_CONNECTED_AREA)); }
 	bool					HasOriginMoved(void) const { return(!!(mFlags & EFLAG_ORIGIN_MOVED)); }
@@ -517,9 +467,7 @@ public:
 	void					SetDuration(float time);
 	virtual float			GetDuration(void) const { return(mDuration); }
 	float					GetStartTime(void) const { return mStartTime; }
-	bool					Expired(float time) const { return(time > mStartTime + mDuration); }
 
-	void					SetAttenuation(float atten) { mAttenuation = atten; }
 	float					GetAttenuation(rvSegmentTemplate* st) const;
 	float					GetOriginAttenuation(rvSegmentTemplate* st) const;
 	void					UpdateAttenuation(void);
@@ -532,7 +480,6 @@ public:
 	float					GetAlpha(void) const { return(mTint[3]); }
 
 	float					GetBrightness(void) const { return(mBrightness); }
-	void					SetBrightness(float bright) { mBrightness = bright; }
 	const float* GetShaderParms(void) const { return mShaderParms; }
 
 	bool					CanInterpolate(void) { return(mCurrentTime - mLastTime > BSE_TIME_EPSILON); }
@@ -561,7 +508,6 @@ public:
 	const idVec3& GetOriginalOrigin(void) const { return(mOriginalOrigin); }
 	const idVec3& GetOriginalEndOrigin(void) const { return(mOriginalEndOrigin); }
 	const idMat3& GetOriginalAxis(void) const { return(mOriginalAxis); }
-	const idMat3& GetLightningAxis(void) const { return(mLightningAxis); }
 
 	const idVec3& GetCurrentOrigin(void) const { return(mCurrentOrigin); }
 	const idVec3& GetCurrentVelocity(void) const { return(mCurrentVelocity); }
@@ -570,16 +516,11 @@ public:
 	const idMat3& GetCurrentAxis(void) const { return(mCurrentAxis); }
 	const idMat3& GetCurrentAxisTransposed(void) const { return(mCurrentAxisTransposed); }
 	virtual const idBounds& GetCurrentLocalBounds(void) const { return(mCurrentLocalBounds); }
-	const idBounds& GetLastRenderBounds(void) const { return(mLastRenderBounds); }
-	const idVec3& GetCurrentWindVector(void) const { return(mCurrentWindVector); }
 	void					SetRenderWorld( idRenderWorld *renderWorld ) { mRenderWorld = renderWorld; }
 	idRenderWorld* GetRenderWorld( void ) const { return mRenderWorld; }
 
 	void					UpdateSegments(float time);
 	virtual int				GetValidFrames(void) const { return mValidFrames; };
-
-	void					SetMaterialColor(const idVec3& color) { mMaterialColor = color; }
-	const idVec3& GetMaterialColor() const { return mMaterialColor; }
 
 	float					EvaluateCost(int segment = -1);
 

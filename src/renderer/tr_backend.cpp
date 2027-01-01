@@ -1834,9 +1834,6 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 	idRenderTexture::BindNull();
 	const classicSubviewDomainView_t *pendingSharedSubview = NULL;
 
-	// upload any image loads that have completed
-	//globalImages->CompleteBackgroundImageLoads();
-
 	for ( ; cmds ; cmds = (const emptyCommand_t *)cmds->next ) {
 		if ( pendingSharedSubview != NULL
 				&& cmds->commandId != RC_COPY_RENDER ) {

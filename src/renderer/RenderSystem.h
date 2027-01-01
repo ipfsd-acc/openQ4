@@ -676,8 +676,6 @@ public:
 	virtual void			ShutdownOpenGL( void ) = 0;
 
 	virtual bool			IsOpenGLRunning( void ) const = 0;
-	//virtual void			GetValidModes( idStr &Mode4x3Text, idStr &Mode4x3Values, idStr &Mode16x9Text, idStr &Mode16x9Values, 
-	//									   idStr &Mode16x10Text, idStr &Mode16x10Values ) = 0;
 
 	virtual bool			IsFullScreen( void ) const = 0;
 	virtual int				GetScreenWidth( void ) const = 0;
@@ -688,8 +686,6 @@ public:
 	virtual idRenderWorld *	AllocRenderWorld( void ) = 0;
 	virtual	void			FreeRenderWorld( idRenderWorld * rw ) = 0;
 
-// RAVEN BEGIN
-	//virtual void			RemoveAllModelReferences( idRenderModel *model ) = 0;
 // RAVEN BEGIN
 
 	// All data that will be used in a level should be
@@ -727,15 +723,6 @@ public:
 
 #endif // !Q4SDK_MD5R
 
-// jnewquist: Track texture usage during cinematics for streaming purposes
-#ifndef _CONSOLE
-//	enum TextureTrackCommand {
-//		TEXTURE_TRACK_BEGIN,
-//		TEXTURE_TRACK_UPDATE,
-//		TEXTURE_TRACK_END
-//	};
-//	virtual void			TrackTextureUsage( TextureTrackCommand command, int frametime = 0, const char *name=NULL ) = 0;
-#endif
 // RAVEN END
 
 	// font support
@@ -747,10 +734,6 @@ public:
 	virtual void			DrawStretchPic( const idDrawVert *verts, const glIndex_t *indexes, int vertCount, int indexCount, const idMaterial *material,
 											bool clip = true, float x = 0.0f, float y = 0.0f, float w = 640.0f, float h = 480.0f ) = 0;
 	virtual void			DrawStretchPic( float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *material ) = 0;
-// RAVEN BEGIN
-// jnewquist: Deal with flipped back-buffer copies on Xenon
-//	virtual void			DrawStretchCopy( float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *material ) = 0;
-// RAVEN END
 
 	virtual void			DrawStretchTri ( idVec2 p1, idVec2 p2, idVec2 p3, idVec2 t1, idVec2 t2, idVec2 t3, const idMaterial *material ) = 0;
 	virtual void			FlushGui() = 0;
@@ -795,10 +778,7 @@ public:
 	virtual bool			BakeCurrentLightGrids( const lightGridBakeOptions_t &options, const char *jobName = NULL ) = 0;
 	virtual void			GlobalToNormalizedDeviceCoordinates( const idVec3 &global, idVec3 &ndc ) = 0;
 	virtual void			GetGLSettings( int& width, int& height ) = 0;
-//	virtual void			PrintMemInfo( MemInfo *mi ) = 0;
 
-	//virtual void			DrawTinyChar( int x, int y, int ch, const idMaterial *material ) = 0;
-	//virtual void			DrawTinyStringExt( int x, int y, const char *string, const idVec4 &setColor, bool forceColor, const idMaterial *material ) = 0;
 	virtual void			DrawSmallChar( int x, int y, int ch, const idMaterial *material ) = 0;
 	virtual void			DrawSmallStringExt( int x, int y, const char *string, const idVec4 &setColor, bool forceColor, const idMaterial *material ) = 0;
 	virtual void			DrawBigChar( int x, int y, int ch, const idMaterial *material ) = 0;
@@ -823,12 +803,6 @@ public:
 	// a frame cam consist of 2D drawing and potentially multiple 3D scenes
 	// window sizes are needed to convert SCREEN_WIDTH / SCREEN_HEIGHT values
 	virtual void			BeginFrame( int windowWidth, int windowHeight ) = 0;
-// RAVEN BEGIN
-//	virtual void			BeginFrame( struct viewDef_s *viewDef, int windowWidth, int windowHeight ) = 0;
-//	virtual	void			RenderLightFrustum( const struct renderLight_s &renderLight, idPlane lightFrustum[6] ) = 0;
-//	virtual	void			LightProjectionMatrix( const idVec3 &origin, const idPlane &rearPlane, idVec4 mat[4] ) = 0;
-//	virtual void			ToggleSmpFrame( void ) = 0;
-// RAVEN END
 
 // RAVEN BEGIN
 // rjohnson: new blur special effect
@@ -847,11 +821,6 @@ public:
 	// This will perform swapbuffers, so it is NOT an approppriate way to
 	// generate image files that happen during gameplay, as for savegame
 	// markers.  Use WriteRender() instead.
-// RAVEN BEGIN
-// rjohnson: added basePath
-	//virtual	void			TakeJPGScreenshot( int width, int height, const char *fileName, int blends, struct renderView_s *ref, const char *basePath = "fs_savepath" ) = 0;
-	//virtual void			TakeScreenshot( int width, int height, const char *fileName, int blends, struct renderView_s *ref, const char *basePath = "fs_savepath" ) = 0;
-// RAVEN END
 
 	// the render output can be cropped down to a subset of the real screen, as
 	// for save-game reviews and split-screen multiplayer.  Users of the renderer
@@ -864,7 +833,6 @@ public:
 	// if the specified physical dimensions are larger than the current cropped region, they will be cut down to fit
 	virtual void			CropRenderSize( int width, int height, bool makePowerOfTwo = false, bool forceDimensions = false ) = 0;
 	virtual void			CaptureRenderToImage( const char *imageName ) = 0;
-	//virtual void			CaptureRenderToMemory( void *buffer ) = 0;
 	// fixAlpha will set all the alpha channel values to 0xff, which allows screen captures
 	// to use the default tga loading code without having dimmed down areas in many places
 	virtual void			CaptureRenderToFile( const char *fileName, bool fixAlpha = false ) = 0;
@@ -872,9 +840,6 @@ public:
 	virtual void			UnCrop() = 0;
 	virtual void			GetCardCaps( bool &oldCard, bool &nv10or20 ) = 0;
 	virtual bool			UploadImage( const char *imageName, const byte *data, int width, int height ) = 0;
-
-	//virtual void			DebugGraph( float cur, float min, float max, const idVec4 &color ) = 0;
-	//virtual void			ShowDebugGraph( void ) = 0;
 
 // jmarshall
 	// Returns a image based on the options in idImageOpts.

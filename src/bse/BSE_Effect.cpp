@@ -17,7 +17,6 @@
 #include "../renderer/Model_local.h"
 #include "../renderer/tr_local.h"
 #include "../sound/sound.h"
-//#include "../renderer/RenderCommon.h"
 
 static bool BSE_IsOrthonormalAxis(const idMat3& a) {
 	return idMath::Fabs(a[0].LengthSqr() - 1.0f) < 1e-4f

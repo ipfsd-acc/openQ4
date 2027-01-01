@@ -2099,18 +2099,6 @@ Sys_DLL_Load
 INT_PTR Sys_DLL_Load(const char* dllName) {
 	HINSTANCE	libHandle;
 	libHandle = LoadLibrary(dllName);
-	// jmarshall - removed
-	//	if ( libHandle ) {
-	//		// since we can't have LoadLibrary load only from the specified path, check it did the right thing
-	//		char loadedPath[ MAX_OSPATH ];
-	//		GetModuleFileName( libHandle, loadedPath, sizeof( loadedPath ) - 1 );
-	//		if ( idStr::IcmpPath( dllName, loadedPath ) ) {
-	//			Sys_Printf( "ERROR: LoadLibrary '%s' wants to load '%s'\n", dllName, loadedPath );
-	//			Sys_DLL_Unload( (int)libHandle );
-	//			return 0;
-	//		}
-	//	}
-	// jmarshall end
 	return (INT_PTR)libHandle;
 }
 
@@ -2776,7 +2764,6 @@ void Win_Frame(void) {
 }
 
 extern "C" { void _chkstk(int size); };
-void clrstk(void);
 
 /*
 ====================
@@ -3035,10 +3022,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 					// in-game Articulated Figure Editor
 					AFEditorRun();
 				}
-				if (com_editors & EDITOR_PARTICLE) {
-					// in-game Particle Editor
-					//ParticleEditorRun();
-				}
 				if (com_editors & EDITOR_SCRIPT) {
 					// in-game Script Editor
 					ScriptEditorRun();
@@ -3052,18 +3035,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 	// never gets here
 	return 0;
-}
-
-/*
-====================
-clrstk
-
-I tried to get the run time to call this at every function entry, but
-====================
-*/
-static int	parmBytes;
-void clrstk(void) {
-
 }
 
 /*

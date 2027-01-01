@@ -102,8 +102,6 @@ void rvGameDebug::BeginFrame ( void ) {
 		// Cache the debug hud state.
 		currentHud = hud[hudIndex];	
 	}
-	
-	//currentHud->ClearState ( );
 
 	// IF there is an override entity just use that, otherwise find one that
 	// is in front of the players crosshair	
@@ -170,7 +168,6 @@ void rvGameDebug::DrawHud ( void ) {
 		idDict	tempState;
 		
 		tempState.Copy ( currentHud->State() );
-		//currentHud->ClearState ( );
 		
 		for ( index = 0; index < tempState.GetNumKeyVals(); index ++ ) {
 			const idKeyValue* kv;

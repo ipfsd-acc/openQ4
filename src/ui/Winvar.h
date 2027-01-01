@@ -510,7 +510,6 @@ public:
 		if (guiDict && name && *name) {
 			data = guiDict->GetString(GetName());
 		}
-		//data.RemoveColors();
 	}
 	virtual const char *c_str() const {
 		return data.c_str();

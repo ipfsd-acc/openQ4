@@ -1077,66 +1077,9 @@ void idSoundWorldLocal::Update()
 		// which left s_showVoices building a table every frame and throwing it
 		// away - i.e. the cvar produced no output at all. Print it instead so
 		// the voice list is actually usable for diagnosing silent sounds.
-//		static idOverlayHandle handle;
-//		console->PrintOverlay( handle, JUSTIFY_LEFT, showVoiceTable.c_str() );
 		showVoiceTable += va( "shake: %.3f  rumble: %.3f\n", shakeAmp, rumbleAmp );
 		idLib::Printf( "%s", showVoiceTable.c_str() );
 	}
-
-	//if( s_drawSounds.GetBool() && renderWorld != NULL )
-	//{
-	//	for( int e = 0; e < emitters.Num(); e++ )
-	//	{
-	//		idSoundEmitterLocal* emitter = emitters[e];
-	//		bool audible = false;
-	//		float maxGain = 0.0f;
-	//		for( int c = 0; c < emitter->channels.Num(); c++ )
-	//		{
-	//			if( emitter->channels[c]->hardwareVoice != NULL )
-	//			{
-	//				audible = true;
-	//				maxGain = Max( maxGain, emitter->channels[c]->hardwareVoice->GetGain() );
-	//			}
-	//		}
-	//		if( !audible )
-	//		{
-	//			continue;
-	//		}
-	//
-	//		static const int lifetime = 20;
-	//
-	//		idBounds ref;
-	//		ref.Clear();
-	//		ref.AddPoint( idVec3( -10.0f ) );
-	//		ref.AddPoint( idVec3( 10.0f ) );
-	//
-	//		// draw a box
-	//		renderWorld->DebugBounds( idVec4( maxGain, maxGain, 1.0f, 1.0f ), ref, emitter->origin, lifetime );
-	//		if( emitter->origin != emitter->spatializedOrigin )
-	//		{
-	//			renderWorld->DebugLine( idVec4( 1.0f, 0.0f, 0.0f, 1.0f ), emitter->origin, emitter->spatializedOrigin, lifetime );
-	//		}
-	//
-	//		// draw the index
-	//		idVec3 textPos = emitter->origin;
-	//		textPos.z -= 8;
-	//		renderWorld->DrawText( va( "%i", e ), textPos, 0.1f, idVec4( 1, 0, 0, 1 ), listener.axis, 1, lifetime );
-	//		textPos.z += 8;
-	//
-	//		// run through all the channels
-	//		for( int k = 0; k < emitter->channels.Num(); k++ )
-	//		{
-	//			idSoundChannel* chan = emitter->channels[k];
-	//			float	min = chan->parms.minDistance;
-	//			float	max = chan->parms.maxDistance;
-	//			const char* defaulted = chan->leadinSample->IsDefault() ? " *DEFAULTED*" : "";
-	//			idStr text;
-	//			text.Format( "%s (%i %i/%i)%s", chan->soundShader->GetName(), idMath::Ftoi( emitter->spatializedDistance ), idMath::Ftoi( min ), idMath::Ftoi( max ), defaulted );
-	//			renderWorld->DrawText( text, textPos, 0.1f, idVec4( 1, 0, 0, 1 ), listener.axis, 1, lifetime );
-	//			textPos.z += 8;
-	//		}
-	//	}
-	//}
 }
 
 /*
@@ -1582,8 +1525,6 @@ idSoundWorldLocal::StartWritingDemo
 void idSoundWorldLocal::StartWritingDemo( idDemoFile* demo )
 {
 	writeDemo = demo;
-
-//	WriteDeclCache( writeDemo, DS_SOUND, SCMD_CACHESOUNDSHADER, DECL_SOUND );
 
 	writeDemo->WriteInt( DS_SOUND );
 	writeDemo->WriteInt( SCMD_STATE );

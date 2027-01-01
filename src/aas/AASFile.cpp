@@ -114,14 +114,6 @@ bool Reachability_Read( idLexer &src, idReachability *reach ) {
 idReachability::CopyBase
 ================
 */
-//void idReachability::CopyBase( idReachability &reach ) {
-//	travelType = reach.travelType;
-//	toAreaNum = reach.toAreaNum;
-//	start = reach.start;
-//	end = reach.end;
-//	edgeNum = reach.edgeNum;
-//	travelTime = reach.travelTime;
-//}
 
 
 /*

@@ -899,9 +899,6 @@ public:
 	virtual idBounds			Bounds( const struct renderEntity_s *ent ) const;
 	virtual float				DepthHack() const;
 	virtual int					Memory() const;
-
-private:
-	//const idDeclParticle *		particleSystem;
 };
 
 /*

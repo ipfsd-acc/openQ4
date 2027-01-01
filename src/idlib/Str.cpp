@@ -9,7 +9,6 @@
 // mwhitlock: Dynamic memory consolidation - may want to consier making a totally separate string allocator
 #if ( !defined(ID_REDIRECT_NEWDELETE) && !defined(RV_UNIFIED_ALLOCATOR) ) || defined(_RV_MEM_SYS_SUPPORT)
 // RAVEN END
-	//#define USE_STRING_DATA_ALLOCATOR
 #endif
 
 #endif
@@ -2513,30 +2512,3 @@ idStr idStr::GetLastColorCode( void ) const {
 
 	return "";
 } 
-
-// jmarshall
-/*
-===================
-idStr::StripDoubleQuotes
-===================
-*/
-void idStr::StripDoubleQuotes(void)
-{
-	idStr temp = *this;
-	char* string = (char*)temp.c_str();
-	int length = temp.Length();
-
-	if (length > 0 && *string == '\"')
-	{
-		memmove(string, string + 1, length);
-		length--;
-	}
-
-	if (length > 0 && string[length - 1] == '\"')
-	{
-		string[length - 1] = '\0';
-	}
-
-	*this = string;
-}
-// jmarshall end

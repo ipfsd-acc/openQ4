@@ -114,8 +114,6 @@ public:
 // RAVEN END
 
 // jmarshall
-	virtual int					AdjustPositionAndGetArea(idVec3& origin);
-	virtual idAASFile*			GetAASFile(void) { return file; }
 	virtual const idBounds& DefaultSearchBounds(void) const;
 // jmarshall end
 

@@ -387,13 +387,11 @@ bool rvParticleTemplate::ParseBlendParms(rvDeclEffect* effect, idParser* src)
 			v3->mFlags |= 0x8000u;
 		}
 		v11 = -1;
-		//idStr::FreeData((idStr*)&token.data);
 		result = 1;
 	}
 	else
 	{
 		v11 = -1;
-	//	idStr::FreeData((idStr*)&token.data);
 		result = 0;
 	}
 	return result;
@@ -403,7 +401,6 @@ bool rvParticleTemplate::ParseImpact(rvDeclEffect* effect, idParser* src)
 {
 	int v3; // ebp
 	rvParticleTemplate* v4; // esi
-	//sdDeclTypeHolder* v7; // eax
 	idToken token; // [esp+4h] [ebp-60h]
 	short v15; // [esp+54h] [ebp-10h]
 	int v16; // [esp+60h] [ebp-4h]
@@ -440,21 +437,6 @@ bool rvParticleTemplate::ParseImpact(rvDeclEffect* effect, idParser* src)
 			{
 				if (idStr::Icmp(token, "physicsDistance"))
 				{
-					//v11 = src->scriptstack;
-					//if (v11)
-					//	v3 = v11->line;
-					//if (v11)
-					//	v12 = (idBitMsg**)v11->filename.data;
-					//else
-					//	v12 = &s2;
-					//v13 = (*(int (**)(void))effect->base->vfptr->gap4)();
-					//(*(void(__cdecl**)(netadrtype_t, const char*, int, int, idBitMsg**, int))(*(_DWORD*)common.type + 68))(
-					//	common.type,
-					//	"^4BSE:^1 Invalid impact parameter '%s' in '%s' (file: %s, line: %d)",
-					//	token.alloced,
-					//	v13,
-					//	v12,
-					//	v3);
 					BSE_ParticleWarning(src, effect, "Invalid impact parameter '%s'", token.c_str());
 					goto LABEL_29;
 				}
@@ -467,7 +449,6 @@ bool rvParticleTemplate::ParseImpact(rvDeclEffect* effect, idParser* src)
 		}
 		else
 		{
-			//idParser::ReadToken(src, (idToken*)((char*)&token + 4));
 			if (!src->ReadToken(&token)) {
 				return false;
 			}
@@ -476,11 +457,6 @@ bool rvParticleTemplate::ParseImpact(rvDeclEffect* effect, idParser* src)
 				BSE_ParticleWarning(src, effect, "too many impact effects '%s'", token.c_str());
 				goto LABEL_29;
 			}
-			//v7 = sdSingleton<sdDeclTypeHolder>::GetInstance();
-			//v4->mImpactEffects[v4->mNumImpactEffects++] = (rvDeclEffect*)((int(__stdcall*)(int, int, signed int))declManager->vfptr->FindType)(
-			//	v7->declEffectsType.declTypeHandle,
-			//	v6,
-			//	1);
 
 			v4->mImpactEffects[v4->mNumImpactEffects++] = declManager->FindEffect(token);
 		}
@@ -497,7 +473,6 @@ bool rvParticleTemplate::ParseTimeout(rvDeclEffect* effect, idParser* src)
 	rvParticleTemplate* v3; // edi
 	idParser* v4; // ebp
 	char result; // al
-	//sdDeclTypeHolder* v7; // eax
 	idToken token; // [esp+4h] [ebp-60h]
 	short v17; // [esp+54h] [ebp-10h]
 	int v18; // [esp+60h] [ebp-4h]
@@ -514,23 +489,6 @@ bool rvParticleTemplate::ParseTimeout(rvDeclEffect* effect, idParser* src)
 			{
 				if (idStr::Icmp(token, "effect"))
 				{
-					//v12 = v4->scriptstack;
-					//if (v12)
-					//	v13 = v12->line;
-					//else
-					//	v13 = 0;
-					//if (v12)
-					//	v14 = (idBitMsg**)v12->filename.data;
-					//else
-					//	v14 = &s2;
-					//v15 = (*(int (**)(void))effect->base->vfptr->gap4)();
-					//(*(void(__cdecl**)(netadrtype_t, const char*, int, int, idBitMsg**, int))(*(_DWORD*)common.type + 68))(
-					//	common.type,
-					//	"^4BSE:^1 Invalid timeout parameter '%s' in '%s' (file: %s, line: %d)",
-					//	token.alloced,
-					//	v15,
-					//	v14,
-					//	v13);
 					BSE_ParticleWarning(src, effect, "Invalid timeout parameter '%s'", token.c_str());
 				}
 				else
@@ -540,33 +498,10 @@ bool rvParticleTemplate::ParseTimeout(rvDeclEffect* effect, idParser* src)
 					}
 					if (v3->mNumTimeoutEffects >= 4)
 					{
-						//v8 = v4->scriptstack;
-						//if (v8)
-						//	v9 = v8->line;
-						//else
-						//	v9 = 0;
-						//if (v8)
-						//	v10 = (idBitMsg**)v8->filename.data;
-						//else
-						//	v10 = &s2;
-						//v11 = (*(int (**)(void))effect->base->vfptr->gap4)();
-						//(*(void(__cdecl**)(netadrtype_t, const char*, int, int, idBitMsg**, int))(*(_DWORD*)common.type + 68))(
-						//	common.type,
-						//	"^4BSE:^1 Too many timeout effects '%s' in '%s' (file: %s, line: %d)",
-						//	token.alloced,
-						//	v11,
-						//	v10,
-						//	v9);
 						BSE_ParticleWarning(src, effect, "Too many timeout effects '%s'", token.c_str());
 					}
 					else
 					{
-						//v6 = token.alloced;
-						//v7 = sdSingleton<sdDeclTypeHolder>::GetInstance();
-						//v3->mTimeoutEffects[v3->mNumTimeoutEffects++] = (rvDeclEffect*)((int(__stdcall*)(int, int, signed int))declManager->vfptr->FindType)(
-						//	v7->declEffectsType.declTypeHandle,
-						//	v6,
-						//	1);
 
 						v3->mTimeoutEffects[v3->mNumTimeoutEffects++] = declManager->FindEffect(token);
 					}
@@ -576,21 +511,18 @@ bool rvParticleTemplate::ParseTimeout(rvDeclEffect* effect, idParser* src)
 				v4 = src;
 			}
 			v18 = -1;
-			//idStr::FreeData((idStr*)&token.data);
 			result = 1;
 		}
 		else
 		{
 		LABEL_25:
 			v18 = -1;
-			//idStr::FreeData((idStr*)&token.data);
 			result = 0;
 		}
 	}
 	else
 	{
 		v18 = -1;
-	//	idStr::FreeData((idStr*)&token.data);
 		result = 0;
 	}
 	return result;
@@ -599,12 +531,7 @@ bool rvParticleTemplate::ParseTimeout(rvDeclEffect* effect, idParser* src)
 rvEnvParms* rvParticleTemplate::ParseMotionParms(idParser* src, int count, rvEnvParms* def)
 {
 	rvEnvParms* result; // eax
-	//sdDetails::sdPoolAlloc<rvEnvParms, 128>* v4; // ecx
-	//rvEnvParms* v5; // eax
 	rvEnvParms* v6; // esi
-	//sdDeclTypeHolder* v8; // eax
-	//sdDetails::sdPoolAlloc<rvEnvParms, 128>* v12; // eax
-	//sdDetails::sdPoolAlloc<rvEnvParms, 128>* v13; // eax
 	idToken token; // [esp+4h] [ebp-60h]
 	short v15; // [esp+54h] [ebp-10h]
 	int v16; // [esp+60h] [ebp-4h]
@@ -613,17 +540,6 @@ rvEnvParms* rvParticleTemplate::ParseMotionParms(idParser* src, int count, rvEnv
 	v16 = 0;
 	if (src->ExpectTokenString("{"))
 	{
-		//v4 = sdPoolAllocator<rvEnvParms, &char const* const sdPoolAllocator_rvEnvParms, 128, sdLockingPolicy_None>::GetMemoryManager()->allocator;
-		//if (v4 && (v5 = sdDetails::sdPoolAlloc<rvEnvParms, 128>::Alloc(v4)) != 0)
-		//{
-		//	v5->mStatic = 0;
-		//	v5->mFastLookUp = 0;
-		//	v6 = v5;
-		//}
-		//else
-		//{
-		//	v6 = 0;
-		//}
 		v6 = new rvEnvParms(); // jmarshall: mem leak
 		v6->Init();
 		if (src->ReadToken(&token))
@@ -638,21 +554,6 @@ rvEnvParms* rvParticleTemplate::ParseMotionParms(idParser* src, int count, rvEnv
 						{
 							if (idStr::Icmp(token, "offset"))
 							{
-								//v9 = src->scriptstack;
-								//if (v9)
-								//	v10 = v9->line;
-								//else
-								//	v10 = 0;
-								//if (v9)
-								//	v11 = (idBitMsg**)v9->filename.data;
-								//else
-								//	v11 = &s2;
-								//(*(void (**)(netadrtype_t, const char*, ...))(*(_DWORD*)common.type + 68))(
-								//	common.type,
-								//	"^4BSE:^1 Invalid motion parameter '%s' (file: %s, line: %d)",
-								//	token.alloced,
-								//	v11,
-								//	v10);
 
 								BSE_ParticleWarning(src, NULL, "Invalid motion parameter '%s'", token.c_str());
 								if (src->CheckTokenString("{")) {
@@ -702,13 +603,6 @@ rvEnvParms* rvParticleTemplate::ParseMotionParms(idParser* src, int count, rvEnv
 				}
 				else
 				{
-					//idParser::ReadToken(src, (idToken*)((char*)&token + 4));
-					//v7 = token.alloced;
-					//v8 = sdSingleton<sdDeclTypeHolder>::GetInstance();
-					//v6->mTable = (idDeclTable*)((int(__stdcall*)(int, int, signed int))declManager->vfptr->FindType)(
-					//	v8->declTableType.declTypeHandle,
-					//	v7,
-					//	1);
 
 					if (!src->ReadToken(&token)) {
 						goto LABEL_25;
@@ -723,13 +617,11 @@ rvEnvParms* rvParticleTemplate::ParseMotionParms(idParser* src, int count, rvEnv
 			{
 				delete v6;
 				v16 = -1;
-				//idStr::FreeData((idStr*)&token.data);
 				result = def;
 			}
 			else
 			{
 				v16 = -1;
-				//idStr::FreeData((idStr*)&token.data);
 				result = v6;
 			}
 		}
@@ -741,14 +633,12 @@ rvEnvParms* rvParticleTemplate::ParseMotionParms(idParser* src, int count, rvEnv
 				delete v6;
 			}
 			v16 = -1;
-		//	idStr::FreeData((idStr*)&token.data);
 			result = def;
 		}
 	}
 	else
 	{
 		v16 = -1;
-		//idStr::FreeData((idStr*)&token.data);
 		result = def;
 	}
 	return result;
@@ -788,23 +678,6 @@ bool rvParticleTemplate::ParseMotionDomains(rvDeclEffect* effect, idParser* src)
 									{
 										if (token.Icmp("length"))
 										{
-											//v6 = v4->scriptstack;
-											//if (v6)
-											//	srca = (idParser*)v6->line;
-											//else
-											//	srca = 0;
-											//if (v6)
-											//	v7 = (idBitMsg**)v6->filename.data;
-											//else
-											//	v7 = &s2;
-											//v8 = (*(int (**)(void))effect->base->vfptr->gap4)();
-											//(*(void (**)(netadrtype_t, const char*, ...))(*(_DWORD*)common.type + 68))(
-											//	common.type,
-											//	"^4BSE:^1 Invalid motion domain '%s' in %s (file: %s, line: %d)",
-											//	token.alloced,
-											//	v8,
-											//	v7,
-											//	srca);
 
 											BSE_ParticleWarning(src, effect, "Invalid motion domain '%s'", token.c_str());
 											if (src->CheckTokenString("{")) {
@@ -864,21 +737,18 @@ bool rvParticleTemplate::ParseMotionDomains(rvDeclEffect* effect, idParser* src)
 					goto LABEL_27;
 			}
 			v11 = -1;
-			//idStr::FreeData((idStr*)&token.data);
 			result = 1;
 		}
 		else
 		{
 		LABEL_27:
 			v11 = -1;
-			//idStr::FreeData((idStr*)&token.data);
 			result = 0;
 		}
 	}
 	else
 	{
 		v11 = -1;
-		//idStr::FreeData((idStr*)&token.data);
 		result = 0;
 	}
 	return result;
@@ -1011,14 +881,12 @@ bool rvParticleTemplate::CheckCommonParms(idParser* src, rvParticleParms& parms)
 				goto LABEL_18;
 		}
 		v5 = -1;
-	//	idStr::FreeData((idStr*)&token.data);
 		result = 1;
 	}
 	else
 	{
 	LABEL_18:
 		v5 = -1;
-	//	idStr::FreeData((idStr*)&token.data);
 		result = 0;
 	}
 	return result;
@@ -1783,8 +1651,6 @@ void  rvParticleTemplate::Finish()
 
 void rvParticleTemplate::InitStatic()
 {
-	//sdDeclTypeHolder* v0; // eax
-	//sdDeclTypeHolder* v2; // eax
 
 	if (!rvParticleTemplate::sInited)
 	{
@@ -1800,20 +1666,8 @@ void rvParticleTemplate::InitStatic()
 		rvParticleTemplate::sTrailInfo.mTrailCount.x = 0.0f;
 		rvParticleTemplate::sTrailInfo.mTrailCount.y = 0.0f;
 		rvParticleTemplate::sTrailInfo.mTrailScale = 0.0f;
-		//unk_7E672A = 1;
-		//v0 = sdSingleton<sdDeclTypeHolder>::GetInstance();
-		//v1 = ((int(__stdcall*)(int, const char*, signed int))declManager->vfptr->FindType)(
-		//	v0->declMaterialType.declTypeHandle,
-		//	"_default",
-		//	1);
-		//unk_7E6754 = 0.0;
-		//unk_7E674C = v1;
-		//unk_7E6750 = 0.0;
 		rvParticleTemplate::sElectricityInfo.mNumForks = 0;
-		//unk_7E675C = 0.0;
 		rvParticleTemplate::sElectricityInfo.mStatic = 1;
-		//unk_7E6758 = 0.0;
-		//unk_7E6760 = 0.5;
 		rvParticleTemplate::sElectricityInfo.mForkSizeMins.x = -20.0;
 		rvParticleTemplate::sElectricityInfo.mForkSizeMins.y = -20.0;
 		rvParticleTemplate::sElectricityInfo.mForkSizeMins.z = -20.0;
@@ -1825,7 +1679,6 @@ void rvParticleTemplate::InitStatic()
 		rvParticleTemplate::sElectricityInfo.mJitterSize.z = 7.0;
 		rvParticleTemplate::sElectricityInfo.mJitterRate = 0.0;
 		rvParticleTemplate::sElectricityInfo.mJitterTableName = "halfsintable";
-		//v2 = sdSingleton<sdDeclTypeHolder>::GetInstance();
 		rvParticleTemplate::sElectricityInfo.mJitterTable = declManager->FindTable("halfsintable", false);
 		rvParticleTemplate::sDefaultEnvelope.Init(); //rvEnvParms::Init(&rvParticleTemplate::sDefaultEnvelope);		
 		rvParticleTemplate::sDefaultEnvelope.SetDefaultType(); // rvEnvParms::SetDefaultType(&rvParticleTemplate::sDefaultEnvelope);
@@ -1914,14 +1767,8 @@ void rvParticleTemplate::Init(void)
 	}
 	v1->mFlags = 0;
 	v1->mType = 0;
-	//v2 = sdSingleton<sdDeclTypeHolder>::GetInstance();
 	v1->SetMaterial((idMaterial *)declManager->FindMaterial("_default"));
 	v1->mModel = renderModelManager->FindModel("_default");
-	//v1->mMaterial = (idMaterial*)((int(__stdcall*)(int, const char*, signed int))declManager->vfptr->FindType)(
-	//	v2->declMaterialType.declTypeHandle,
-	//	"_default",
-	//	1);
-	//v1->mModel = (idRenderModel*)((int(__stdcall*)(const char*))renderModelManager->vfptr->FindModel)("_default");
 	v1->mTraceModelIndex = -1;
 	v1->mGravity.y = 0.0;
 	v1->mGravity.x = 0.0;

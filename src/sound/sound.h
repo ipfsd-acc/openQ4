@@ -491,8 +491,6 @@ public:
 	// "maps/<name>" path, which also selects the map's reverb tables.
 	virtual	void			EndLevelLoad( const char* mapName ) = 0;
 
-//	virtual void			Preload( idPreloadManifest& preload ) = 0;
-
 	// prints memory info
 	virtual void			PrintMemInfo( MemInfo_t* mi ) = 0;
 

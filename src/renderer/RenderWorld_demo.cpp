@@ -990,19 +990,6 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 
 	case DC_DEFINE_MODEL:
 		{
-	// jmarshall: demos broken
-		//idRenderModel	*model = renderModelManager->AllocModel();
-		//model->ReadFromDemoFile( session->readDemo );
-		//// add to model manager, so we can find it
-		//renderModelManager->AddModel( model );
-		//
-		//// save it in the list to free when clearing this map
-		//localModels.Append( model );
-		//
-		//if ( r_showDemo.GetBool() ) {
-		//	common->Printf( "DC_DEFINE_MODEL\n" );
-		//}
-	// jmarshall end
 		break;
 		}
 	case DC_SET_PORTAL_STATE:
@@ -1294,10 +1281,6 @@ void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t
 	if ( light->shader ) {
 		session->writeDemo->WriteHashString( light->shader->GetName() );
 	}
-	if ( light->referenceSound ) {
-		//int	index = light->referenceSound->Index();
-		//session->writeDemo->WriteInt( index );
-	}
 
 	// Preserve Quake 4-era light flags without disturbing the older serialized prefix.
 	session->writeDemo->WriteBool( light->noDynamicShadows );
@@ -1561,7 +1544,6 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 	session->writeDemo->WriteBool( ent->noSelfShadow );
 	session->writeDemo->WriteBool( ent->noShadow );
 	session->writeDemo->WriteBool( ent->noDynamicInteractions );
-	//session->writeDemo->WriteBool( ent->weaponDepthHack );
 	session->writeDemo->WriteInt( ent->forceUpdate );
 
 	if ( ent->customShader ) {
@@ -1609,10 +1591,6 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		ent->gui3->WriteToDemoFile( session->writeDemo );
 	}
 #endif
-
-	// RENDERDEMO_VERSION >= 2 ( legacy engine 1.2 )
-	//session->writeDemo->WriteInt( ent->timeGroup );
-	//session->writeDemo->WriteInt( ent->xrayIndex );
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_UPDATE_ENTITYDEF: %i = %s\n", handle, ent->hModel ? ent->hModel->Name() : "NULL" );
@@ -1879,15 +1857,6 @@ bool	idRenderWorldLocal::ReadRenderEntity() {
 #endif
 		}
 	}
-
-	// >= legacy engine v1.2 only
-	//if ( session->renderdemoVersion >= 2 ) {
-	//	session->readDemo->ReadInt( ent.timeGroup );
-	//	session->readDemo->ReadInt( ent.xrayIndex );
-	//} else {
-	//	ent.timeGroup = 0;
-	//	ent.xrayIndex = 0;
-	//}
 
 	// Sync the render thread unconditionally before mutating entity defs,
 	// demoRemoteRenderView, decals, or overlays in place.

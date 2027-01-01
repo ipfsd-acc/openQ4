@@ -1841,13 +1841,6 @@ void idCameraAnim::Start( void ) {
 	gameLocal.SetCamera( this );
 	BecomeActive( TH_THINK );
 
-// RAVEN BEGIN
-// jnewquist: Track texture usage during cinematics for streaming purposes
-#ifndef _CONSOLE
-	//renderSystem->TrackTextureUsage( idRenderSystem::TEXTURE_TRACK_BEGIN, cameraDef->GetAnim(1)->GetFrameRate(), GetName() );
-#endif
-// RAVEN END
-
 	// if the player has already created the renderview for this frame, have him update it again so that the camera starts this frame
 // RAVEN BEGIN
 // mekberg: make sure render view is valid.
@@ -1877,12 +1870,6 @@ void idCameraAnim::Stop( void ) {
 		}
 		ActivateTargets( activator.GetEntity() );
 
-// RAVEN BEGIN
-// jnewquist: Track texture usage during cinematics for streaming purposes
-#ifndef _CONSOLE
-		//renderSystem->TrackTextureUsage( idRenderSystem::TEXTURE_TRACK_END, cameraDef->GetAnim(1)->GetFrameRate() );
-#endif
-// RAVEN END
 	}
 }
 
@@ -2130,10 +2117,6 @@ void idCameraAnim::GetViewParms( renderView_t *view ) {
 	if ( g_showcamerainfo.GetBool() ) {
 		gameLocal.Printf( "^5Frame: ^7%d/%d\n\n\n", realFrame + 1, cameraDef->GetAnim(1)->NumFrames() - cameraDef->GetAnim(1)->NumCuts() );
 	}
-// jnewquist: Track texture usage during cinematics for streaming purposes
-#ifndef _CONSOLE
-	//renderSystem->TrackTextureUsage( idRenderSystem::TEXTURE_TRACK_UPDATE, realFrame );
-#endif
 }
 // RAVEN END
 

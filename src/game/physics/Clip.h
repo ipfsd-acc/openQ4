@@ -255,10 +255,6 @@ public:
 	void					Init( void );
 	void					Shutdown( void );
 
-// jmarshall
-	int						PointContents(const idVec3 p);
-// jmarshall end
-
 	// openQ4: the multiplayer mode keeps Raven's rounded clip sector coordinates,
 	// the campaign floors and ceils them (CoordsForBounds)
 	static bool				RoundedSectorCoords( void );

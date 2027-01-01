@@ -1679,9 +1679,3 @@ void Win_SetErrorText(const char* buf) {
 		InvalidateRect(s_wcd.hwndErrorBox, NULL, TRUE);
 	}
 }
-
-void Sys_SetDedicatedConsoleTitle(const char* txt) {
-	if (s_wcd.hWnd != NULL && txt != NULL) {
-		SetWindowText(s_wcd.hWnd, txt);
-	}
-}

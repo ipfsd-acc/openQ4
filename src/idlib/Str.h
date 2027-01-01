@@ -214,9 +214,6 @@ public:
 
 	void				SetStaticBuffer(char* buffer, const int bufferLength);
 
-// jmarshall
-	void				StripDoubleQuotes(void);
-// jmarshall end
 
 // RAVEN BEGIN
 // bdube: escapes
@@ -455,8 +452,6 @@ ID_INLINE void idStr::SetStaticBuffer(char* buffer, const int bufferLength)
 	assert(data == baseBuffer);
 	data = buffer;
 	len = 0;
-	//SetAlloced(bufferLength);
-	//SetStatic(true);
 }
 
 ID_INLINE idStr::idStr( const idStr &text, int start, int end ) {

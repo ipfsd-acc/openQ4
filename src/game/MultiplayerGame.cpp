@@ -24064,28 +24064,6 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW,	"setMachineSpec\n" );
 			}
 
-// RAVEN BEGIN
-// mekberg: set the r_mode.
-// jmarshall - removed legacy quality settings code.
-			//const int rMode = common->GetRModeForMachineSpec ( cvarSystem->GetCVarInteger( "com_machineSpec" ) );
-			//cvarSystem->SetCVarInteger( "r_mode", rMode );
-			//currentGui->SetStateInt( "r_aspectRatio", GetMPMenuAspectGroupForMode( rMode ) );
-			//switch ( currentGui->State().GetInt( "r_aspectRatio" ) ) {
-			//case MP_MENU_ASPECT_16_9:
-			//	currentGui->HandleNamedEvent( "forceAspect1" );
-			//	break;
-			//case MP_MENU_ASPECT_16_10:
-			//	currentGui->HandleNamedEvent( "forceAspect2" );
-			//	break;
-			//default:
-			//	currentGui->HandleNamedEvent( "forceAspect0" );
-			//	break;
-			//}
-			//currentGui->SetStateInt( "com_machineSpec", cvarSystem->GetCVarInteger( "com_machineSpec" ) );
-			//currentGui->StateChanged( gameLocal.realClientTime );
-			//common->SetDesiredMachineSpec( cvarSystem->GetCVarInteger( "com_machineSpec" ) );
-// jmarshall end
-// RAVEN END
 
 			cmdSystem->BufferCommandText( CMD_EXEC_NOW,	"execMachineSpec" );
 			if ( idStr::Icmp( vcmd,	"restart" )	 ==	0) {

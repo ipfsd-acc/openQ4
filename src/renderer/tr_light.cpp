@@ -4135,10 +4135,6 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space, const 
 
 		oldFloatTime = tr.viewDef->floatTime;
 		oldTime = tr.viewDef->renderView.time;
-// jmarshall - gui time
-		//tr.viewDef->floatTime = game->GetTimeGroupTime( 1 ) * 0.001;
-		//tr.viewDef->renderView.time = game->GetTimeGroupTime( 1 );
-// jmarshall end
 
 		idBounds ndcBounds;
 

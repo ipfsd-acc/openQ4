@@ -644,7 +644,6 @@ void idAsyncServer::ExecuteMapChange( void ) {
 	idStr		mapName;
 	findFile_t	ff;
 	bool		addonReload = false;
-	//char		bestGameType[ MAX_STRING_CHARS ];
 
 	assert( active );
 	idAsyncNetwork::multiViewDemo.OnServerMapChange();
@@ -657,10 +656,6 @@ void idAsyncServer::ExecuteMapChange( void ) {
 			challenges[i].authState = CDK_WAIT;
 		}
 	}
-
-	// make sure the map/gametype combo is good
-	//game->GetBestGameType( cvarSystem->GetCVarString("si_map"), cvarSystem->GetCVarString("si_gametype"), bestGameType );
-	//cvarSystem->SetCVarString("si_gametype", bestGameType );
 
 	// openQ4: the game settles the settings of the map about to load before the
 	// server info is read from them: its map database gives the previous map's
@@ -4908,8 +4903,6 @@ void idAsyncServer::SendReliableGameMessageExcluding( int clientNum, const idBit
 	if ( captureDemo && idAsyncNetwork::multiViewDemo.IsRecording() ) {
 		idAsyncNetwork::multiViewDemo.CaptureReliableMessage( msg, DEMO_RECORD_EXCLUDE, clientNum );
 	}
-
-	//assert( clientNum >= 0 && clientNum < MAX_ASYNC_CLIENTS );
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.WriteByte( SERVER_RELIABLE_MESSAGE_GAME );

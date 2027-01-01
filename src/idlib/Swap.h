@@ -145,22 +145,7 @@ public:		// specializations
 	SWAP_VECTOR( idQuat );
 	SWAP_VECTOR( idCQuat );
 	SWAP_VECTOR( idAngles );
-	//SWAP_VECTOR( idBounds );
 
-	//static void Little( idDrawVert &v ) {
-	//		Little( v.xyz );
-	//		LittleArray( v.st, 2 );
-	//		LittleArray( v.normal, 4 );
-	//		LittleArray( v.tangent, 4 );
-	//		LittleArray( v.color, 4 );
-	//}
-	//static void Big( idDrawVert &v ) {
-	//		Big( v.xyz );
-	//		BigArray( v.st, 2 );
-	//		BigArray( v.normal, 4 );
-	//		BigArray( v.tangent, 4 );
-	//		BigArray( v.color, 4 );
-	//}
 #endif
 };
 

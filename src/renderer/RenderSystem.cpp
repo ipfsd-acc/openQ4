@@ -2953,11 +2953,6 @@ void idRenderSystemLocal::PrintMemInfo( MemInfo_t *mi ) {
 	// sum up image totals
 	globalImages->PrintMemInfo( mi );
 
-	// sum up model totals
-//	renderModelManager->PrintMemInfo( mi );
-
-	// compute render totals
-
 }
 
 /*

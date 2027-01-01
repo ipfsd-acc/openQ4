@@ -16,6 +16,33 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — Dead Quake4Doom code removed (CORE-21)
+
+Stage 1 of replacing the code openQ4 took from Quake4Doom. It removes what
+nothing uses, about 4,000 lines. Nothing changes for players.
+
+- **How it was chosen.** A function went only if no Windows x64 binary can reach
+  it, Quake4Doom wrote it, and no other platform, renderer or disabled build path
+  names it. Unused functions from id, Raven or Doom 3 BFG stay.
+- **Files removed:** the obstacle-avoidance and AAS avoid-location and find-cover
+  callback sources in `src/game/ai/`, and `src/renderer/qgl_linked.h`. The
+  cvars `aas_showObstacleAvoidance` and `aas_skipObstacleAvoidance`, which
+  nothing read, went with them.
+- **Code removed:** three unused BSE envelope classes, unused BSE, entity, player,
+  clip, math, string, parser and renderer helpers, and commented-out code.
+- **Unchanged:** the network protocol, the save version, the game and renderer
+  interface versions, and the credits.
+- **Checked:** Windows x64 debug builds, stages and passes `375 / 375` native
+  Meson tests; WSL2 Ubuntu Linux x64 builds (`2,651` targets, GL + Vulkan) and
+  passes `376 / 376` native tests; `game_mode_switch_smoke.py` (SP/MP/SP) and
+  `bse_lifecycle_runtime.py` (OpenGL and Vulkan) pass against staged `.install/`.
+  `610 / 610` CI Python checks pass (including `docs_link_integrity.py`
+  standalone; the 22nd mutant of `ui_settings_effect_journal.py` finished
+  standalone in `91.3 s` after the 1,800 s wrapper cap). macOS, Android, Linux
+  ARM64 and GLES builds are left to CI;
+  [CORE-21](roadmap/engine-and-tools.md#core-task-evidence-and-acceptance) lists
+  the full results and next steps.
+
 ## Unreleased — VHS mode and chromatic aberration
 
 Two opt-in screen filters under **Settings → Display → Effects →

@@ -658,10 +658,8 @@ void idImageManager::CreateIntrinsicImages() {
 	whiteImage = ImageFromFunction("_white", R_WhiteImage);
 	blackImage = ImageFromFunction("_black", R_BlackImage);
 	pendingImage = ImageFromFunction("_pending", R_PendingImage);
-	//borderClampImage = ImageFromFunction("_borderClamp", R_BorderClampImage);
 	flatNormalMap = ImageFromFunction("_flat", R_FlatNormalImage);
 	specularTableImage = ImageFromFunction("_specularTable", R_SpecularTableImage);
-	//specular2DTableImage = ImageFromFunction("_specular2DTable", R_Specular2DTableImage);
 	rampImage = ImageFromFunction("_ramp", R_RampImage);
 	alphaRampImage = ImageFromFunction("_alphaRamp", R_RampImage);
 	alphaNotchImage = ImageFromFunction("_alphaNotch", R_AlphaNotchImage);
@@ -680,7 +678,6 @@ void idImageManager::CreateIntrinsicImages() {
 	ImageFromFunction("_reflectionRender", R_RGBA8Image);
 	ImageFromFunction("_refractionRender", R_RGBA8Image);
 	ImageFromFunction("_mirrorRender", R_RGBA8Image);
-	//scratchCubeMapImage = ImageFromFunction("_scratchCubeMap", makeNormalizeVectorCubeMap);
 
 	currentRenderImage = ImageFromFunction("_currentRender", R_RGBA16FImage);
 	currentDepthImage = ImageFromFunction("_currentDepth", R_DepthImage);
@@ -705,6 +702,4 @@ void idImageManager::CreateIntrinsicImages() {
 	loadingIconImage = ImageFromFile("gfx/guis/loadscreens/generic", TF_DEFAULT, TR_CLAMP, TD_DEFAULT, CF_2D );
 	hellLoadingIconImage = ImageFromFile("gfx/guis/loadscreens/generic", TF_DEFAULT, TR_CLAMP, TD_DEFAULT, CF_2D );
 
-	//release_assert( loadingIconImage->referencedOutsideLevelLoad );
-	//release_assert( hellLoadingIconImage->referencedOutsideLevelLoad );
 }

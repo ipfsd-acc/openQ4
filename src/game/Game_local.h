@@ -217,13 +217,6 @@ class idRepeaterReliableMessageSender : public idMessageSender {
 public:
 	virtual channelDestType_t GetChannelType( void ) const { return CHANNEL_DEST_RELIABLE_REPEATER; }
 	virtual void Send( const idBitMsg &msg ) const {
-// jmarshall - engine has no repeater reliable channel
-		//if ( excludeClient != -1 ) {
-		//	networkSystem->RepeaterSendReliableMessageExcluding( excludeClient, msg, inhibitHeader, repeaterClient );
-		//} else {
-		//	networkSystem->RepeaterSendReliableMessage( repeaterClient, msg, inhibitHeader, clientNum );
-		//}
-// jmarshall end
 	};
 	const idMessageSender &To( int _clientNum, int asClient = -1, bool _inhibitHeader = false ) {
 		repeaterClient = _clientNum;
@@ -919,9 +912,6 @@ public:
 	virtual void			RepeaterWriteInitialReliableMessages( int clientNum );
 	virtual void			WriteSnapshot( snapshot_t *&clientSnapshot, entityState_t *entityStates[MAX_GENTITIES], int PVS[ENTITY_PVS_SIZE], idMsgQueue &unreliable, int sequence, idBitMsg &msg, int transmitEntity, int transmitEntity2, int instance, bool doPVS, const idBounds &pvs_bounds, int lastSnapshotFrame, bool pvsExemptAllPlayers = false, int pvsExemptTeam = TEAM_NONE, bool writeEntityInstances = false, uint32_t transmitPlayerStateMask = 0, const idBounds *extraPvsBounds = NULL, int numExtraPvsBounds = 0 );
 	bool					SnapshotExemptFromPVS( const idEntity *ent, bool exemptAllPlayers, int exemptTeam ) const;
-
-// jmarshall: what SP Item.cpp reads an item's modelindex from (bot_itemtable)
-	virtual int				GetBotItemEntry(const char* name);
 
 	virtual void			ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &msg, dword *clientInPVS, int numPVSClients, int lastSnapshotFrame );
 	virtual bool			ServerApplySnapshot( int clientNum, int sequence );
@@ -1913,9 +1903,6 @@ private:
 	int						modShutdownStopTime;	// game time the stop command runs, once the goodbye is sent
 	idStr					modShutdownReason;
 // RAVEN END
-
-// jmarshall: the bot_itemtable GetBotItemEntry reads (NULL: nothing loads it now)
-	const idDeclEntityDef* botItemTable;
 };
 
 //============================================================================

@@ -200,13 +200,6 @@ public:
 							// Registers a CVar.
 	virtual void			Register( idCVar *cvar ) = 0;
 
-// RAVEN BEGIN
-// rjohnson: new help system for cvar ui
-							// Registers a CVarHelp.
-	//virtual void			Register( const idCVarHelp *cvarHelp ) = 0;
-	//virtual idCVarHelp *	GetHelps( cvarHelpCategory_t category ) = 0;
-// RAVEN END
-
 							// Finds the CVar with the given name.
 							// Returns NULL if there is no CVar with the given name.
 	virtual idCVar *		Find( const char *name ) = 0;
@@ -244,12 +237,6 @@ public:
 
 							// Writes variables with one of the given flags set to the given file.
 	virtual void			WriteFlaggedVariables( int flags, const char *setCmd, idFile *f ) const = 0;
-// RAVEN BEGIN
-// nrausch: memory cvar support
-	//virtual void			WriteFlaggedVariables(int flags, const char* setCmd, idFile* f) const = 0;
-	//virtual void			ApplyFlaggedVariables( byte *buf, unsigned int bufSize ) = 0;
-	//virtual idStr			WriteFlaggedVariables( int flags ) const = 0;
-// RAVEN END
 
 							// Moves CVars to and from dictionaries.
 	virtual const idDict *	MoveCVarsToDict( int flags ) const = 0;

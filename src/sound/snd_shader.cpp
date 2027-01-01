@@ -118,16 +118,6 @@ static void SND_AwakeningTurretShot( idToken &token ) {
 	}
 }
 
-//typedef enum
-//{
-//	SPEAKER_LEFT = 0,
-//	SPEAKER_RIGHT,
-//	SPEAKER_CENTER,
-//	SPEAKER_LFE,
-//	SPEAKER_BACKLEFT,
-//	SPEAKER_BACKRIGHT
-//} speakerLabel;
-
 /*
 ===============
 idSoundShader::Init
@@ -754,11 +744,6 @@ bool idSoundShader::ParseShader( idLexer& src )
 				entries.Append( soundSystemLocal.LoadSample( token.c_str() ) );
 			}
 		}
-		//else
-		//{
-		//	src.Warning( "unknown token '%s'", token.c_str() );
-		//	return false;
-		//}
 	}
 
 	UpdateScriptCaption();

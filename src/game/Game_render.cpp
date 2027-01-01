@@ -1555,23 +1555,6 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 	renderSystem->SetPostProcessSourceSize(
 		gameRender.renderTargetWidth,
 		gameRender.renderTargetHeight );
-	// Minimum render is used for screen captures(such as envcapture) calls, caller is responsible for all rendertarget setup.
-	//if (view->minimumRender)
-	//{
-	//	RenderSky(view);
-	//	if (view->cubeMapTargetImage)
-	//	{
-	//		renderView_t worldRefDef = *view;
-	//		worldRefDef.cubeMapClearBuffer = false;
-	//		renderWorld->RenderScene(&worldRefDef);
-	//	}
-	//	else
-	//	{
-	//		renderWorld->RenderScene(view);
-	//	}
-	//
-	//	return;
-	//}
 
 	const bool blurEnabled = IsSpecialEffectEnabled( SPECIAL_EFFECT_BLUR ) &&
 		( gameRender.blurPostProcessMaterial != NULL );

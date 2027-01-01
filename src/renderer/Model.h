@@ -454,12 +454,6 @@ public:
 	// It can be called again to clear out the surfaces of a dynamic model for regeneration.
 	virtual void				InitEmpty( const char *name ) = 0;
 
-// RAVEN BEGIN
-// AReis: Added this function for the height map model.
-	// Like InitEmpty but allows a set of arguments to be passed in through a dict.
-	//virtual void				InitEmptyFromArgs( const char *name, idDict &Args ) = 0;
-// RAVEN END
-
 	// dynamic model instantiations will be created with this
 	// the geometry data will be owned by the model, and freed when it is freed
 	// the geoemtry should be raw triangles, with no extra processing
@@ -608,17 +602,9 @@ public:
 	// Returns number of the joint nearest to the given triangle.
 	virtual int					NearestJoint( int surfaceNum, int a, int c, int b ) const = 0;
 
-	// Writing to and reading from a demo file.
-//	virtual void				ReadFromDemo( class idDemoFile *f ) = 0;
-//	virtual void				WriteToDemo( class idDemoFile *f ) = 0;
-
 // RAVEN BEGIN
 // bdube: surface flag manipulation
 	virtual int					GetSurfaceMask( const char *surface ) const = 0;
-//
-//// jscott: for portal skies
-//	virtual void				SetHasSky( bool on ) = 0;
-//	virtual bool				GetHasSky( void ) const = 0;
 //// ddynerman: Wolf LOD code
 	virtual void				SetViewEntity( const struct viewEntity_s *ve );
 // RAVEN END

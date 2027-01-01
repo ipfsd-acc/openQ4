@@ -806,9 +806,6 @@ void idGameLocal::RepeaterWriteInitialReliableMessages( int clientNum ) {
 		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SPAWN_PLAYER );
 		outMsg.WriteByte( i );
 		outMsg.WriteLong( spawnIds[ i ] );
-// jmarshall - engine has no repeater reliable channel
-		//networkSystem->RepeaterSendReliableMessage( clientNum, outMsg );
-// jmarshall end
 	}
 
 	// update portals for opened doors
@@ -820,9 +817,6 @@ void idGameLocal::RepeaterWriteInitialReliableMessages( int clientNum ) {
 	for ( i = 0; i < numPortals; i++ ) {
 		outMsg.WriteBits( gameRenderWorld->GetPortalState( (qhandle_t) (i+1) ) , NUM_RENDER_PORTAL_BITS );
 	}
-// jmarshall - engine has no repeater reliable channel
-	//networkSystem->RepeaterSendReliableMessage( clientNum, outMsg );
-// jmarshall end
 
 	mpGame.ServerWriteInitialReliableMessages( repeaterReliableSender.To( clientNum ), ENTITYNUM_NONE );
 }
@@ -2112,9 +2106,6 @@ void idGameLocal::RepeaterProcessReliableMessage( int clientNum, const idBitMsg 
 				outMsg.WriteString( suffixed_name.c_str() );
 				outMsg.WriteString( mangled_text.c_str() );
 				outMsg.WriteString( "" );
-// jmarshall - engine has no repeater reliable channel
-				//networkSystem->RepeaterSendReliableMessage( -1, outMsg );
-// jmarshall end
 			}
 			break;
 		}
@@ -3462,17 +3453,6 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 			default:
 				break;
 		}
-
-// jmarshall - engine has no repeater reliable channel
-		//if ( !inhibitRepeater ) {
-		//	// pass it along to the connected viewers
-		//	if ( excludeClient == -1 ) {
-		//		networkSystem->RepeaterSendReliableMessage( -1, msg, IsServerDemoPlaying(), toClient );
-		//	} else {
-		//		networkSystem->RepeaterSendReliableMessageExcluding( excludeClient, msg, IsServerDemoPlaying() );
-		//	}
-		//}
-// jmarshall end
 
 		if ( noEffect ) {
 			return;
@@ -6191,9 +6171,6 @@ void idGameLocal::ServerSendInstanceReliableMessageExcluding( const idEntity* ow
 	// recipient in the demo stream.
 	networkSystem->ServerRecordInstanceReliableMessage( owner->GetInstance(), excludeClient, msg );
 
-// jmarshall - engine has no repeater reliable channel
-	//networkSystem->RepeaterSendReliableMessageExcluding( excludeClient, msg );
-// jmarshall end
 }
 
 /*
@@ -6234,9 +6211,6 @@ void idGameLocal::ServerSendInstanceReliableMessage( const idEntity* owner, int 
 		}
 
 		networkSystem->ServerRecordInstanceReliableMessage( owner->GetInstance(), -1, msg );
-// jmarshall - engine has no repeater reliable channel
-		//networkSystem->RepeaterSendReliableMessage( -1, msg );
-// jmarshall end
 	} else {
 		assert( false ); // not used in q4mp
 		if ( entities[ clientNum ] && entities[ clientNum ]->GetInstance() == owner->GetInstance() ) {
@@ -6252,9 +6226,6 @@ void idGameLocal::ServerSendInstanceReliableMessage( const idEntity* owner, int 
 						continue;
 					}
 
-// jmarshall - engine has no repeater reliable channel
-					//networkSystem->RepeaterSendReliableMessage( clientNum, msg, false, i );
-// jmarshall end
 				}
 			}
 		}
@@ -6281,9 +6252,6 @@ void idGameLocal::RepeaterAppendUnreliableMessage( int icl, const idBitMsg &msg,
 		}
 		reliable.WriteData( msg.GetData(), msg.GetSize() );
 
-// jmarshall - engine has no repeater reliable channel
-		//networkSystem->RepeaterSendReliableMessage( icl, reliable );
-// jmarshall end
 		return;
 	}
 

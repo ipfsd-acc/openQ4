@@ -7210,7 +7210,6 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			workName = fileList[i];
 			workName += "/";
 			workName += p;
-		//	R_ScreenshotFilename( workNote, workName, shotName );
 
 			noteNum = shotName;
 			noteNum.StripPath();
@@ -7241,7 +7240,6 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			cmdSystem->ExecuteCommandBuffer();
 
 			UpdateScreen();
-			//renderSystem->TakeScreenshot( renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight(), shotName, 1, NULL );
 		}
 		noteNumber++;
 
