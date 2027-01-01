@@ -46,8 +46,8 @@ Quake 4's own fog and blend lights keep their original look. The haze also dims 
 
 **After 0.16.0.** Quake 4's glass reflects a stock picture that has little to do with the room around it. openQ4 can show the real room instead, and this doesn't need screen-space reflections:
 
-1. Load a map in single player, for example with `devmap game/storage1`, and enter `bakeRoomCubes` in the console. The game takes six pictures of every room and keeps them in your save folder. One large level took a few seconds and 7 MB.
-2. Set `r_glassRoomCubes 2`.
+1. Load a map in single player, for example with `devmap game/storage1`, and enter `bakeRoomCubes` in the console (or e.g. `bakeRoomCubes 512` — powers of two from 16 to 1024, default 64). The game takes six pictures of every room and keeps them in your save folder. One large level took a few seconds and 7 MB at default size.
+2. Set `r_glassRoomCubes 2`. If real room lighting reads darker than Quake 4's bright fake glass reflections (such as on the `mcc_2` bridge), raise `r_glassRoomCubesIntensity` (for example `3` or `4`).
 
 Bake each map once. The setting is saved, and maps you haven't baked look as before. A window always shows the room you are standing in, also when it belongs to the next one. The pictures don't move, and you are not in them. In some rooms they were taken close to a wall or a bright light, which can put a grey patch or a glare on the glass; set `r_glassRoomCubes 0` if that bothers you.
 
@@ -78,6 +78,7 @@ Bake each map once. The setting is saved, and maps you haven't baked look as bef
 | `r_screenReflectionMaxDistance` | `512` | How far a reflection may reach, in game units (`32` to `2048`). |
 | `r_screenReflectionSteps` | `10` | Search steps per reflection (`4` to `16`). More is more accurate and slower. |
 | `r_glassRoomCubes` | `0` | Glass shows the room you are in on maps you have [baked](#the-room-in-its-windows). `1` turns it on, `2` also lines the picture up with the room's walls. |
+| `r_glassRoomCubesIntensity` | `1` | Brightness multiplier (`0` to `8`) for glass showing a baked room cube. Raise it where real room lighting reads darker than stock glass reflections. |
 | `r_surfaceRoomCubes` | `0` | Glossy, metallic and polished surfaces show the room you are in on maps you have [baked](#the-room-in-its-windows). `1` turns it on, `2` also lines the picture up with the room's walls. |
 | `r_rendererSSGI` | `0` | `1` turns on screen-space global illumination. |
 | `r_screenGIIntensity` | `0.25` | Strongest bounced light (`0` to `1`). |

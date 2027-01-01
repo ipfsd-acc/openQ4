@@ -33,6 +33,7 @@ it returns false.
 | `r_screenReflectionTemporal` | `1` | accumulate reflections over up to eight frames; archived |
 | `r_screenReflectionRoomCubes` | `1` | fall back on the room's baked cube map where a map has one; archived |
 | `r_glassRoomCubes` | `0` | show the room's baked cube map on glass, also without the buffer or reflections: `1` by direction, `2` lined up with the room; archived ([Glass on its own](#glass-on-its-own)) |
+| `r_glassRoomCubesIntensity` | `1` | brightness multiplier (`0` to `8`) for reflecting stages showing a baked room cube under `r_glassRoomCubes`; archived |
 | `r_surfaceRoomCubes` | `0` | show the room's baked cube map on every smooth opaque surface, also without `r_surfaceBuffer` or reflections: `1` by direction, `2` lined up with the room; archived ([Every smooth surface](#every-smooth-surface)) |
 | `r_surfaceBufferDebug` | `0` | 1 normals, 2 roughness, 3 metalness, 4 kind, 5 bent normals, 6 occlusion, 7-11 depth levels, 12 reflections alone |
 
@@ -210,7 +211,8 @@ then leaves out the depth-only reflections of `r_rendererSSR` for that frame.
 Where a ray finds nothing on screen, the reflection reads the room's cube map,
 at the level its roughness asks for. Classic materials get one from
 `bakeRoomCubes`, which captures every portal area of the map from its most open
-point into `env/rooms/<map>/area<N>_px.tga` to `_nz.tga` under the save path;
+point into `env/rooms/<map>/area<N>_px.tga` to `_nz.tga` under the save path
+(power-of-two sizes from 16 to 1024, default 64);
 `here` captures only the room the view is in. The stock maps ship none, so
 without a bake such a pixel keeps the picture it has. A view that sees a light
 with an authored specular probe (`r_rendererReflectionProbes`) never uses a
