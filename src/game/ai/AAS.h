@@ -155,12 +155,6 @@ public:
 	virtual void				ShowAreas( const idVec3 &origin, bool ShowProblemAreas = false ) const = 0;
 	virtual bool				IsValid( void ) const = 0;
 // RAVEN END
-
-// jmarshall
-	virtual void				ShowArea(const idVec3& origin) const = 0;
-
-	virtual const idBounds& DefaultSearchBounds(void) const = 0;
-// jmarshall end
 };
 
 #endif /* !__AAS_H__ */

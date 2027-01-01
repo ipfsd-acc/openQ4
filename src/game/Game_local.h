@@ -52,9 +52,6 @@ class idTestModel;
 class idAAS;
 class idAI;
 class idRenderTexture;
-// jmarshall
-class rvmBot;
-// jmarshall end
 // RAVEN BEGIN
 // bdube: not using id effects
 //class idSmokeParticles;
@@ -186,13 +183,12 @@ class idServerReliableMessageSender : public idMessageSender {
 public:
 	virtual channelDestType_t GetChannelType( void ) const { return CHANNEL_DEST_RELIABLE_SERVER; }
 	virtual void Send( const idBitMsg &msg ) const {
-// jmarshall - engine reliable sends no longer take an inhibitRepeater flag
+		// openQ4: engine reliable sends no longer take an inhibitRepeater flag.
 		if ( excludeClient != -1 ) {
 			networkSystem->ServerSendReliableMessageExcluding( excludeClient, msg );
 		} else {
 			networkSystem->ServerSendReliableMessage( clientNum, msg );
 		}
-// jmarshall end
 	};
 	const idMessageSender &To( int _clientNum, bool _inhibitRepeater = false ) {
 		clientNum = _clientNum;
@@ -604,21 +600,22 @@ private:
 class rvGravityArea;
 // RAVEN END
 
-// jmarshall
-struct rvmGameRender_t {
-	idRenderTexture* forwardRenderPassRT;
-	idRenderTexture* postProcessRT[3];
-	idRenderTexture* forwardRenderPassResolvedRT;
-	idRenderTexture* temporalHistoryRT[2];
-	const idMaterial* noPostProcessMaterial;
-	const idMaterial* casPostProcessMaterial;
-	const idMaterial* blurPostProcessMaterial;
-	const idMaterial* blackPostProcessMaterial;
-	const idMaterial* resolvePostProcessMaterial;
-	const idMaterial* copyPostProcess1Material;
-	const idMaterial* smaaEdgePostProcessMaterial;
-	const idMaterial* smaaWeightsPostProcessMaterial;
-	const idMaterial* smaaBlendPostProcessMaterial;
+// openQ4: game-owned scene and post-process render targets, materials, and
+// per-slot temporal history state.
+struct openq4GameRenderState_t {
+	idRenderTexture *forwardRenderPassRT;
+	idRenderTexture *postProcessRT[3];
+	idRenderTexture *forwardRenderPassResolvedRT;
+	idRenderTexture *temporalHistoryRT[2];
+	const idMaterial *noPostProcessMaterial;
+	const idMaterial *casPostProcessMaterial;
+	const idMaterial *blurPostProcessMaterial;
+	const idMaterial *blackPostProcessMaterial;
+	const idMaterial *resolvePostProcessMaterial;
+	const idMaterial *copyPostProcess1Material;
+	const idMaterial *smaaEdgePostProcessMaterial;
+	const idMaterial *smaaWeightsPostProcessMaterial;
+	const idMaterial *smaaBlendPostProcessMaterial;
 	bool postProcessAvailable;
 	bool smaaAvailable;
 	int forwardRenderSamples;
@@ -639,7 +636,7 @@ struct rvmGameRender_t {
 	// The active slot lives in temporalHistory* fields above; inactive slots wait here.
 	static const int MAX_TEMPORAL_HISTORY_SLOTS = 8;
 	struct temporalHistorySlot_t {
-		idRenderTexture* rt[2];
+		idRenderTexture *rt[2];
 		int width;
 		int height;
 		int readIndex;
@@ -649,7 +646,6 @@ struct rvmGameRender_t {
 	int temporalHistorySlot;
 	temporalHistorySlot_t storedTemporalHistorySlots[MAX_TEMPORAL_HISTORY_SLOTS];
 };
-// jmarshall end
 
 //============================================================================
 // ddynerman: moved MultiplayerGame.h down here, so it can use more stuff in Game_local (idEntityPtr)
@@ -1607,9 +1603,7 @@ private:
 	bool					moduleClassInitStarted;
 	bool					moduleProgramInitStarted;
 
-// jmarshall
-	rvmGameRender_t			gameRender;
-// jmarshall end
+	openq4GameRenderState_t	gameRender;
 
 	idMsgQueue				unreliableMessages[ MAX_CLIENTS+1 ];	// MAX_CLIENTS slot for server demo recording
 
@@ -1865,17 +1859,15 @@ public:
 		return RetailSnapshotFormat() ? networkSystem->RetailDemoDeclCount( type ) : declManager->GetNumDecls( type );
 	}
 
-// jmarshall
 	void					RenderScene(const renderView_t* view, idRenderWorld* renderWorld, idCamera* portalSky, int renderFlags = RF_NORMAL);
 	// openQ4 VR-05: the temporal history the next scene renders with: 0, or 1
 	// for a VR frame's right eye
 	void					SelectTemporalHistorySlot( int slot );
 	bool					BuildPortalSkyRenderView( const renderView_t *view, renderView_t *portalSkyView, idRenderWorld *renderWorld = NULL ) const;
-private:	
-	void					ResizeRenderTextures(int width, int height);
-	void					InitGameRenderSystem(void);
-	void					ShutdownGameRenderSystem(void);
-// jmarshall end
+private:
+	void					ResizeGameRenderTargets( int width, int height );
+	void					InitGameRenderPipeline( void );
+	void					ShutdownGameRenderSystem( void );
 private:
 	char					clientGuids[ MAX_CLIENTS ][ CLIENT_GUID_LENGTH ];
 	mpModBanList_t *		modBans;				// NULL until the list is first needed

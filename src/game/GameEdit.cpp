@@ -494,7 +494,7 @@ bool idEditEntities::SelectEntity( const idVec3 &origin, const idVec3 &dir, cons
 	AddSelectedEntity( ent );
 	gameLocal.Printf( "entity #%d: %s '%s'\n", ent->entityNumber, ent->GetClassname(), ent->name.c_str() );
 
-	// jmarshall: SP disabled the entity editing dialog; MP keeps it
+	// openQ4: SP disables the entity editing dialog; MP keeps it.
 	if ( gameLocal.IsMultiplayerMode() ) {
 		if ( gameLocal.editors & EDITOR_ENTVIEW ) {
 			common->InitTool ( EDITOR_ENTVIEW, &ent->spawnArgs );

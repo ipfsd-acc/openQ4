@@ -23831,8 +23831,8 @@ void idMultiplayerGame::DisableMenu( void ) {
 	currentStatClientNum = -1;
 }
 
-// jmarshall - idListGUI::Add was removed from the engine interface, so the map
-//             list selection lives in gui state vars now (see MAPScan)
+// openQ4: idListGUI::Add was removed from the engine interface, so the map
+// list selection lives in gui state vars (see MAPScan).
 /*
 ================
 ResolveListSelectionFromUI
@@ -23893,7 +23893,6 @@ static bool GetSelectedMapDeclFromList( idUserInterface *gui, const char *listNa
 	dictOut = dict;
 	return true;
 }
-// jmarshall end
 
 /*
 ================
@@ -23907,9 +23906,8 @@ void idMultiplayerGame::SetMapShot( void ) {
 #else
 	char screenshot[ MAX_STRING_CHARS ];
 	const idDict *dict = NULL;
-// jmarshall - read the selection from gui state vars instead of the idListGUI
+	// openQ4: read the selection from gui state vars instead of idListGUI.
 	GetSelectedMapDeclFromList( mainGui, "mapList", dict );
-// jmarshall end
 	fileSystem->FindMapScreenshot( dict ? dict->GetString( "path" ) : "", screenshot, MAX_STRING_CHARS );
 	mainGui->SetStateString( "current_levelshot", screenshot );
 // RAVEN BEGIN
@@ -24612,8 +24610,8 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 			idStr si_map = gameLocal.serverInfo.GetString("si_map");
 			const idDict *dict;
 
-// jmarshall - idListGUI::Add was removed from the engine interface; feed the
-//             listDef through gui state vars like SetMapList does.
+			// openQ4: idListGUI::Add was removed from the engine interface; feed the
+			// listDef through gui state vars like SetMapList does.
 			int numMapsAdded = 0;
 			int selectedIndex = -1;
 			// openQ4: every map of the map database is a multiplayer map
@@ -24642,7 +24640,6 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 			mainGui->DeleteStateVar( va( "mapList_item_%d", numMapsAdded ) );
 			mainGui->DeleteStateVar( va( "mapList_item_%d_id", numMapsAdded ) );
 			mainGui->SetStateInt( "mapList_sel_0", selectedIndex );
-// jmarshall end
 			// set the current level shot
 			SetMapShot(	);
 #endif

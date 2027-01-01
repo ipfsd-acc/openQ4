@@ -113,10 +113,6 @@ public:
 	virtual void				ShowAreas( const idVec3 &origin, bool ShowProblemAreas = false ) const;
 // RAVEN END
 
-// jmarshall
-	virtual const idBounds& DefaultSearchBounds(void) const;
-// jmarshall end
-
 private:
 	idAASFile *					file;
 	idStr						name;
@@ -181,11 +177,8 @@ private:	// debug
 	void						DrawFace( int faceNum, bool side ) const;
 	void						DrawEdge( int edgeNum, bool arrow ) const;
 	void						DrawReachability( const idReachability *reach ) const;
-// jmarshall - exposed function.
-public:
-	virtual void				ShowArea( const idVec3 &origin ) const;
-private:
-// jmarshall end
+	void						ShowArea( const idVec3 &origin ) const;
+	const idBounds &			DefaultSearchBounds( void ) const;
 	void						ShowWallEdges( const idVec3 &origin ) const;
 	void						ShowHideArea( const idVec3 &origin, int targerAreaNum ) const;
 	bool						PullPlayer( const idVec3 &origin, int toAreaNum ) const;

@@ -1874,7 +1874,7 @@ void rvVehicleTurret::Spawn ( void ) {
 
 
 	// Find the vehicle part for the turret sound
-	// jmarshall - sound parts causing a crash, disabled in the campaign; multiplayer keeps them
+	// openQ4: turret sound parts are disabled in single-player; multiplayer keeps them.
 	if ( gameLocal.isMultiplayer && *spawnArgs.GetString ( "snd_loop", "" ) ) {
 		soundPart = position->AddPart ( rvVehicleSound::GetClassType(), spawnArgs );
 		static_cast<rvVehicleSound*>(position->GetPart(soundPart))->SetAutoActivate ( false );

@@ -1124,8 +1124,8 @@ bool idInterpreter::Execute( void ) {
 
 // RAVEN BEGIN
 // bdube: if the debugger is running then we need to check to see if any breakpoints have beeng hit
-		// openQ4: game_sp left the debugger check and g_debugScript trace commented
-		// out (jmarshall); game_mp kept them.
+		// openQ4: game_sp leaves the debugger check and g_debugScript trace
+		// disabled; game_mp keeps them.
 		if ( gameLocal.IsMultiplayerMode() ) {
 			if ( gameLocal.editors & EDITOR_DEBUGGER ) {
 				common->DebuggerCheckBreakpoint ( this, &gameLocal.program, instructionPointer );

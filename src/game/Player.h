@@ -932,10 +932,6 @@ public:
 	
 	void					StartBossBattle				( idEntity* ent );
 
-// jmarshall
-	virtual bool			IsBot(void) { return false; }
-// jmarshall end
-
 	// Powerups
 	bool					GivePowerUp					( int powerup, int time, bool team = false );
 	void					ClearPowerUps				( void );

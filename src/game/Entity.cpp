@@ -1968,7 +1968,7 @@ void idEntity::Present( void ) {
 	// if there is no handle yet, go ahead and add it, ignoring the last predict frame early out
 	// if not, that causes next render frame to have a bunch of spurious primitive draws ( r_showPrimitives )
 	// ( we suspect this is because TH_UPDATEVISUALS doesn't get cleared? )
-	// jmarshall: SP presents every catch-up frame; MP keeps the retail early out.
+	// openQ4: SP presents every catch-up frame; MP keeps the retail early out.
 	if ( gameLocal.isMultiplayer && !gameLocal.isLastPredictFrame && modelDefHandle != -1 ) {
 		return;
 	}

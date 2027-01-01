@@ -16,6 +16,36 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — Game module Quake4Doom leftovers removed (CORE-21)
+
+Stage 4 of replacing Quake4Doom-derived code. Clears the remaining
+Quake4Doom-derived helpers, dead symbols and `jmarshall` comment markers across
+`src/game/`. Nothing changes for players or mod/module compatibility.
+
+- **Dead game-side symbols removed:** dropped unused `class rvmBot;` forward
+  declaration (`src/game/Game_local.h`) and unused `idPlayer::IsBot()` virtual
+  (`src/game/Player.h`), and restored `idAASLocal::ShowArea` and
+  `DefaultSearchBounds` to private non-virtual helpers matching the Quake 4 SDK
+  (`src/game/ai/AAS.h`, `src/game/ai/AAS_local.h`).
+- **Game render pipeline cleanup:** refactored `src/game/Game_render.cpp` and
+  `src/game/Game_local.{h,cpp}` onto `openq4GameRenderState_t`,
+  `InitGameRenderPipeline`, `ResizeGameRenderTargets`, and shared persistent-2D
+  image-option and target-clear helpers while keeping every renderer/post-AA/VR
+  contract field unchanged.
+- **Comment hygiene:** updated or removed all `37` remaining `jmarshall`
+  comments in `src/game/` (`0` remain in `src/game/`).
+- **Unchanged:** network protocol, savegame format, `GAME_API_VERSION` (76),
+  `RENDER_API_VERSION` (50), gameplay behavior, and credits.
+- **Checked:** Windows x64 debug builds, links and stages (`358` incremental
+  targets, `0` warnings), passes `62 / 62` targeted Windows native Meson tests
+  (game, restore, MP, Horde, splitscreen, bots, AAS, physics and VR) and
+  `116 / 116` Python contract checks covering all modified `src/game/` files;
+  WSL2 Ubuntu Linux x64 GCC 13 builds `game_x64.so` (`119 MiB`, `0` warnings in
+  modified files); staged `.install/` passes
+  `windows_dedicated_server_smoke.py`, `game_mode_switch_smoke.py` (SP/MP/SP),
+  and `bse_lifecycle_runtime.py` on both OpenGL and Vulkan. macOS, Android,
+  Linux ARM64 and GLES builds are left to CI.
+
 ## Unreleased — Unused Quake4Doom module interface entries retired (CORE-21)
 
 Stage 3 of replacing Quake4Doom-derived code. Retires eight unused virtual

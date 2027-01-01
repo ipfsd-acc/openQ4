@@ -51,7 +51,7 @@ class idItem;
 class rvCTF_AssaultPoint;
 class rvItemCTFFlag;
 
-// jmarshall - the engine file system interface only exposes map decls by
+// openQ4: the engine file system interface only exposes map decls by
 // index; this resolves a map path the way the old GetMapDecl( name ) did.
 const idDict *MultiplayerResolveMapDecl( const char *mapPath );
 // shouchard:  server admin command types

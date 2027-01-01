@@ -1063,12 +1063,10 @@ void idGameLocal::Init( void ) {
 
 	gamestate = GAMESTATE_NOMAP;
 
-// jmarshall
 	// SP game-side render targets / post-processing; game_mp never had them.
 	if ( !gameLocal.IsMultiplayerMode() ) {
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
-// jmarshall end
 
 	Printf( "...%d aas types\n", aasList.Num() );
 	Printf( "game initialized.\n" );
@@ -3349,7 +3347,7 @@ void idGameLocal::InitFromNewMap( const char *mapName, idRenderWorld *renderWorl
 	gameRenderWorld = renderWorld;
 	if ( !gameLocal.IsMultiplayerMode() ) {
 		// Ensure render targets/material handles are fresh for each map transition.
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
 
 // RAVEN BEGIN
@@ -3546,7 +3544,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName, idRenderWorld *renderWo
 
 	gameRenderWorld = renderWorld;
 	// Ensure render targets/material handles are fresh for each map transition.
-	InitGameRenderSystem();
+	InitGameRenderPipeline();
 
 	idRestoreGame savegame( saveGameFile );
 
