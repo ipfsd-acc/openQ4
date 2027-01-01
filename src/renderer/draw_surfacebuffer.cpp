@@ -50,6 +50,7 @@ enum rbSurfaceProgramIndex_t {
 	RB_SURFACE_PROGRAM_REFLECTION_TEMPORAL,
 	RB_SURFACE_PROGRAM_REFLECTION_FILTER,
 	RB_SURFACE_PROGRAM_REFLECTION_COMPOSITE,
+	RB_SURFACE_PROGRAM_ROOM,
 	RB_SURFACE_PROGRAM_COUNT
 };
 
@@ -844,16 +845,17 @@ static idImage *RB_SurfaceBuffer_TraceReflections( const viewDef_t *viewDef, idI
 RB_SurfaceBuffer_DrawReflections
 
 Over the lit opaque scene, before fog, scattered light and translucent
-surfaces.
+surfaces. Without rays the room's cube alone goes straight onto the scene.
 ====================
 */
 bool RB_SurfaceBuffer_DrawReflections( void ) {
 	const viewDef_t *viewDef = backEnd.viewDef;
 	surfaceBufferStatus_t &status = rbSurface.status;
 	if ( viewDef == NULL || rbSurface.view != viewDef || rbSurface.frame != backEnd.frameCount || !rbSurface.linearDepth
-			|| ( status.consumers & SURFACE_CONSUMER_REFLECTION ) == 0 || rbSurface.images.surface.image == NULL ) {
+			|| ( status.consumers & ( SURFACE_CONSUMER_REFLECTION | SURFACE_CONSUMER_ROOM ) ) == 0 || rbSurface.images.surface.image == NULL ) {
 		return false;
 	}
+	const bool rays = ( status.consumers & SURFACE_CONSUMER_REFLECTION ) != 0;
 	RB_LogComment( "---------- RB_SurfaceBuffer_DrawReflections ----------\n" );
 
 	const surfaceBufferView_t &current = rbSurface.current;
@@ -865,7 +867,7 @@ bool RB_SurfaceBuffer_DrawReflections( void ) {
 	GLfloat clearColor[4];
 	glGetFloatv( GL_COLOR_CLEAR_VALUE, clearColor );
 	bool drawn = false;
-	if ( scene != NULL && R_SurfaceBuffer_EnsureReflection( rbSurface.images, targetWidth, targetHeight ) ) {
+	if ( scene != NULL && ( !rays || R_SurfaceBuffer_EnsureReflection( rbSurface.images, targetWidth, targetHeight ) ) ) {
 		idImage *decals = RB_ActiveDecalSurfaceMaskImage( viewDef );
 		reflectionBlock_t &block = rbSurface.reflection;
 		R_SurfaceBuffer_ReflectionBlock( viewDef, current.viewWidth, current.viewHeight, block );
@@ -878,7 +880,15 @@ bool RB_SurfaceBuffer_DrawReflections( void ) {
 		block.frameInfo[3] = status.ownDepth ? 1.0f : 0.0f;
 
 		RB_SurfaceBufferHost_BeginFullscreen( current.viewWidth, current.viewHeight );
-		idImage *reflections = RB_SurfaceBuffer_TraceReflections( viewDef, scene, decals, width, height );
+		idImage *reflections;
+		if ( rays ) {
+			reflections = RB_SurfaceBuffer_TraceReflections( viewDef, scene, decals, width, height );
+		} else {
+			reflections = viewDef->roomCube;
+			R_SurfaceBuffer_RoomBlock( viewDef, block );
+			RB_SurfaceBuffer_BindPyramid();
+			RB_SurfaceBuffer_BindImage( rbSurface.images.surface.image, RB_UNIT_SURFACE );
+		}
 		if ( reflections != NULL ) {
 			backEnd.renderTexture = sceneTarget;
 			if ( sceneTarget->MakeCurrent() ) {
@@ -889,7 +899,7 @@ bool RB_SurfaceBuffer_DrawReflections( void ) {
 				block.passInfo[1] = static_cast<float>( RB_TileOffsetY() + current.originY );
 				block.passInfo[3] = r_surfaceBufferDebug.GetInteger() == SURFACE_DEBUG_REFLECTION ? 1.0f : 0.0f;
 				GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_DEPTHMASK | GLS_ALPHAMASK | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
-				drawn = RB_SurfaceBuffer_DrawPass( RB_SURFACE_PROGRAM_REFLECTION_COMPOSITE, NULL,
+				drawn = RB_SurfaceBuffer_DrawPass( rays ? RB_SURFACE_PROGRAM_REFLECTION_COMPOSITE : RB_SURFACE_PROGRAM_ROOM, NULL,
 					RB_TileOffsetX() + current.originX, RB_TileOffsetY() + current.originY, current.viewWidth, current.viewHeight );
 			}
 		}
@@ -904,6 +914,10 @@ bool RB_SurfaceBuffer_DrawReflections( void ) {
 	RB_SurfaceBufferHost_RestoreView( sceneTarget );
 	if ( drawn ) {
 		backEnd.currentRenderCopied = false;
+	}
+	if ( drawn && !rays ) {
+		status.roomSurfaces = true;
+	} else if ( drawn ) {
 		rbSurface.reflectionView = viewDef;
 		rbSurface.reflectionFrame = backEnd.frameCount;
 		status.reflection = true;

@@ -21,6 +21,10 @@ the [development roadmap](../roadmap.md) for current scope.
   then set `r_glassRoomCubes 2`: glass shows the room you are standing in, lined
   up with its walls, without turning on screen-space reflections. It is off by
   default (#351).
+- **Let the room shine on floors and metal.** On a map you have baked,
+  `r_surfaceRoomCubes 2` lets glossy, metallic and PBR surfaces pick up the room
+  around them, without screen-space reflections. It is off by default and costs
+  some graphics time (#351).
 - **`bakeRoomCubes` and `bakeReflectionProbes` write every picture under its own
   name.** On maps with many rooms a few used to end up under a wrong one. If you
   baked a map before, bake it again (#351).

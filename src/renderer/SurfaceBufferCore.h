@@ -35,7 +35,8 @@ enum surfaceKind_t {
 enum surfaceConsumer_t {
 	SURFACE_CONSUMER_OCCLUSION = 1,		// GTAO and its reference
 	SURFACE_CONSUMER_REFLECTION = 2,	// screen-space reflections
-	SURFACE_CONSUMER_DEBUG = 4
+	SURFACE_CONSUMER_DEBUG = 4,
+	SURFACE_CONSUMER_ROOM = 8			// the room's baked cube on every smooth surface, without rays
 };
 
 // The r_surfaceBufferDebug value the reflection pass answers itself.
@@ -340,7 +341,7 @@ struct reflectionBlock_t {
 	float	frameInfo[4];			// pattern turn, history usable, most history frames, surface depth may disagree
 	float	passInfo[4];			// filter axis, or where the view starts in the scene target; 1 when that target's rows run down; 1 shows the reflections alone
 	float	viewToWorld[3][4];		// rows
-	float	reproject[3][4];		// rows: this view to the last one
+	float	reproject[3][4];		// rows: this view to the last one; for the room pass the room's low and high bounds and its cube's capture point from the eye, [0][3] 1 to line the cube up with them
 	float	previousProjection[4];
 };
 static_assert( sizeof( reflectionBlock_t ) == 240, "the reflection block must fit one 256-byte uniform slice" );

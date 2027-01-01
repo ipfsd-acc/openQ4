@@ -21029,7 +21029,7 @@ bool RB_ARB2_BindRoomEnvironmentProgram( const drawSurf_t *surf, bool bumpy ) {
 		return false;
 	}
 	const viewDef_t *viewDef = backEnd.viewDef;
-	const idVec3 points[3] = { viewDef->glassCubeBounds[0], viewDef->glassCubeBounds[1], viewDef->glassCubeOrigin };
+	const idVec3 points[3] = { viewDef->roomCubeBounds[0], viewDef->roomCubeBounds[1], viewDef->roomCubeOrigin };
 	for ( int i = 0; i < 3; i++ ) {
 		const idVec4 point( points[i].x - viewDef->renderView.vieworg.x, points[i].y - viewDef->renderView.vieworg.y,
 			points[i].z - viewDef->renderView.vieworg.z, 0.0f );

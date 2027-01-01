@@ -33,6 +33,7 @@ it returns false.
 | `r_screenReflectionTemporal` | `1` | accumulate reflections over up to eight frames; archived |
 | `r_screenReflectionRoomCubes` | `1` | fall back on the room's baked cube map where a map has one; archived |
 | `r_glassRoomCubes` | `0` | show the room's baked cube map on glass, also without the buffer or reflections: `1` by direction, `2` lined up with the room; archived ([Glass on its own](#glass-on-its-own)) |
+| `r_surfaceRoomCubes` | `0` | show the room's baked cube map on every smooth opaque surface, also without `r_surfaceBuffer` or reflections: `1` by direction, `2` lined up with the room; archived ([Every smooth surface](#every-smooth-surface)) |
 | `r_surfaceBufferDebug` | `0` | 1 normals, 2 roughness, 3 metalness, 4 kind, 5 bent normals, 6 occlusion, 7-11 depth levels, 12 reflections alone |
 
 `surfaceBufferInfo` prints whether the last main view had the buffer, or the
@@ -240,14 +241,53 @@ The capture point is chosen from the area's shape alone. In `core1` area 18 it l
 against a wall, which covers much of a pane, and in `process2` area 49 beside a
 blue beam that glares.
 
-Only glass is corrected. Reflections that fall back on the cube still look it up
-by direction. A view has one cube, the one of the room it stands in, so a pane
+Reflections that fall back on the cube still look it up by direction. A view has one cube, the one of the room it stands in, so a pane
 seen through a doorway shows the player's room and not its own. Materials that
 bring their own reflection program (`bumpyEnvironment.vfp` as a stage) take the
 cube but not the correction, and so do packed MD5R models on OpenGL. The OpenGL ES renderer has no room cubes.
 
 `tools/tests/room_cubemap_contract.py` runs both OpenGL programs and the Vulkan
 lookup on the same rays and compares them with the geometry.
+
+#### Every smooth surface
+
+`r_surfaceRoomCubes` puts the room's cube on glossy, specular and PBR surfaces,
+native and automatic ones, without rays. It is a consumer of the buffer in its
+own right: the buffer is filled for it even with `r_surfaceBuffer 0`, and
+occlusion and reflections then stay as they are without the buffer. One pass
+(`SURFACE_SSR_ROOM` in `surface_ssr.glsl`) over the lit opaque scene looks the cube up along the
+mirror direction of each pixel's bump normal, at the level its roughness asks
+for, and weighs it with the same Fresnel, gloss and strength as the reflections.
+
+- `1` and `2` mean what they do for glass. Past the room's bounds the cube fades
+  out between 8 and 72 units: what stands there belongs to another room.
+- `r_screenReflectionIntensity` and `r_screenReflectionMaxRoughness` apply.
+- With `r_surfaceBuffer 1` and `r_rendererSSR 1` the rays own the reflections and
+  the pass does not run; ray-traced reflections on Vulkan own them too.
+- Without a bake, in views with an authored specular probe and in the views the
+  table below names, nothing is drawn and no image allocated.
+- The cube knows nothing of shadows near the surface, so smooth surfaces in a dark corner
+  get lighter.
+- On OpenGL the game leaves its direct route to the window while the setting is
+  on, as the pass needs a scene target.
+
+GPU time per frame at 2560x1440 on an RTX 4060 Laptop GPU, Windows x64, median of
+three rounds (`--case rooms-cost`), in milliseconds. "Off" draws to the same
+offscreen target as "on"; without anti-aliasing or another full-screen effect,
+OpenGL's direct route is 0.11 to 0.12 ms faster still.
+
+| Map, renderer | Off | `1` | `2` | Automatic PBR, off | Automatic PBR, `2` | GTAO on the buffer, off | GTAO on the buffer, `2` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `storage2`, OpenGL | 0.64 | 1.76 | 1.68 | 2.27 | 2.98 | 2.07 | 2.41 |
+| `storage2`, Vulkan | 0.60 | 1.30 | 1.30 | 1.42 | 2.08 | 1.80 | 2.13 |
+| `hub2`, OpenGL | 1.04 | 1.95 | 2.01 | 2.04 | 2.93 | 2.31 | 2.63 |
+| `hub2`, Vulkan | 0.95 | 1.56 | 1.57 | 1.54 | 2.13 | 1.96 | 2.26 |
+| `airdefense1`, OpenGL | 2.39 | 3.21 | 3.23 | 2.77 | 3.53 | 3.24 | 3.37 |
+| `airdefense1`, Vulkan | 1.56 | 2.17 | 2.18 | 1.66 | 2.26 | 2.48 | 2.74 |
+
+`renderer_surface_buffer.py --case rooms` checks both renderers: `0`, a room
+without a bake and a roughness limit nothing passes leave every byte of the
+frame alone, surfaces past the limit keep theirs, and the two renderers agree.
 
 ## Where it does not apply
 

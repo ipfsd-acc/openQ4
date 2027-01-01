@@ -19,6 +19,7 @@ extern idCVar r_screenReflectionResolution;		// 1 full, 2 half size rays
 extern idCVar r_screenReflectionMaxRoughness;	// from here on nothing reflects
 extern idCVar r_screenReflectionTemporal;		// accumulate reflections over frames
 extern idCVar r_glassRoomCubes;				// the room's baked cube on glass, also without reflections
+extern idCVar r_surfaceRoomCubes;				// the same on every smooth surface, also without r_surfaceBuffer
 extern idCVar r_screenReflectionRoomCubes;		// rays that find nothing read the room's baked cube
 
 // The surfaceConsumer_t bits that ask for the buffer in this view. A new
@@ -78,6 +79,8 @@ void		R_SurfaceBuffer_OcclusionExtent( int viewWidth, int viewHeight, int &width
 // march[2], frameInfo[3] and passInfo.
 void		R_SurfaceBuffer_ReflectionBlock( const viewDef_t *viewDef, int viewWidth, int viewHeight,
 				openq4::surface_buffer::reflectionBlock_t &block );
+// The block of the one pass SURFACE_CONSUMER_ROOM draws, from the above.
+void		R_SurfaceBuffer_RoomBlock( const viewDef_t *viewDef, openq4::surface_buffer::reflectionBlock_t &block );
 void		R_SurfaceBuffer_ReflectionExtent( int viewWidth, int viewHeight, int &width, int &height );
 
 // The baked cube of the room a main view stands in, for rays that leave the
@@ -92,7 +95,7 @@ void		R_SurfaceBuffer_ForgetRoomCubes( void );
 // The cube a reflecting stage of the view draws with: its own, or the room's.
 idImage *	R_SurfaceBuffer_StageCube( const viewDef_t *viewDef, const textureStage_t *texture, idImage *image );
 // True when that cube is to be looked up where the reflection leaves the room
-// (viewDef_t::glassCubeBounds) rather than by its direction alone.
+// (viewDef_t::roomCubeBounds) rather than by its direction alone.
 bool		R_SurfaceBuffer_StageParallax( const viewDef_t *viewDef, const textureStage_t *texture );
 
 // The histories a view keeps, one of each per viewDef_t::temporalHistorySlot.
@@ -186,6 +189,7 @@ typedef struct surfaceBufferStatus_s {
 	int			reflectionWidth, reflectionHeight;
 	const char *reflectionHistory;
 	bool		roomCube;
+	bool		roomSurfaces;		// the room's cube drawn over every smooth surface
 	size_t		bytes;
 } surfaceBufferStatus_t;
 
@@ -208,8 +212,9 @@ typedef struct surfaceBufferView_s {
 
 bool		RB_SurfaceBuffer_Get( const viewDef_t *viewDef, surfaceBufferView_t &out );
 unsigned int RB_SurfaceBuffer_LinearDepth( const viewDef_t *viewDef, int &levels );	// R32F view depth, -1 for none; 0 when not built
-// The view's reflections over its lit opaque scene; false leaves them to the
-// presentation tail (r_rendererSSR without the buffer).
+// The view's reflections over its lit opaque scene, or the room's cube alone;
+// RB_SurfaceBuffer_DrewReflections is false where the presentation tail still
+// has to draw its own (r_rendererSSR without the buffer).
 bool		RB_SurfaceBuffer_DrawReflections( void );
 bool		RB_SurfaceBuffer_DrewReflections( const viewDef_t *viewDef );
 void		RB_SurfaceBuffer_Shutdown( void );

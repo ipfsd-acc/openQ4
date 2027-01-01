@@ -7,6 +7,7 @@
 #define SURFACE_SSR_TEMPORAL 1
 #define SURFACE_SSR_FILTER 2
 #define SURFACE_SSR_COMPOSITE 3
+#define SURFACE_SSR_ROOM 4
 
 layout(set = 0, binding = 0) uniform sampler2D LinearDepth;
 layout(set = 1, binding = 0) uniform sampler2D SurfaceMap;
@@ -15,7 +16,7 @@ layout(set = 2, binding = 0) uniform sampler2D History;
 #else
 layout(set = 2, binding = 0) uniform sampler2D SceneColor;
 #endif
-#if SURFACE_SSR_MODE == SURFACE_SSR_TRACE
+#if SURFACE_SSR_MODE == SURFACE_SSR_TRACE || SURFACE_SSR_MODE == SURFACE_SSR_ROOM
 layout(set = 3, binding = 0) uniform samplerCube RoomCube;
 #else
 layout(set = 3, binding = 0) uniform sampler2D Reflection;

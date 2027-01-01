@@ -839,6 +839,7 @@
   "r_surfaceBuffer": "0",
   "r_surfaceBufferDebug": "0",
   "r_surfaceBufferMerge": "1",
+  "r_surfaceRoomCubes": "0",
   "r_swapInterval": "0",
   "r_temporalAA": "2",
   "r_temporalAADebug": "0",
