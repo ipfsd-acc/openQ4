@@ -10,6 +10,13 @@ the [development roadmap](../roadmap.md) for current scope.
 
 ## Highlights
 
+- **See the room in its windows.** Bake a map's rooms once with `bakeRoomCubes`,
+  then set `r_glassRoomCubes 2`: glass shows the room you are standing in, lined
+  up with its walls, without turning on screen-space reflections. It is off by
+  default (#351).
+- **`bakeRoomCubes` and `bakeReflectionProbes` write every picture under its own
+  name.** On maps with many rooms a few used to end up under a wrong one. If you
+  baked a map before, bake it again (#351).
 - **Load your guns by hand in VR.** Pull out the magazine, grab a fresh one from
   your belt, push it in and rack the bolt. Pump the shotgun after every shot and
   feed it shells. If you hesitate, a guide at the gun shows where your hand goes
