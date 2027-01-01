@@ -209,6 +209,15 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	numTriangles = tri->numIndexes / 3;
 
 	R_GlobalPointToLocal( drawSurf->space->modelMatrix, tr.viewDef->renderView.vieworg, localView );
+	// GlobalPointToLocal transposes the axes. For orthogonal scaled models
+	// (notably VR gun displays), undo the extra scale before testing facing.
+	for ( int axis = 0; axis < 3; axis++ ) {
+		const float *v = drawSurf->space->modelMatrix + axis * 4;
+		const float lengthSqr = DotProduct( v, v );
+		if ( lengthSqr > 0.0f && idMath::Fabs( lengthSqr - 1.0f ) > 1e-4f ) {
+			localView[axis] /= lengthSqr;
+		}
+	}
 
 	for ( i = 0; i < tri->numIndexes; i += 3 ) {
 		idVec3	dir, normal;

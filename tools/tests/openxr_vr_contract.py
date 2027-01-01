@@ -507,6 +507,13 @@ def check_engine() -> None:
             "the hand-held view model is drawn at vr_weaponScale")
     require(read("src/game/Player.cpp"), "barrel, grip * GetVRWeaponScale(), origin, axis );",
             "the scaled gun still meets the hand at its grip")
+    scissor = read("src/renderer/tr_light.cpp").partition("idScreenRect R_CalcEntityScissorRectangle(")[2].split("\n}", 1)[0]
+    for term in ("axis[i].Normalize()", "localBounds[0][i] *= scale;", "localBounds[1][i] *= scale;",
+                 "idBox( localBounds, def->parms.origin, axis )"):
+        require(scissor, term, "the entity scissor projects the scaled gun with unit box axes")
+    facing = read("src/renderer/tr_subview.cpp").partition("bool R_PreciseCullSurface(")[2].split("\n}", 1)[0]
+    require(facing, "localView[axis] /= lengthSqr;",
+            "the gun display tests facing from the eye in unscaled model coordinates")
     for call in ("VRBody_FoldViewArm( arm, ( elbow - origin ) * toModel, vrArmJoints );",
                  "if ( owner->SolveVRViewArm( offHand, wristWorld, forwardWorld, upWorld, elbow ) ) {\n\t\t\tVRBody_FoldViewArm( arm, ( elbow - origin ) * toModel, vrArmJoints );\n\t\t}"):
         require(read("src/game/Weapon.cpp"), call, "each view arm's forearm and shoulder joints fold cleanly behind the wrist for the body's full arm")

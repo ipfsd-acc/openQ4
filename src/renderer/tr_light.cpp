@@ -4330,6 +4330,22 @@ idScreenRect R_CalcEntityScissorRectangle( viewEntity_t *vEntity ) {
 	idBounds bounds;
 	idRenderEntityLocal *def = vEntity->entityDef;
 
+	// ProjectionBounds uses the box axes as an orthonormal basis. VR weapons
+	// carry their scale in those axes, so move it into the local bounds first.
+	idMat3 axis = def->parms.axis;
+	idBounds localBounds = def->referenceBounds;
+	for ( int i = 0; i < 3; i++ ) {
+		const float lengthSqr = axis[i].LengthSqr();
+		if ( idMath::Fabs( lengthSqr - 1.0f ) > 1e-4f ) {
+			if ( lengthSqr <= 0.0f ) {
+				return vEntity->scissorRect;
+			}
+			const float scale = axis[i].Normalize();
+			localBounds[0][i] *= scale;
+			localBounds[1][i] *= scale;
+		}
+	}
+
 	// ProjectionBounds can return TRUE having added nothing at all, leaving the
 	// bounds exactly as it Clear()ed them -- +/-idMath::INFINITY, i.e. 1e30.
 	// Its "if ( !outside ) return true" path (Frustum.cpp) means "no corner sat
@@ -4353,7 +4369,7 @@ idScreenRect R_CalcEntityScissorRectangle( viewEntity_t *vEntity ) {
 	// which writes every component before this ever runs.
 	bounds.Clear();
 	tr.viewDef->viewFrustum.ProjectionBounds(
-			idBox( def->referenceBounds, def->parms.origin, def->parms.axis ), bounds );
+			idBox( localBounds, def->parms.origin, axis ), bounds );
 
 	if ( bounds.IsCleared() ) {
 		// the caller intersects this into vEntity->scissorRect, so handing back

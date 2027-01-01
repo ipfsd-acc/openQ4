@@ -73,6 +73,9 @@ Pull the pump back and push it forward after every shot, even with the magazine
 upgrade. If you let go or tracking drops briefly on the way forward, the pump
 now waits for you to finish the stroke.
 
+The whole gun stays in view when you turn it to reload in VR. The ammo
+counter on the gun stays lit as you move, even at larger weapon sizes.
+
 - **Which guns.** Machinegun, shotgun (shells, or magazines with its upgrade),
   hyperblaster, grenade launcher, nailgun, railgun and napalm launcher, with The
   Awakening's own napalm launcher (`weapon_goobgun`). The rocket launcher and
