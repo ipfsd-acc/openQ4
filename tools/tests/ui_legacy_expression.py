@@ -149,8 +149,9 @@ def build_source():
     signatures=['idWinVar *idWindow::GetWinVarByName(', 'bool idWindow::ParseRegEntry(', 'int idWindow::ExpressionConstant(', 'int idWindow::ExpressionTemporary(', 'wexpOp_t *idWindow::ExpressionOp(', 'int idWindow::EmitOp(', 'intptr_t idWindow::ParseEmitOp(', 'intptr_t idWindow::ParseTerm(', 'intptr_t idWindow::ParseExpressionPriority(', 'intptr_t idWindow::ParseExpression(', 'void idWindow::FixupParms(', 'void idWindow::EvaluateRegisters(']
     bodies=[function(w,s) for s in signatures]
     fields=sorted(set(re.findall(r'retVar = &(\w+);',bodies[0])))
+    array_fields=sorted(set(re.findall(r'resolveColorChannel\(\s*[^,]+,\s*"[^"]+",\s*(\w+)\s*\)',bodies[0])))
     enums=h[h.index('typedef enum {',h.index('DEFAULT_TEXTSCALE')):h.index('} wexpOp_t;')+len('} wexpOp_t;')]
-    support=SUPPORT.replace('// FLOAT_METHODS',float_methods).replace('// ENUMS',enums).replace('// FIELDS','idWinFloat '+','.join(fields)+';').replace('**=','** =').replace('*=','* =')
+    support=SUPPORT.replace('// FLOAT_METHODS',float_methods).replace('// ENUMS',enums).replace('// FIELDS','idWinFloat '+','.join(fields+[name+'[4]' for name in array_fields])+';').replace('**=','** =').replace('*=','* =')
     # Match actual registered expression invocation (no target variable supplied).
     reg=(ROOT/'src/ui/RegExp.cpp').read_text();assert reg.count('win->ParseExpression(src, NULL)')==1 and reg.count('win->ParseExpression( src, NULL )')==1
     return support+'\n'+OBSERVATION_STUBS+'\n'+function(winvar,'void idWinVar::Init(')+'\n'+function(decl,'void idDeclManagerLocal::MakeNameCanonical(')+'\n'+'\n'.join(bodies)+'\n'+TEST

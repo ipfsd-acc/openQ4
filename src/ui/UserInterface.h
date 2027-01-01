@@ -78,9 +78,9 @@ public:
 	virtual void				SetStateBool( const char *varName, const bool value ) = 0;
 	virtual void				SetStateInt( const char *varName, const int value ) = 0;
 	virtual void				SetStateFloat( const char *varName, const float value ) = 0;
-	virtual void				SetStateVec4( const char *varName, const idVec4& vector ) { }
+	virtual void				SetStateVec4( const char *varName, const idVec4 &vector ) { (void)varName; (void)vector; }
 
-	virtual idVec4				GetLightColor(void) { idVec4 zero; zero.Zero(); return zero; }
+	virtual idVec4				GetLightColor( void ) { idVec4 color; color.Zero(); return color; }
 
 								// Gets a gui state variable
 	virtual const char*			GetStateString( const char *varName, const char* defaultString = "" ) const = 0;
@@ -190,7 +190,14 @@ public:
 // rjohnson: added option for guis to always think
 	virtual void				RunAlwaysThinkGUIs ( int time ) = 0;
 //// bdube: embedded icons
-	virtual void				RegisterIcon ( const char* code, const char* shader, int x = -1, int y = -1, int w = -1, int h = -1 ) { }
+	virtual void				RegisterIcon( const char *code, const char *shader, int x = -1, int y = -1, int w = -1, int h = -1 ) {
+		(void)code;
+		(void)shader;
+		(void)x;
+		(void)y;
+		(void)w;
+		(void)h;
+	}
 // RAVEN END
 	// Shape localized game-owned HUD text with the UI's current language/font
 	// policy. Returned quads are local to the supplied box, centered in white.

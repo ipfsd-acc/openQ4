@@ -16,6 +16,51 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — UI Quake4Doom leftovers replaced (CORE-21)
+
+Stage 6 of replacing Quake4Doom-derived code. Rewrites the remaining
+Quake4Doom-derived classic GUI code and clears all `39` `jmarshall` comments
+across `11` files in `src/ui/`. Nothing changes for players or mod/module
+compatibility.
+
+- **Window variables, color channels and offset safety:** clean-room rewrite of
+  `idWinFloatPtr` (`src/ui/Winvar.h`) backed by bounds-checked
+  `idWinVec4::ComponentPtr` with `IsFinite`/`SanitizeNonFinite` overrides;
+  replaced the `20` scalar color-channel fields (`backColor_r`..`borderColor_w`)
+  on `idWindow` with five 4-element `idWinFloatPtr` arrays preserving exact
+  layout and savegame transition field indices (`src/ui/Window.{h,cpp}`,
+  updating test doubles in `tools/tests/native/GuiInitialSaveStateTest.cpp` and
+  `tools/tests/ui_legacy_expression.py`); and replaced null-pointer UB offset
+  casts in `idWindow::GetWinVarOffset`, `idSimpleWindow::GetWinVarOffset`,
+  `idWindow::TransitionFieldOffset` and `idWindow::FixupTransitions` with
+  pointer-difference byte offsets.
+- **GUI script commands and window cleanup:** clean-room rewrites of
+  `Script_Transition`, `Script_NamedEvent`, `Script_StopTransitions`,
+  `Script_ConsoleCmd`, `Script_ResetVideo` and `Script_NonInteractive`
+  (`src/ui/GuiScript.cpp`), `idWindow::Transition` and `defineicon` parsing
+  (`src/ui/Window.cpp`), `idSimpleWindow::ResetCinematics`
+  (`src/ui/SimpleWindow.{h,cpp}`), `idUserInterfaceLocal::SetInteractive`
+  (`src/ui/UserInterface.{h,cpp}`, `UserInterfaceLocal.h`), and minor parser
+  cleanups in `ListWindow.cpp` and `RenderWindow.cpp`; dropped the dead debug
+  no-op in `idWindow::SetInitialState`.
+- **Comment hygiene:** removed all `39` remaining `jmarshall` comments in
+  `src/ui/` (`0` remain outside `src/renderer/` and `src/bse/`; repo-wide count
+  dropped from `96` in `21` files to `57` in `15` files).
+- **Unchanged:** network protocol, savegame format, `GAME_API_VERSION` (76),
+  `RENDER_API_VERSION` (50), `idUserInterface` / `idUserInterfaceManager`
+  vtables, gameplay behavior, and credits.
+- **Checked:** Windows x64 debug builds, links and stages (`1,317` targets, `0`
+  warnings), passes `59 / 59` targeted Windows native Meson UI/save/restore/game
+  tests and `44 / 44` Python UI/savegame/portability contract suites (including
+  mutation suites); WSL2 Ubuntu Linux x64 GCC 13 builds `openQ4-client_x64`
+  (`194 MiB`) and `openQ4-ded_x64` (`115 MiB`) with `0` new warnings in any
+  modified `src/ui/` file; staged `.install/` passes
+  `windows_dedicated_server_smoke.py` (`3.81 s`), a live stock-UI
+  (`+set ui_retained 0`) OpenGL `game/airdefense1` save/reload smoke (`exit 0`,
+  `0` GUI/transition/restore errors), `bse_lifecycle_runtime.py` on both OpenGL
+  and Vulkan, and `game_mode_switch_smoke.py` (`154.6 s`, SP/MP/SP). macOS,
+  Android, Linux ARM64 and GLES builds are left to CI.
+
 ## Unreleased — Engine-core Quake4Doom leftovers replaced (CORE-21)
 
 Stage 5 of replacing Quake4Doom-derived code. Rewrites the remaining

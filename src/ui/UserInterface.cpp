@@ -1409,9 +1409,9 @@ bool idUserInterfaceLocal::IsInteractive() const {
 	return interactive;
 }
 
-void idUserInterfaceLocal::SetInteractive(bool interactive) {
+void idUserInterfaceLocal::SetInteractive( bool value ) {
 	evaluatedHudValid = false;
-	this->interactive = interactive;
+	interactive = value;
 }
 
 // Everything the HUD presentations derive from the dictionary (what was last
@@ -1491,7 +1491,7 @@ bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool c
 				continue;
 			}
 			else {
-				common->Error("Parsing gui %s invalid token %s\n", qpath, token.c_str());
+				common->Error( "idUserInterfaceLocal::InitFromFile: unexpected token '%s' in gui '%s'", token.c_str(), qpath );
 			}
 		}
 

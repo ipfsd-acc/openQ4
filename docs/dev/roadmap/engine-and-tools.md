@@ -55,7 +55,7 @@ than CORE-01 or the desktop CORE-08..CORE-13 closures.
 | CORE-18 — Partial | Windows x64 + Linux x64/ARM64 native (`CORE-18` Phase 0): upgraded `idJobSystem` (`ParallelJobSystem.*`, `JobTypes.h`) with per-worker lock-free Chase-Lev work-stealing deques, bounded MPMC injection/slot/counter rings, zero-allocation frame jobs with generation-tagged `idJobCounter` handles and 64-bit generation-tagged lock-free continuation chains, caller-helps wait, bounded adaptive spin-pause-park (`jobs_spinMicroseconds 50`), foreground/background QoS lanes with hybrid P/E-core topology detection (`hybrid(12P/8E) -> fg=11 bg=8` + Windows EcoQoS + Linux `cpu_capacity`/`cpu_core`/`cpu_atom`), per-worker linear frame scratch slabs with epoch-validated identity, thread-exit external slot reclamation (`16` slots) and lazy frame reset (`jobs_scratchKB 256`), POD cross-module `idCommon` ABI (`RENDER_API_VERSION 46`, `GAME_API_VERSION 70`), `RunParallelFor` non-pumping frame-job fast path, and `R_TTFForEachGlyphBlock` consolidation onto `JOB_LANE_BACKGROUND`. Verified via 24 native `openq4-job-system` tests passing under Windows MSVC (`0.38 s`, 5/5), Windows Clang 20 `-Wall -Wextra -Werror` (`0.45–1.12 µs` `ParallelForFrame(64, grain=8)`, 5/5), Linux GCC 13, Linux Clang 18 **ThreadSanitizer (`0` data races)**, Linux Clang 18 **ASan+UBSan (`detect_stack_use_after_return=1`, `0` errors)**, and Linux ARM64 `aarch64-linux-gnu-g++` + `qemu-aarch64`, plus `openq4-level-load-pipeline`, `openq4-engine-thread-adoption`, `openq4-checkpoint-{commit,preview,storage}`, `audio_decode_budget.py`, 22 contract suites, `performance_cvar_defaults.py`, and live SP Vulkan/GL `game/airdefense1` (`1777` entities, `28313` interactions, `r_vkValidation 1`: `0` errors) + MP dedicated `mp/q4dm1` (`351` entities across `jobs_enable 1/0` and `jobs_deterministic 1`, `jobsSelfTest PASS v1`, `jobsShutdown PASS v1`). | Full Linux/macOS/FreeBSD/Android engine builds and macOS AppleClang QoS verification; progressive consolidation of remaining ad-hoc background pools (`PBREnvironment`, `ImageManager`, `LightGridBake`) where measured. |
 | CORE-19 — Partial | Windows x64 + Linux Clang 18 TSan/ASan+UBSan (`CORE-19` Phase 3): implemented Gather → Parallel Compute → Deterministic Commit simulation waves on `CORE-18` `JOB_LANE_FOREGROUND` frame jobs and `CORE-16` stateless collision: (1) batched parallel SP AI, MP bot 7-sample visibility (`BotCombatPrecomputeSightBatch`), and Horde (`MP-26`) monster-to-fighter LOS + AAS routing warm-up (`g_parallelPerception` default `1`, running inline parity on `jobs_enable 0` with `passEntity = monster`) committed in deterministic entity order; (2) deterministic X-sweep + contact-graph + barrier-aware Union-Find physics island partitioning (`src/game/physics/PhysicsIslandSolver.h`, `g_parallelPhysics` default `1`, strictly bypassed when `g_enhancedPhysics 0`, neighbor-overflow fail-safe) driving parallel isolated passive `idPhysics_RigidBody`, dead-ragdoll `idPhysics_AF` (with read-only two-phase self-collision, `CONTENTS_RENDERMODEL` rejection, rollback-safe mid-wave invalidation, and deferred `Link`/`DisableClip`/`SwapStates` commit), and client debris waves (`debrisConsumed=100%` verified via `parallelSimStats`) with honest wall-clock `physicsStats` attribution; (3) game-side authoritative `TH_ANIMATE` pose wave (`PrepareParallelAuthoritativePoseCommand` with full `ForceUpdate()` invalidation coverage) and cross-effect BSE render wave (`rvBSEManagerLocal::RenderEffectsBatch` in `R_AddEffectSurfaces`, pre-flushing vertex caches on main thread and verifying pre-allocated surfaces); and (4) opt-in multi-core dedicated server mode (`+set jobs_enable 1 +set jobs_deterministic 0`) preserving default deterministic dedicated server parity (`jobs_deterministic 1`), retail campaign save format, and MP wire compatibility, plus `parallelSimStats` and `simDigest` diagnostics. Verified via `openq4-physics-island-solver` (MSVC + Linux Clang 18 TSan `0` races + ASan+UBSan `0` errors), all `8/8` multithreading native tests, `27/27` Python contract/physics/savegame/bot suites (including `clip_query_fast_path_contract.py`, `linux_arm64_source_portability.py`, `mp_bot_intelligence.py`), Linux Clang 18 `-fsyntax-only` across all `20` modified game/BSE TUs, `physics_workloads.py` (`11/11` bit-exact workload digests across `jobs_enable 0/1` in `legacy`, `enhanced`, and opt-in omni+manifold modes; opt-in `sp-ragdolls` `140.92 -> 90.25 ms` / `1.56×`, `sp-stacks` `1622.5 -> 459.86 ms` / `3.53×`), live SP `game/airdefense1` (Vulkan `r_vkValidation 1`: `0` errors, `debrisConsumed=3389/3389`, OpenGL) & `game/hub2` (bit-exact `SIM_DIGEST` + `PHYSICS_DIGEST` across `jobs_enable 0/1`), `12`-bot DM dedicated server (`mp/q4dm1`, `animWaves=246` / `6,991` poses, `jobsSelfTest PASS v1`, `jobsShutdown PASS v1`), and Horde waves 4–5 + wave-12 boss (`mp_horde_smoke.py --client` PASS in deterministic and opt-in multi-core modes; wave 12 `23` monsters, `264` physics waves / `559` AF solves / `30,823` poses / `87,114` batched rays). | Multi-body coupled island parallelization (currently serialized cleanly), broader 32-monster Horde / 12-bot multi-lap 60 Hz tic-time profiling (`FPS-08`), and full Linux/macOS/ARM64 engine builds. |
 | CORE-20 — Partial | Windows x64 + Linux Clang 18 TSan/ASan+UBSan + ARM64 (`CORE-20` Phase 4, 26 December 2026): lazily allocated lock-free per-thread atomic seqlock timeline ring buffers (`ParallelJobSystem.*`, `JobTypes.h`, `48` slots × `512` events, fair-share bounded snapshots preventing external-thread starvation, zero allocations and `0` recorded events when `jobs_trace 0` and `com_showProfiler 0`), cross-module POD instrumentation ABI (`RENDER_API_VERSION 47`, `GAME_API_VERSION 71`, `idScopedJobTimeline`, `RunFrameParallelForNamed` across engine frame, portal culling, light/MD5/ambient prep, Vulkan `RenderThread` / secondary recording / async compute, 60 Hz sim perception/physics/anim, and BSE waves), `jobsTraceClear` / `jobsTraceExport` Chrome/Perfetto JSON export (`core20-timeline-v1`, verified `8,486` events / `21` threads on VK and `7,675` events / `20` threads on GL), power/core scaling profiles (`jobs_powerProfile auto|performance|balanced|powersave`, zero spin + capped workers on handheld/lowpower/powersave), permanent Meson targets `openq4-timeline-profiler` and `openq4-cm-real-parallel`, and `tools/tests/multithreading_parity_gate.py` wired into `openq4_validate.py` and CI workflows (`commit-validation.yml`, `push-verification.yml`). Verified via 12/12 MSVC native tests, Linux Clang 18 TSan (`0` races) & ASan+UBSan (`0` errors) across `TimelineProfilerTest`, `ParallelJobSystemTest`, and real-`src/cm` `CollisionModelRealParallelTest` (`1,800 × 4 × 8`, `100%` bit-exact), ARM64 `qemu-aarch64` (`TimelineProfilerTest` PASS), 21/21 contract suites + CI YAML check, and live `multithreading_parity_gate.py --runtime` on both Vulkan and OpenGL (3-way bit-exact SP `hub2` `SIM_DIGEST 79da9c58c8e13f09` + `PHYSICS_DIGEST f8cdc37718e26eaa`, dedicated `q4dm1` `351`-entity parity, and `airdefense1` scaling sweep confirming `powersave` `spinUs=0` / `4` workers and load speedup `3,923 -> 3,197 ms`). | Physical Steam Deck/handheld battery draw, macOS Apple Silicon, and physical ARM64 multi-core scaling measurements; dedicated CI TSan lane execution on GitHub runners. |
-| CORE-21 — Partial | Stages 1–5 (1 January 2027): removed ~4,000 lines of unreachable Quake4Doom-only code (Stage 1); rewrote five live decl and collision model files from scratch (Stage 2); retired eight unused Quake4Doom-only module interface virtuals in one coordinated `GAME_API_VERSION 76` / `RENDER_API_VERSION 50` bump (Stage 3); cleared remaining Quake4Doom-derived code and all `37` `jmarshall` comments from `src/game/` (Stage 4); and rewrote the remaining non-UI/non-renderer/non-BSE engine-core Quake4Doom leftovers and all `85` `jmarshall` comments across `src/framework/`, `src/sound/`, `src/aas/`, `src/cm/`, `src/idlib/`, `src/sys/`, `src/imagetools/` and `src/tools/compilers/` (Stage 5: `0` warnings, `156 / 156` Python contracts, `26 / 26` Windows native tests, WSL2 Linux x64 GCC 13 client/ded + `openq4-cm-real-parallel`, and live ded/4-bot/SP-MP-SP/GL/VK smokes). | Rewrite the remaining ~4,669 built+header Quake4Doom-only lines (mostly `src/bse/` and `src/renderer/`, plus `src/ui/` and `gl_RenderTexture.cpp`), resolve `src/bse/` Quake4BSE scope, clear remaining `jmarshall` comments (`96` in `21` files), and update credits once zero derived code remains; macOS, Android, Linux ARM64 and GLES builds in CI. |
+| CORE-21 — Partial | Stages 1–6 (1 January 2027): removed ~4,000 lines of unreachable Quake4Doom-only code (Stage 1); rewrote five live decl and collision model files from scratch (Stage 2); retired eight unused Quake4Doom-only module interface virtuals in one coordinated `GAME_API_VERSION 76` / `RENDER_API_VERSION 50` bump (Stage 3); cleared remaining Quake4Doom-derived code and all `37` `jmarshall` comments from `src/game/` (Stage 4); rewrote the remaining non-UI/non-renderer/non-BSE engine-core leftovers and all `85` `jmarshall` comments across eight directories (Stage 5); and rewrote the remaining Quake4Doom-derived UI code and all `39` `jmarshall` comments across `11` files in `src/ui/` (Stage 6: `0` warnings, `59 / 59` Windows native UI/save/restore/game tests, `44 / 44` Python UI/savegame/portability contracts, WSL2 Linux x64 GCC 13 client/ded, and live ded/stock-UI save-reload/GL/VK/SP-MP-SP smokes). | Rewrite the remaining ~4,524 built+header Quake4Doom-only lines (now concentrated in `src/bse/` and `src/renderer/`, including `gl_RenderTexture.cpp`), resolve `src/bse/` Quake4BSE scope, clear remaining `jmarshall` comments (`57` in `15` files, all inside `src/renderer/` and `src/bse/`), and update credits once zero derived code remains; macOS, Android, Linux ARM64 and GLES builds in CI. |
 
 ## CORE task evidence and acceptance
 
@@ -927,6 +927,58 @@ than CORE-01 or the desktop CORE-08..CORE-13 closures.
   trees. See the
   [record](../release-completion.md#unreleased--engine-core-quake4doom-leftovers-replaced-core-21).
 
+  Progress, 1 January 2027, stage 6 (`src/ui/` cleanup): rewrote the remaining
+  Quake4Doom-derived UI code and cleared all `39` `jmarshall` comments across
+  `11` files in `src/ui/` (`Winvar.h`, `SimpleWindow.{h,cpp}`, `ListWindow.cpp`,
+  `RenderWindow.cpp`, `UserInterface.{h,cpp}`, `UserInterfaceLocal.h`,
+  `GuiScript.cpp`, `Window.{h,cpp}`) — clean-room `idWinFloatPtr` with
+  bounds-checked `idWinVec4::ComponentPtr` and `IsFinite`/`SanitizeNonFinite`
+  overrides; replaced the `20` scalar color-channel fields (`backColor_r`..
+  `borderColor_w`) with five 4-element `idWinFloatPtr` arrays preserving exact
+  in-memory layout and savegame transition indices (updating test doubles in
+  `tools/tests/native/GuiInitialSaveStateTest.cpp` and
+  `tools/tests/ui_legacy_expression.py`); replaced null-pointer UB offset casts
+  (`(intptr_t)&((idWindow*)0)->...` / `idSimpleWindow`) in `GetWinVarOffset`,
+  `TransitionFieldOffset` and `FixupTransitions` with pointer-difference byte
+  offsets; rewrote `Script_Transition`, `Script_NamedEvent`,
+  `Script_StopTransitions`, `Script_ConsoleCmd`, `Script_ResetVideo`,
+  `Script_NonInteractive`, `idWindow::Transition`, `idSimpleWindow::ResetCinematics`,
+  `idUserInterfaceLocal::SetInteractive` and `defineicon` parsing; and dropped
+  the dead debug no-op in `idWindow::SetInitialState`. Zero genuine
+  Quake4Doom-authored code or `jmarshall` comments remain outside
+  `src/renderer/` and `src/bse/` (`src/ui/` matcher hits dropped from `242` to
+  `97` retail GUI schema names, `Script_*` signatures and openQ4 expression
+  storage; repo-wide `jmarshall` comments dropped from `96` in `21` files to
+  `57` in `15` files, all in `src/renderer/` and `src/bse/`). Remaining across
+  `src/`: `4,524` built+header lines (`4,567` total across `186` files)
+  matching Quake4Doom and none of the six reference trees. See the
+  [record](../release-completion.md#unreleased--ui-quake4doom-leftovers-replaced-core-21).
+
+  **Stage 6 validation, 1 January 2027.** Windows x64 debug compiles, links and
+  stages (`1,317` targets) with `0` warnings; `59 / 59` targeted Windows native
+  Meson UI, savegame, restore and game tests (including
+  `openq4-imported-game-regressions` `74 / 74`, `openq4-ui-managed-native-owner`,
+  `openq4-ui-settings-effect-journal`, `openq4-ui-remastered-hud`,
+  `openq4-ui-retained-screens-menus`, `openq4-savegame-durability`,
+  `openq4-save-codec` and all `28` `openq4-restore-*` suites) and `44 / 44`
+  Python UI, savegame and portability contract suites (including `--mutations`
+  on `gui_transition_operand_contract.py`, `ui_legacy_expression.py` and
+  `ui_legacy_observation.py`, plus `ui_managed_native_owner.py --no-mutations`
+  `1,262` checks on Clang++ and MSVC in Meson, `ui_retained_adapter.py`,
+  `ui_text_owner.py`, `ui_retained_gate.py`, `savegame_corruption_contract.py`,
+  `linux_arm64_source_portability.py` and `macos_gamelibs_alignment.py`) pass.
+  WSL2 Ubuntu Linux x64 GCC 13 compiles and links `openQ4-client_x64`
+  (`194 MiB`) and `openQ4-ded_x64` (`115 MiB`) with `0` new warnings in any
+  modified `src/ui/` file. Against staged `.install/`:
+  `windows_dedicated_server_smoke.py` (`3.81 s`), a live stock-UI
+  (`+set ui_retained 0`) OpenGL `game/airdefense1` save/reload smoke (`exit 0`,
+  `Saved 'stage6_stockui'`, `STAGE6_STOCKUI_RESTORED_OK`, `jobsShutdown PASS`,
+  `0` GUI/transition/restore errors), `bse_lifecycle_runtime.py` on both OpenGL
+  and Vulkan (`started`/`stopped`/`restarted`/`deleted`/`restored` all `true`,
+  `0` problems), and `game_mode_switch_smoke.py` (`154.6 s`, SP/MP/SP,
+  `failures: []`, `savedShapes: []`) pass. Not run locally: macOS, Android,
+  Linux ARM64 and GLES builds.
+
   **Stage 5 validation, 1 January 2027.** Windows x64 debug compiles, links and
   stages with `0` warnings; `156 / 156` fast Python contract checks covering
   all modified directories (excluding `ui_settings_effect_journal.py`'s
@@ -1039,20 +1091,19 @@ than CORE-01 or the desktop CORE-08..CORE-13 closures.
   platforms were searched as text only).
 
   **Next steps, in order.**
-  1. Settle the scope of `src/bse/`. The 4,669-line count leaves out lines also
+  1. Settle the scope of `src/bse/`. The 4,524-line count leaves out lines also
      found in Quake4BSE, which Justin Marshall wrote too. If those must go, count
      `src/bse/` again without that reference; the total will rise.
-  2. Rewrite the remaining Quake4Doom-derived code and all `39` `jmarshall`
-     comments in `src/ui/`.
-  3. Rewrite `src/renderer/OpenGL/gl_RenderTexture.cpp` and the remaining
+  2. Rewrite `src/renderer/OpenGL/gl_RenderTexture.cpp` and the remaining
      renderer parts (`draw_common.cpp` 613 lines, `draw_arb2.cpp` 436,
      `tr_rendertools.cpp` 233), with image comparisons on OpenGL and Vulkan.
-  4. Rewrite `src/bse/` against retail effect behavior, one class at a time. Its
+  3. Rewrite `src/bse/` against retail effect behavior, one class at a time. Its
      parser, particle and segment-template files hold most of the lines.
-  5. Clear the remaining `jmarshall` comments (96 in 21 files), and last update
-     the credits once zero derived code remains.
+  4. Clear the remaining `jmarshall` comments (57 in 15 files, all inside
+     `src/renderer/` and `src/bse/`), and last update the credits once zero
+     derived code remains.
 
-  Steps 2 to 5 are a proposed order. Land each as its own change.
+  Steps 2 to 4 are a proposed order. Land each as its own change.
 
   **Rules that held up in stage 1.**
   - Call code Quake4Doom-only when its lines, with whitespace and comments

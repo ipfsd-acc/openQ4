@@ -557,35 +557,23 @@ void idSimpleWindow::Redraw(float x, float y) {
 	textRect.Offset(-x, -y);
 }
 
-intptr_t idSimpleWindow::GetWinVarOffset( idWinVar *wv, drawWin_t* owner) {
+intptr_t idSimpleWindow::GetWinVarOffset( idWinVar *wv, drawWin_t *owner ) {
+	const idWinVar * const fields[] = {
+		&rect,
+		&backColor,
+		&matColor,
+		&foreColor,
+		&borderColor,
+		&textScale,
+		&rotate
+	};
+
 	intptr_t ret = -1;
-
-	if ( wv == &rect ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->rect;
-	}
-
-	if ( wv == &backColor ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->backColor;
-	}
-
-	if ( wv == &matColor ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->matColor;
-	}
-
-	if ( wv == &foreColor ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->foreColor;
-	}
-
-	if ( wv == &borderColor ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->borderColor;
-	}
-
-	if ( wv == &textScale ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->textScale;
-	}
-
-	if ( wv == &rotate ) {
-		ret = (intptr_t)&( ( idSimpleWindow * ) 0 )->rotate;
+	for ( int i = 0; i < static_cast<int>( sizeof( fields ) / sizeof( fields[0] ) ); ++i ) {
+		if ( wv == fields[i] ) {
+			ret = reinterpret_cast<const char *>( fields[i] ) - reinterpret_cast<const char *>( this );
+			break;
+		}
 	}
 
 	if ( ret != -1 && owner != NULL ) {
@@ -847,10 +835,9 @@ size_t idSimpleWindow::Size() {
 	return sz;
 }
 
-// jmarshall - quake 4 gui
-void idSimpleWindow::ResetCinematics(void) {
-	if (background && gui != NULL) {
-		background->ResetCinematicTime(gui->GetTime());
+void idSimpleWindow::ResetCinematics() {
+	if ( background != NULL && gui != NULL ) {
+		background->ResetCinematicTime( gui->GetTime() );
 	}
 }
 
@@ -862,4 +849,3 @@ bool idSimpleWindow::IsBackgroundCinematicComplete() const {
 	const int status = background->CinematicStatus( gui->GetTime() );
 	return ( status == FMV_EOF || status == FMV_IDLE || status == FMV_LOOPED );
 }
-// jmarshall end

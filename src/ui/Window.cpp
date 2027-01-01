@@ -636,7 +636,6 @@ const char *idWindow::ScriptNames[] = {
 	"onActionRelease",
 	"onEnter",
 	"onEnterRelease",
-// jmarshall - quake 4
 	"onBackAction",
 	"onTabRelease",
 	"onGainFocus",
@@ -655,7 +654,6 @@ const char *idWindow::ScriptNames[] = {
 	"onJoyButton1",
 	"onJoyButton2",
 	"onJoyBackButton"
-// jmarshall end
 };
 
 static bool ParseScreenAlignXToken( const idToken &token, unsigned char &outAlign ) {
@@ -779,27 +777,13 @@ void idWindow::CommonInit() {
 	ops.clear();
 	numOps = 0;
 
-	backColor_r.Bind(backColor, 0);
-	backColor_g.Bind(backColor, 1);
-	backColor_b.Bind(backColor, 2);
-	backColor_w.Bind(backColor, 3);
-	matColor_r.Bind(matColor, 0);
-	matColor_g.Bind(matColor, 1);
-	matColor_b.Bind(matColor, 2);
-	matColor_w.Bind(matColor, 3);
-	foreColor_r.Bind(foreColor, 0);
-	foreColor_g.Bind(foreColor, 1);
-	foreColor_b.Bind(foreColor, 2);
-	foreColor_w.Bind(foreColor, 3);
-	hoverColor_r.Bind(hoverColor, 0);
-	hoverColor_g.Bind(hoverColor, 1);
-	hoverColor_b.Bind(hoverColor, 2);
-	hoverColor_w.Bind(hoverColor, 3);
-	borderColor_r.Bind(borderColor, 0);
-	borderColor_g.Bind(borderColor, 1);
-	borderColor_b.Bind(borderColor, 2);
-	borderColor_w.Bind(borderColor, 3);
-// jmarshall end
+	for ( int c = 0; c < 4; ++c ) {
+		backColorChannels[c].Bind( backColor, c );
+		matColorChannels[c].Bind( matColor, c );
+		foreColorChannels[c].Bind( foreColor, c );
+		hoverColorChannels[c].Bind( hoverColor, c );
+		borderColorChannels[c].Bind( borderColor, c );
+	}
 }
 
 /*
@@ -914,9 +898,7 @@ void idWindow::CleanUp() {
 	children.DeleteContents(true);
 	definedVars.DeleteContents(true);
 	timeLineEvents.DeleteContents(true);
-// jmarshall
 	updateVars.Clear();
-// jmarshall end
 	for (i = 0; i < SCRIPT_COUNT; i++) {
 		delete scripts[i];
 	}
@@ -1329,9 +1311,7 @@ idWindow::StateChanged
 void idWindow::StateChanged( bool redraw ) {
 
 	UpdateWinVars();
-// jmarshall - gui crash.
-	if (expressionRegisters.Num() && numOps) {
-// jmarshall end
+	if ( HasOps() && expressionRegisters.Num() > 0 ) {
 		EvalRegs();
 	}
 
@@ -1434,9 +1414,7 @@ bool idWindow::RunTimeEvents(int time) {
 	lastTimeRun = time;
 
 	UpdateWinVars();
-// jmarshall - gui crash.
-	if (expressionRegisters.Num() && numOps) {
-// jmarshall end
+	if ( HasOps() && expressionRegisters.Num() > 0 ) {
 		EvalRegs();
 	}
 
@@ -1477,9 +1455,7 @@ void idWindow::RunNamedEvent ( const char* eventName )
 		UpdateWinVars();
 
 		// Make sure we got all the current values for stuff
-// jmarshall - gui crash
-		if (expressionRegisters.Num() && numOps) {
-// jmarshall end
+		if ( HasOps() && expressionRegisters.Num() > 0 ) {
 			EvalRegs(-1, true);
 		}
 		
@@ -1581,7 +1557,7 @@ const char *idWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) 
 	if ( flags & WIN_DESKTOP ) {
 		actionDownRun = false;
 		actionUpRun = false;
-		if (expressionRegisters.Num() && numOps) {
+		if ( HasOps() && expressionRegisters.Num() > 0 ) {
 			EvalRegs();
 		}
 		RunTimeEvents(gui->GetTime());
@@ -1879,47 +1855,26 @@ void idWindow::Transition() {
 
 	for ( i = 0; i < c; i++ ) {
 		idTransitionData *data = &transitions[i];
-		idWinRectangle *r = NULL;
-		idWinVec4 *v4 = dynamic_cast<idWinVec4*>(data->data);
-		idWinFloat* val = NULL;
-		idWinFloatPtr* valp = NULL;
-		if (v4 == NULL) {
-			r = dynamic_cast<idWinRectangle*>(data->data);
-			if ( !r ) {
-				val = dynamic_cast<idWinFloat*>(data->data);
-				if (!val)
-				{
-					valp = dynamic_cast<idWinFloatPtr*>(data->data);
-				}
-			}
-		}
-		if ( data->interp.IsDone( gui->GetTime() ) && data->data) {
-			if (v4) {
-				*v4 = data->interp.GetEndValue();
-			} else if ( val ) {
-				*val = data->interp.GetEndValue()[0];
-			}
-			else if (valp) {
-				*valp = data->interp.GetEndValue()[0];
-			} else if ( r ) {
-				*r = data->interp.GetEndValue();
-			}
-		} else {
+		if ( data->data == NULL ) {
 			clear = false;
-			if (data->data) {
-				if (v4) {
-					*v4 = data->interp.GetCurrentValue( gui->GetTime() );
-				} else if ( val ) {
-					*val = data->interp.GetCurrentValue( gui->GetTime() )[0];
-				}
-				else if (valp) {
-					*valp = data->interp.GetCurrentValue(gui->GetTime())[0];
-				} else if ( r ) {
-					*r = data->interp.GetCurrentValue( gui->GetTime() );
-				}
-			} else {
-				common->Warning("Invalid transitional data for window %s in gui %s", GetName(), gui->GetSourceFile());
-			}
+			common->Warning( "Invalid transitional data for window %s in gui %s", GetName(), gui->GetSourceFile() );
+			continue;
+		}
+
+		const bool done = data->interp.IsDone( gui->GetTime() );
+		if ( !done ) {
+			clear = false;
+		}
+		const idVec4 value = done ? data->interp.GetEndValue() : data->interp.GetCurrentValue( gui->GetTime() );
+
+		if ( idWinVec4 *v4 = dynamic_cast<idWinVec4 *>( data->data ) ) {
+			*v4 = value;
+		} else if ( idWinRectangle *r = dynamic_cast<idWinRectangle *>( data->data ) ) {
+			*r = value;
+		} else if ( idWinFloat *f = dynamic_cast<idWinFloat *>( data->data ) ) {
+			*f = value[0];
+		} else if ( idWinFloatPtr *fp = dynamic_cast<idWinFloatPtr *>( data->data ) ) {
+			*fp = value[0];
 		}
 	}
 
@@ -3044,99 +2999,29 @@ void idWindow::PostParse() {
 idWindow::GetWinVarOffset
 ================
 */
-intptr_t idWindow::GetWinVarOffset( idWinVar *wv, drawWin_t* owner) {
+intptr_t idWindow::GetWinVarOffset( idWinVar *wv, drawWin_t *owner ) {
+	const idWinVar * const fields[] = {
+		&rect,
+		&backColor,
+		&backColorChannels[0], &backColorChannels[1], &backColorChannels[2], &backColorChannels[3],
+		&matColor,
+		&matColorChannels[0], &matColorChannels[1], &matColorChannels[2], &matColorChannels[3],
+		&foreColor,
+		&foreColorChannels[0], &foreColorChannels[1], &foreColorChannels[2], &foreColorChannels[3],
+		&hoverColor,
+		&hoverColorChannels[0], &hoverColorChannels[1], &hoverColorChannels[2], &hoverColorChannels[3],
+		&borderColor,
+		&borderColorChannels[0], &borderColorChannels[1], &borderColorChannels[2], &borderColorChannels[3],
+		&textScale,
+		&rotate
+	};
+
 	intptr_t ret = -1;
-
-	if ( wv == &rect ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->rect;
-	}
-
-	if ( wv == &backColor ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->backColor;
-	}
-	if ( wv == &backColor_r ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->backColor_r;
-	}
-	if ( wv == &backColor_g ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->backColor_g;
-	}
-	if ( wv == &backColor_b ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->backColor_b;
-	}
-	if ( wv == &backColor_w ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->backColor_w;
-	}
-
-	if ( wv == &matColor ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->matColor;
-	}
-	if ( wv == &matColor_r ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->matColor_r;
-	}
-	if ( wv == &matColor_g ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->matColor_g;
-	}
-	if ( wv == &matColor_b ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->matColor_b;
-	}
-	if ( wv == &matColor_w ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->matColor_w;
-	}
-
-	if ( wv == &foreColor ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->foreColor;
-	}
-	if ( wv == &foreColor_r ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->foreColor_r;
-	}
-	if ( wv == &foreColor_g ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->foreColor_g;
-	}
-	if ( wv == &foreColor_b ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->foreColor_b;
-	}
-	if ( wv == &foreColor_w ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->foreColor_w;
-	}
-
-	if ( wv == &hoverColor ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->hoverColor;
-	}
-	if ( wv == &hoverColor_r ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->hoverColor_r;
-	}
-	if ( wv == &hoverColor_g ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->hoverColor_g;
-	}
-	if ( wv == &hoverColor_b ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->hoverColor_b;
-	}
-	if ( wv == &hoverColor_w ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->hoverColor_w;
-	}
-
-	if ( wv == &borderColor ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->borderColor;
-	}
-	if ( wv == &borderColor_r ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->borderColor_r;
-	}
-	if ( wv == &borderColor_g ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->borderColor_g;
-	}
-	if ( wv == &borderColor_b ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->borderColor_b;
-	}
-	if ( wv == &borderColor_w ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->borderColor_w;
-	}
-
-	if ( wv == &textScale ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->textScale;
-	}
-
-	if ( wv == &rotate ) {
-		ret = (intptr_t)&( ( idWindow * ) 0 )->rotate;
+	for ( int i = 0; i < static_cast<int>( sizeof( fields ) / sizeof( fields[0] ) ); ++i ) {
+		if ( wv == fields[i] ) {
+			ret = reinterpret_cast<const char *>( fields[i] ) - reinterpret_cast<const char *>( this );
+			break;
+		}
 	}
 
 	if ( ret != -1 ) {
@@ -3170,6 +3055,35 @@ idWinVar *idWindow::GetWinVarByName(const char *_name, bool fixup, drawWin_t** o
 		*owner = NULL;
 	}
 
+	const auto resolveColorChannel = []( const char *varName, const char *prefix, auto &channels ) -> idWinVar * {
+		int prefixLen = 0;
+		while ( prefix[prefixLen] != '\0' ) {
+			if ( varName[prefixLen] == '\0' || idStr::ToLower( varName[prefixLen] ) != idStr::ToLower( prefix[prefixLen] ) ) {
+				return NULL;
+			}
+			++prefixLen;
+		}
+		const char suffix = varName[prefixLen];
+		if ( suffix == '\0' || varName[prefixLen + 1] != '\0' ) {
+			return NULL;
+		}
+		switch ( idStr::ToLower( suffix ) ) {
+			case 'r':
+			case 'x':
+				return &channels[0];
+			case 'g':
+			case 'y':
+				return &channels[1];
+			case 'b':
+			case 'z':
+				return &channels[2];
+			case 'w':
+				return &channels[3];
+			default:
+				return NULL;
+		}
+	};
+
 	if (idStr::Icmp(_name, "textwidth") == 0) {
 		measureTextWidth = true;
 		retVar = &textWidth;
@@ -3186,54 +3100,24 @@ idWinVar *idWindow::GetWinVarByName(const char *_name, bool fixup, drawWin_t** o
 		retVar = &rect;
 	} else if (idStr::Icmp(_name, "backColor") == 0) {
 		retVar = &backColor;
-	} else if (idStr::Icmp(_name, "backColor_r") == 0 || idStr::Icmp(_name, "backColor_x") == 0) {
-		retVar = &backColor_r;
-	} else if (idStr::Icmp(_name, "backColor_g") == 0 || idStr::Icmp(_name, "backColor_y") == 0) {
-		retVar = &backColor_g;
-	} else if (idStr::Icmp(_name, "backColor_b") == 0 || idStr::Icmp(_name, "backColor_z") == 0) {
-		retVar = &backColor_b;
-	} else if (idStr::Icmp(_name, "backColor_w") == 0) {
-		retVar = &backColor_w;
+	} else if ( idWinVar *channel = resolveColorChannel( _name, "backColor_", backColorChannels ) ) {
+		retVar = channel;
 	} else if (idStr::Icmp(_name, "matColor") == 0) {
 		retVar = &matColor;
-	} else if (idStr::Icmp(_name, "matColor_r") == 0 || idStr::Icmp(_name, "matColor_x") == 0) {
-		retVar = &matColor_r;
-	} else if (idStr::Icmp(_name, "matColor_g") == 0 || idStr::Icmp(_name, "matColor_y") == 0) {
-		retVar = &matColor_g;
-	} else if (idStr::Icmp(_name, "matColor_b") == 0 || idStr::Icmp(_name, "matColor_z") == 0) {
-		retVar = &matColor_b;
-	} else if (idStr::Icmp(_name, "matColor_w") == 0) {
-		retVar = &matColor_w;
+	} else if ( idWinVar *channel = resolveColorChannel( _name, "matColor_", matColorChannels ) ) {
+		retVar = channel;
 	} else if (idStr::Icmp(_name, "foreColor") == 0) {
 		retVar = &foreColor;
-	} else if (idStr::Icmp(_name, "foreColor_r") == 0 || idStr::Icmp(_name, "foreColor_x") == 0) {
-		retVar = &foreColor_r;
-	} else if (idStr::Icmp(_name, "foreColor_g") == 0 || idStr::Icmp(_name, "foreColor_y") == 0) {
-		retVar = &foreColor_g;
-	} else if (idStr::Icmp(_name, "foreColor_b") == 0 || idStr::Icmp(_name, "foreColor_z") == 0) {
-		retVar = &foreColor_b;
-	} else if (idStr::Icmp(_name, "foreColor_w") == 0) {
-		retVar = &foreColor_w;
+	} else if ( idWinVar *channel = resolveColorChannel( _name, "foreColor_", foreColorChannels ) ) {
+		retVar = channel;
 	} else if (idStr::Icmp(_name, "hoverColor") == 0) {
 		retVar = &hoverColor;
-	} else if (idStr::Icmp(_name, "hoverColor_r") == 0 || idStr::Icmp(_name, "hoverColor_x") == 0) {
-		retVar = &hoverColor_r;
-	} else if (idStr::Icmp(_name, "hoverColor_g") == 0 || idStr::Icmp(_name, "hoverColor_y") == 0) {
-		retVar = &hoverColor_g;
-	} else if (idStr::Icmp(_name, "hoverColor_b") == 0 || idStr::Icmp(_name, "hoverColor_z") == 0) {
-		retVar = &hoverColor_b;
-	} else if (idStr::Icmp(_name, "hoverColor_w") == 0) {
-		retVar = &hoverColor_w;
+	} else if ( idWinVar *channel = resolveColorChannel( _name, "hoverColor_", hoverColorChannels ) ) {
+		retVar = channel;
 	} else if (idStr::Icmp(_name, "borderColor") == 0) {
 		retVar = &borderColor;
-	} else if (idStr::Icmp(_name, "borderColor_r") == 0 || idStr::Icmp(_name, "borderColor_x") == 0) {
-		retVar = &borderColor_r;
-	} else if (idStr::Icmp(_name, "borderColor_g") == 0 || idStr::Icmp(_name, "borderColor_y") == 0) {
-		retVar = &borderColor_g;
-	} else if (idStr::Icmp(_name, "borderColor_b") == 0 || idStr::Icmp(_name, "borderColor_z") == 0) {
-		retVar = &borderColor_b;
-	} else if (idStr::Icmp(_name, "borderColor_w") == 0) {
-		retVar = &borderColor_w;
+	} else if ( idWinVar *channel = resolveColorChannel( _name, "borderColor_", borderColorChannels ) ) {
+		retVar = channel;
 	} else if (idStr::Icmp(_name, "textScale") == 0) {
 		retVar = &textScale;
 	} else if (idStr::Icmp(_name, "rotate") == 0) {
@@ -3399,12 +3283,10 @@ bool idWindow::ParseInternalVar(const char *_name, idParser *src) {
 		}
 		return true;
 	}
-// jmarshall - quake 4
-	if (idStr::Icmp(_name, "textSpacing") == 0) {
+	if ( !idStr::Icmp( _name, "textSpacing" ) ) {
 		textspacing = src->ParseFloat();
 		return true;
 	}
-// jmarshall end
 	if (idStr::Icmp(_name, "shadow") == 0) {
 		textShadow = src->ParseInt();
 		return true;
@@ -3494,12 +3376,10 @@ bool idWindow::ParseInternalVar(const char *_name, idParser *src) {
 		shear.y = src->ParseFloat();
 		return true;
 	}
-// jmarshall - quake 4
-	if (idStr::Icmp(_name, "textStyle") == 0) {
-		textstyle = src->ParseInt();
+	if ( !idStr::Icmp( _name, "textStyle" ) ) {
+		textstyle = static_cast<float>( src->ParseInt() );
 		return true;
 	}
-// jmarshall end
 	if (idStr::Icmp(_name, "wantenter") == 0) {
 		if ( src->ParseBool() ) {
 			flags |= WIN_WANTENTER;
@@ -3568,18 +3448,16 @@ bool idWindow::ParseInternalVar(const char *_name, idParser *src) {
 		}
 		return true;
 	}
-// jmarshall - quake 4
-	if (idStr::Icmp(_name, "alwaysThink") == 0) {
+	if ( !idStr::Icmp( _name, "alwaysThink" ) ) {
 		alwaysThink = src->ParseBool();
 		return true;
 	}
-	if (idStr::Icmp(_name, "chatWindow") == 0) {
+	if ( !idStr::Icmp( _name, "chatWindow" ) ) {
 		if ( src->ParseBool() ) {
 			flags |= WIN_CHATWINDOW;
 		}
 		return true;
 	}
-// jmarshall end
 	if (idStr::Icmp(_name, "invertrect") == 0) {
 		if ( src->ParseBool() ) {
 			flags |= WIN_INVERTRECT;
@@ -3703,9 +3581,6 @@ idWindow::SetInitialState
 ================
 */
 void idWindow::SetInitialState(const char *_name) {
-	if (strstr(name, "fade")) {
-		name = name;
-	}
 	name = _name;
 	matScalex = 1.0;
 	matScaley = 1.0;
@@ -4160,44 +4035,36 @@ bool idWindow::Parse( idParser *src, bool rebuild) {
 			}
 #endif
 		}
-// jmarshall - quake 4 guis
-		else if (token == "defineicon") {
-			idToken keyToken;
-			idToken valueToken;
-			idToken extraToken;
-			int iconX = -1;
-			int iconY = -1;
-			int iconW = -1;
-			int iconH = -1;
+		else if ( token.Icmp( "defineicon" ) == 0 ) {
+			idToken iconCode;
+			idToken materialName;
+			int rectFields[4] = { -1, -1, -1, -1 };
 
-			if ( !src->ReadToken( &keyToken ) || !src->ReadToken( &valueToken ) ) {
+			if ( !src->ReadToken( &iconCode ) || !src->ReadToken( &materialName ) ) {
 				common->Warning( "Window '%s' in gui '%s': malformed defineicon", GetName(), gui ? gui->GetSourceFile() : "" );
 				continue;
 			}
 
-			if ( src->ReadToken( &extraToken ) ) {
-				if ( extraToken == "," ) {
-					src->ReadToken( &extraToken );
-					iconX = extraToken.GetIntValue();
-					src->ExpectTokenString( "," );
-					src->ReadToken( &extraToken );
-					iconY = extraToken.GetIntValue();
-					src->ExpectTokenString( "," );
-					src->ReadToken( &extraToken );
-					iconW = extraToken.GetIntValue();
-					src->ExpectTokenString( "," );
-					src->ReadToken( &extraToken );
-					iconH = extraToken.GetIntValue();
+			idToken nextToken;
+			if ( src->ReadToken( &nextToken ) ) {
+				if ( nextToken == "," ) {
+					for ( int i = 0; i < 4; ++i ) {
+						if ( i > 0 ) {
+							src->ExpectTokenString( "," );
+						}
+						src->ReadToken( &nextToken );
+						rectFields[i] = nextToken.GetIntValue();
+					}
 				} else {
-					src->UnreadToken( &extraToken );
+					src->UnreadToken( &nextToken );
 				}
 			}
 
 			if ( dc != NULL ) {
-				dc->RegisterIcon( keyToken.c_str(), valueToken.c_str(), iconX, iconY, iconW, iconH );
+				dc->RegisterIcon( iconCode.c_str(), materialName.c_str(),
+					rectFields[0], rectFields[1], rectFields[2], rectFields[3] );
 			}
 		}
-// jmarshall end
 		else if ( token == "float" ) {
 			src->ReadToken(&token);
 			work = token;
@@ -5318,48 +5185,59 @@ layout of that class, so it only resolved on the ABI that wrote it.
 */
 intptr_t idWindow::TransitionFieldOffset( bool simple, int index ) {
 	if ( simple ) {
-		switch ( index ) {
-			case 0: return (intptr_t)&( ( idSimpleWindow * ) 0 )->rect;
-			case 1: return (intptr_t)&( ( idSimpleWindow * ) 0 )->backColor;
-			case 2: return (intptr_t)&( ( idSimpleWindow * ) 0 )->matColor;
-			case 3: return (intptr_t)&( ( idSimpleWindow * ) 0 )->foreColor;
-			case 4: return (intptr_t)&( ( idSimpleWindow * ) 0 )->borderColor;
-			case 5: return (intptr_t)&( ( idSimpleWindow * ) 0 )->textScale;
-			case 6: return (intptr_t)&( ( idSimpleWindow * ) 0 )->rotate;
-			default: return -1;
+		alignas( idSimpleWindow ) static const unsigned char storage[sizeof( idSimpleWindow )] = {};
+		const idSimpleWindow *base = reinterpret_cast<const idSimpleWindow *>( storage );
+		const void * const fields[] = {
+			&base->rect,
+			&base->backColor,
+			&base->matColor,
+			&base->foreColor,
+			&base->borderColor,
+			&base->textScale,
+			&base->rotate
+		};
+		if ( index < 0 || index >= static_cast<int>( sizeof( fields ) / sizeof( fields[0] ) ) ) {
+			return -1;
 		}
+		return reinterpret_cast<const char *>( fields[index] ) - reinterpret_cast<const char *>( base );
 	}
-	switch ( index ) {
-		case 0: return (intptr_t)&( ( idWindow * ) 0 )->rect;
-		case 1: return (intptr_t)&( ( idWindow * ) 0 )->backColor;
-		case 2: return (intptr_t)&( ( idWindow * ) 0 )->backColor_r;
-		case 3: return (intptr_t)&( ( idWindow * ) 0 )->backColor_g;
-		case 4: return (intptr_t)&( ( idWindow * ) 0 )->backColor_b;
-		case 5: return (intptr_t)&( ( idWindow * ) 0 )->backColor_w;
-		case 6: return (intptr_t)&( ( idWindow * ) 0 )->matColor;
-		case 7: return (intptr_t)&( ( idWindow * ) 0 )->matColor_r;
-		case 8: return (intptr_t)&( ( idWindow * ) 0 )->matColor_g;
-		case 9: return (intptr_t)&( ( idWindow * ) 0 )->matColor_b;
-		case 10: return (intptr_t)&( ( idWindow * ) 0 )->matColor_w;
-		case 11: return (intptr_t)&( ( idWindow * ) 0 )->foreColor;
-		case 12: return (intptr_t)&( ( idWindow * ) 0 )->foreColor_r;
-		case 13: return (intptr_t)&( ( idWindow * ) 0 )->foreColor_g;
-		case 14: return (intptr_t)&( ( idWindow * ) 0 )->foreColor_b;
-		case 15: return (intptr_t)&( ( idWindow * ) 0 )->foreColor_w;
-		case 16: return (intptr_t)&( ( idWindow * ) 0 )->hoverColor;
-		case 17: return (intptr_t)&( ( idWindow * ) 0 )->hoverColor_r;
-		case 18: return (intptr_t)&( ( idWindow * ) 0 )->hoverColor_g;
-		case 19: return (intptr_t)&( ( idWindow * ) 0 )->hoverColor_b;
-		case 20: return (intptr_t)&( ( idWindow * ) 0 )->hoverColor_w;
-		case 21: return (intptr_t)&( ( idWindow * ) 0 )->borderColor;
-		case 22: return (intptr_t)&( ( idWindow * ) 0 )->borderColor_r;
-		case 23: return (intptr_t)&( ( idWindow * ) 0 )->borderColor_g;
-		case 24: return (intptr_t)&( ( idWindow * ) 0 )->borderColor_b;
-		case 25: return (intptr_t)&( ( idWindow * ) 0 )->borderColor_w;
-		case 26: return (intptr_t)&( ( idWindow * ) 0 )->textScale;
-		case 27: return (intptr_t)&( ( idWindow * ) 0 )->rotate;
-		default: return -1;
+
+	alignas( idWindow ) static const unsigned char storage[sizeof( idWindow )] = {};
+	const idWindow *base = reinterpret_cast<const idWindow *>( storage );
+	const void * const fields[] = {
+		&base->rect,
+		&base->backColor,
+		&base->backColorChannels[0],
+		&base->backColorChannels[1],
+		&base->backColorChannels[2],
+		&base->backColorChannels[3],
+		&base->matColor,
+		&base->matColorChannels[0],
+		&base->matColorChannels[1],
+		&base->matColorChannels[2],
+		&base->matColorChannels[3],
+		&base->foreColor,
+		&base->foreColorChannels[0],
+		&base->foreColorChannels[1],
+		&base->foreColorChannels[2],
+		&base->foreColorChannels[3],
+		&base->hoverColor,
+		&base->hoverColorChannels[0],
+		&base->hoverColorChannels[1],
+		&base->hoverColorChannels[2],
+		&base->hoverColorChannels[3],
+		&base->borderColor,
+		&base->borderColorChannels[0],
+		&base->borderColorChannels[1],
+		&base->borderColorChannels[2],
+		&base->borderColorChannels[3],
+		&base->textScale,
+		&base->rotate
+	};
+	if ( index < 0 || index >= static_cast<int>( sizeof( fields ) / sizeof( fields[0] ) ) ) {
+		return -1;
 	}
+	return reinterpret_cast<const char *>( fields[index] ) - reinterpret_cast<const char *>( base );
 }
 
 // The index of the transition field at a byte offset, or -1.
@@ -6301,78 +6179,44 @@ bool idWindow::FixupTransitions( bool fieldIndexes ) {
 			const intptr_t transitionOffset = fieldIndexes ?
 				TransitionFieldOffset( dw->simp != NULL, transitions[i].offset ) : (intptr_t)transitions[i].offset;
 			if ( dw->win ) {
-				if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->rect ) {
-					transitions[i].data = &dw->win->rect;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->backColor ) {
-					transitions[i].data = &dw->win->backColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->backColor_r ) {
-					transitions[i].data = &dw->win->backColor_r;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->backColor_g ) {
-					transitions[i].data = &dw->win->backColor_g;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->backColor_b ) {
-					transitions[i].data = &dw->win->backColor_b;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->backColor_w ) {
-					transitions[i].data = &dw->win->backColor_w;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->matColor ) {
-					transitions[i].data = &dw->win->matColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->matColor_r ) {
-					transitions[i].data = &dw->win->matColor_r;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->matColor_g ) {
-					transitions[i].data = &dw->win->matColor_g;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->matColor_b ) {
-					transitions[i].data = &dw->win->matColor_b;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->matColor_w ) {
-					transitions[i].data = &dw->win->matColor_w;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->foreColor ) {
-					transitions[i].data = &dw->win->foreColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->foreColor_r ) {
-					transitions[i].data = &dw->win->foreColor_r;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->foreColor_g ) {
-					transitions[i].data = &dw->win->foreColor_g;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->foreColor_b ) {
-					transitions[i].data = &dw->win->foreColor_b;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->foreColor_w ) {
-					transitions[i].data = &dw->win->foreColor_w;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->hoverColor ) {
-					transitions[i].data = &dw->win->hoverColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->hoverColor_r ) {
-					transitions[i].data = &dw->win->hoverColor_r;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->hoverColor_g ) {
-					transitions[i].data = &dw->win->hoverColor_g;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->hoverColor_b ) {
-					transitions[i].data = &dw->win->hoverColor_b;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->hoverColor_w ) {
-					transitions[i].data = &dw->win->hoverColor_w;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->borderColor ) {
-					transitions[i].data = &dw->win->borderColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->borderColor_r ) {
-					transitions[i].data = &dw->win->borderColor_r;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->borderColor_g ) {
-					transitions[i].data = &dw->win->borderColor_g;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->borderColor_b ) {
-					transitions[i].data = &dw->win->borderColor_b;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->borderColor_w ) {
-					transitions[i].data = &dw->win->borderColor_w;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->textScale ) {
-					transitions[i].data = &dw->win->textScale;
-				} else if ( transitionOffset == (intptr_t)&( ( idWindow * ) 0 )->rotate ) {
-					transitions[i].data = &dw->win->rotate;
+				idWindow *targetWin = dw->win;
+				idWinVar * const fields[] = {
+					&targetWin->rect,
+					&targetWin->backColor,
+					&targetWin->backColorChannels[0], &targetWin->backColorChannels[1], &targetWin->backColorChannels[2], &targetWin->backColorChannels[3],
+					&targetWin->matColor,
+					&targetWin->matColorChannels[0], &targetWin->matColorChannels[1], &targetWin->matColorChannels[2], &targetWin->matColorChannels[3],
+					&targetWin->foreColor,
+					&targetWin->foreColorChannels[0], &targetWin->foreColorChannels[1], &targetWin->foreColorChannels[2], &targetWin->foreColorChannels[3],
+					&targetWin->hoverColor,
+					&targetWin->hoverColorChannels[0], &targetWin->hoverColorChannels[1], &targetWin->hoverColorChannels[2], &targetWin->hoverColorChannels[3],
+					&targetWin->borderColor,
+					&targetWin->borderColorChannels[0], &targetWin->borderColorChannels[1], &targetWin->borderColorChannels[2], &targetWin->borderColorChannels[3],
+					&targetWin->textScale,
+					&targetWin->rotate
+				};
+				for ( int fieldIdx = 0; fieldIdx < static_cast<int>( sizeof( fields ) / sizeof( fields[0] ) ); ++fieldIdx ) {
+					if ( transitionOffset == ( reinterpret_cast<const char *>( fields[fieldIdx] ) - reinterpret_cast<const char *>( targetWin ) ) ) {
+						transitions[i].data = fields[fieldIdx];
+						break;
+					}
 				}
 			} else {
-				if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->rect ) {
-					transitions[i].data = &dw->simp->rect;
-				} else if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->backColor ) {
-					transitions[i].data = &dw->simp->backColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->matColor ) {
-					transitions[i].data = &dw->simp->matColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->foreColor ) {
-					transitions[i].data = &dw->simp->foreColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->borderColor ) {
-					transitions[i].data = &dw->simp->borderColor;
-				} else if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->textScale ) {
-					transitions[i].data = &dw->simp->textScale;
-				} else if ( transitionOffset == (intptr_t)&( ( idSimpleWindow * ) 0 )->rotate ) {
-					transitions[i].data = &dw->simp->rotate;
+				idSimpleWindow *targetSimp = dw->simp;
+				idWinVar * const fields[] = {
+					&targetSimp->rect,
+					&targetSimp->backColor,
+					&targetSimp->matColor,
+					&targetSimp->foreColor,
+					&targetSimp->borderColor,
+					&targetSimp->textScale,
+					&targetSimp->rotate
+				};
+				for ( int fieldIdx = 0; fieldIdx < static_cast<int>( sizeof( fields ) / sizeof( fields[0] ) ); ++fieldIdx ) {
+					if ( transitionOffset == ( reinterpret_cast<const char *>( fields[fieldIdx] ) - reinterpret_cast<const char *>( targetSimp ) ) ) {
+						transitions[i].data = fields[fieldIdx];
+						break;
+					}
 				}
 			}
 		}
