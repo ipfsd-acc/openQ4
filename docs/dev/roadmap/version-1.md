@@ -87,7 +87,7 @@ Every other open task, with its current priority. The roadmap keeps scheduling t
 - **Interface (D1):** UI-04, UI-06, UI-08, UI-09.
 - **Campaign:** Q4-04 (D2), Q4-06, Q4-08, Q4-09.
 - **Physics:** PHYS-06.
-- **Multiplayer:** MP-01, MP-04, MP-06, MP-07, MP-09, MP-10, MP-11, MP-12, MP-13, MP-14, MP-15, MP-16, MP-17, MP-19, MP-20, MP-21, MP-22, MP-23, MP-24, MP-25, MP-26.
+- **Multiplayer:** MP-01, MP-04, MP-06, MP-07, MP-09, MP-10, MP-11, MP-12, MP-13, MP-14, MP-15, MP-16, MP-17, MP-19, MP-20, MP-21, MP-22, MP-23, MP-24, MP-25, MP-26, MP-27, MP-28, MP-29, MP-30, MP-31, MP-32, MP-33, MP-34, MP-35, MP-36, MP-37, MP-38.
 - **Audio:** AUD-03, AUD-04, AUD-05, AUD-06.
 - **Controller:** PAD-03, PAD-04, PAD-07, PAD-08, PAD-10.
 - **Platforms and packaging:** PLAT-02, PLAT-03, PLAT-04, PLAT-05, PKG-05.

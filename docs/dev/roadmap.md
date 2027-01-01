@@ -14,7 +14,7 @@ Status reconciled on 29 November 2026 against the task checkboxes, the UI regist
 
 | Measure | Result |
 | --- | --- |
-| Roadmap tasks closed | **91 / 213** (122 open) |
+| Roadmap tasks closed | **91 / 225** (134 open) |
 | Categories | 21: 1 complete, 19 partial, 1 not started; the nine OPT decisions are not scored |
 | UI requirements | 0 / 317 verified (120 partial, 197 pending); 0 / 358 migration variants and 0 / 7 final gates accepted |
 | Quality frame-time gate | Failing: p99 of 7.30-8.40 ms on Vulkan and 9.25-10.90 ms on OpenGL against 6.67 ms (28 November) |
@@ -38,7 +38,7 @@ Completion estimates are engineering judgments, accurate to about ±10 points, n
 | [User interface (UI)](#new-user-interface) | 31% | 2 / 11 | Toolkit, editor, migration and seven gates |
 | [Retail and campaigns (Q4)](#retail-quake-4-compatibility-and-campaigns) | 75% | 1 / 9 | Full playthroughs, effect parity, save breadth |
 | [Physics (PHYS)](#rigid-body-and-ragdoll-physics) | 98% | 5 / 6 | macOS, Android and real ARM64 hardware verification |
-| [Multiplayer (MP)](#multiplayer-bots-arena-and-demos) | 55% | 3 / 26 | Human play, parity items, demos, splitscreen, Horde |
+| [Multiplayer (MP)](#multiplayer-bots-arena-and-demos) | 45% | 3 / 38 | Online play, human play, parity items, demos, splitscreen, Horde |
 | [Audio and voice (AUD)](#audio-and-voice) | 85% | 1 / 7 | Listening, device, mobile memory and subtitle checks |
 | [Controller (PAD)](#controller-experience) | 82% | 0 / 10 | Physical runs, keyboard, setup panel, feel reviews |
 | [Platforms (PLAT) and packaging (PKG)](#desktop-platforms-and-packaging) | 55% / 92% | 0 / 5, 4 / 6 | Physical signoffs; update measurements |
@@ -228,7 +228,7 @@ Checkpoints, acceptance and evidence: [roadmap/physics.md](roadmap/physics.md).
 
 ## Multiplayer bots Arena and demos
 
-Bot traversal, broader navigation and demo reliability are closed. Open: human play and physical workflows, the reference-parity items (match flow, pools, modifiers, HUD, spectating, identity, moderation, discovery, movement), the demo container and workflow, splitscreen and Horde.
+Bot traversal, broader navigation and demo reliability are closed. Open: human play and physical workflows, the reference-parity items (match flow, pools, modifiers, HUD, spectating, identity, moderation, discovery, movement), the demo container and workflow, splitscreen, Horde and online play (confirmed defects first, then one denser network format, snapshots that fit the link, and shots judged against what was drawn).
 
 - **MP-01** Competitive framework release closure. *P1, partial.*
 - **MP-04** Arena completion. *P1, partial.*
@@ -253,6 +253,18 @@ Bot traversal, broader navigation and demo reliability are closed. Open: human p
 - **MP-24** Demo robustness and platform breadth. *P1, partial.*
 - **MP-25** Multiplayer splitscreen for up to four local players. *P2, partial.*
 - **MP-26** Horde, a wave mode against Quake 4's Strogg. *P2, partial.*
+- **MP-27** Defects found by the online play audit. *P1, not started.*
+- **MP-28** Commands on time, from a measured link. *P1, not started.*
+- **MP-29** One denser network format. *P1, not started.*
+- **MP-30** Snapshots that fit the link. *P1, not started.*
+- **MP-31** Remote players on a timeline both ends know. *P1, not started.*
+- **MP-32** Hits that match the body on screen. *P2, not started.*
+- **MP-33** The shooter's own projectiles at once. *P2, not started.*
+- **MP-34** What the client predicts, and its cost. *P2, not started.*
+- **MP-35** What a client is told. *P2, not started.*
+- **MP-36** A connection display for players and hosts. *P2, not started.*
+- **MP-37** Reaching a server and staying on it. *P2, not started.*
+- **MP-38** Online play measured against budgets. *P1, not started.*
 
 Closed: MP-02, MP-03, MP-05.
 
