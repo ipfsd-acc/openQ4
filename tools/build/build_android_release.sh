@@ -10,8 +10,8 @@ if [[ ! "${version}" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
     exit 1
 fi
 variant="${OPENQ4_ANDROID_VARIANT:-phone}"
-if [[ "${variant}" != "phone" && "${variant}" != "quest" ]]; then
-    echo "Unsupported OPENQ4_ANDROID_VARIANT '${variant}': expected 'phone' or 'quest'." >&2
+if [[ "${variant}" != "phone" && "${variant}" != "quest" && "${variant}" != "steamframe" ]]; then
+    echo "Unsupported OPENQ4_ANDROID_VARIANT '${variant}': expected phone, quest or steamframe." >&2
     exit 1
 fi
 mkdir -p "${task_root}/sources" "${task_root}/output"
@@ -40,12 +40,18 @@ if [ -n "${OPENQ4_PREBUILT_CONTENT_PACKS:-}" ]; then
     prebuilt_args=("-Dprebuilt_content_packs=${OPENQ4_PREBUILT_CONTENT_PACKS}")
 fi
 meson_build_dir="builddir/android-arm64"
+stage="${project_root}/.install/android/arm64-v8a"
 variant_meson_args=()
 variant_gradle_args=()
 if [[ "${variant}" == "quest" ]]; then
     meson_build_dir="builddir/android-quest"
     variant_meson_args=("-Dandroid_headset=true")
     variant_gradle_args=("-Popenq4Quest=true")
+elif [[ "${variant}" == "steamframe" ]]; then
+    meson_build_dir="builddir/android-steamframe"
+    stage="${project_root}/.install/android/steamframe/arm64-v8a"
+    variant_meson_args=("-Dandroid_headset=true" "-Dandroid_headset_target=steamframe" "-Dopenxr=enabled")
+    variant_gradle_args=("-Popenq4SteamFrame=true")
 fi
 bash tools/build/meson_setup.sh setup "${meson_build_dir}" \
     --cross-file "${task_root}/arm64.ini" --buildtype=release -Db_ndebug=true \
@@ -56,10 +62,10 @@ bash tools/build/meson_setup.sh install -C "${meson_build_dir}" --no-rebuild --s
 python tools/build/verify_release_source_provenance.py --project-root "${project_root}" \
     --expected-project-commit "${GITHUB_SHA:?Set GITHUB_SHA}" --build-dir "${meson_build_dir}"
 "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" \
-    --strip-unneeded .install/android/arm64-v8a/lib/*.so
-python tools/build/android_elf.py --api 24 .install/android/arm64-v8a/lib/*.so
+    --strip-unneeded "${stage}"/lib/*.so
+python tools/build/android_elf.py --api 24 "${stage}"/lib/*.so
 gradle --no-daemon -p mobile/android --project-cache-dir="${task_root}/gradle-project" \
-    "-Psdl3SourceRoot=${sdl_source}" "-Popenq4Stage=${project_root}/.install/android/arm64-v8a" \
+    "-Psdl3SourceRoot=${sdl_source}" "-Popenq4Stage=${stage}" \
     "${variant_gradle_args[@]}" assembleRelease
 
 # Include the actual patched SDL tree, untouched OpenAL source and the build

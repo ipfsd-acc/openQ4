@@ -20,6 +20,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/build"))
+sys.path.insert(0, str(ROOT / "tools/debug"))
+import steamframe
 import android_cross
 import prepare_android_deps
 import android_elf
@@ -63,7 +65,7 @@ def staged_package(stage: Path, variant: str) -> tuple[dict[str, bytes], dict[st
         'licenses/android-ndk/NOTICE.toolchain': b'NDK',
     })
     if verify_android_apk.variant_info(variant).headset:
-        files[verify_android_apk.HEADSET_MARKER] = b'# openQ4 Meta Quest build marker\n'
+        files[verify_android_apk.HEADSET_MARKER] = b'# openQ4 headset build marker\n'
     entries = {}
     for name, data in sorted(files.items()):
         path = stage / name
@@ -456,8 +458,22 @@ class AndroidBuildTests(unittest.TestCase):
             (stage / verify_android_apk.HEADSET_MARKER).write_bytes(b'marker')
             apk = Path(temporary) / 'phone.apk'
             write_apk(apk, dict(entries, **{'assets/' + verify_android_apk.HEADSET_MARKER: b'marker'}))
-            with self.assertRaisesRegex(ValueError, 'belongs to Quest stages only'):
+            with self.assertRaisesRegex(ValueError, 'belongs to headset stages only'):
                 verify_android_apk.verify_payload(apk, stage, '0.14.000')
+
+    def test_steamframe_payload_requires_its_own_stage_and_vr_marker(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='android-frame-', dir=ROOT / '.tmp') as temporary:
+            stage = Path(temporary) / 'stage'
+            _, entries = staged_package(stage, 'steamframe')
+            apk = Path(temporary) / 'steamframe.apk'
+            write_apk(apk, entries)
+            verify_android_apk.verify_payload(apk, stage, '0.14.000', 'steamframe')
+            for other in ('phone', 'quest'):
+                with self.assertRaisesRegex(ValueError, f'Expected {other}'):
+                    verify_android_apk.verify_payload(apk, stage, '0.14.000', other)
+            (stage / verify_android_apk.HEADSET_MARKER).unlink()
+            with self.assertRaisesRegex(ValueError, 'must carry the openq4-headset marker'):
+                verify_android_apk.verify_payload(apk, stage, '0.14.000', 'steamframe')
 
     def test_only_the_emulator_vr_check_packs_the_named_test_runtime(self) -> None:
         name = verify_android_apk.XR_TEST_RUNTIME
@@ -484,7 +500,7 @@ class AndroidBuildTests(unittest.TestCase):
             (stage / 'lib' / name).write_bytes(runtime.read_bytes())
             with self.assertRaisesRegex(ValueError, 'never be staged'):
                 verify_android_apk.verify_payload(apk, stage, '0.14.000', 'emulator', runtime)
-        for variant in ('phone', 'quest'):
+        for variant in ('phone', 'quest', 'steamframe'):
             with tempfile.TemporaryDirectory(prefix=f'android-xr-runtime-{variant}-', dir=ROOT / '.tmp') as temporary:
                 stage = Path(temporary) / 'stage'
                 _, entries = staged_package(stage, variant)
@@ -520,20 +536,22 @@ class AndroidBuildTests(unittest.TestCase):
         self.assertEqual(sorted(set(waited)), sorted(written))
         self.assertLess(gameplay.index('condump vr_marker_turn.txt'), gameplay.index('set vr_refreshRate 72'))
 
-    def test_quest_gradle_flavor_declares_what_the_verifier_requires(self) -> None:
+    def test_headset_gradle_flavors_declare_what_the_verifier_requires(self) -> None:
         gradle = (ROOT / 'mobile/android/app/build.gradle').read_text(encoding='utf-8')
         # The generated headset manifest carries every declaration the Quest check requires.
         for token in (verify_android_apk.HEADSET_FEATURE, verify_android_apk.HEADSET_PERMISSION,
                       *verify_android_apk.HEADSET_CATEGORIES, verify_android_apk.HEADSET_DEVICES):
             self.assertIn(token, gradle)
-        self.assertIn("applicationId emulator ? 'com.darkmatter.openq4.emulator' :\n"
-                      "            (questBuild ? '" + verify_android_apk.VARIANT_TABLE['quest'].package
-                      + "' : '" + verify_android_apk.VARIANT_TABLE['phone'].package + "')", gradle.replace('\r\n', '\n'))
+        root = (ROOT / 'mobile/android/build.gradle').read_text(encoding='utf-8')
+        self.assertIn("applicationId packageVariant == 'phone' ? 'com.darkmatter.openq4' : \"com.darkmatter.openq4.${packageVariant}\"", gradle)
+        for name, variant in verify_android_apk.VARIANT_TABLE.items():
+            self.assertIn(f"'{name}'", root)
+            self.assertEqual(variant.package, 'com.darkmatter.openq4' + ('' if name == 'phone' else '.' + name))
         self.assertIn(f"def headsetMarker = '{verify_android_apk.HEADSET_MARKER}'", gradle)
         self.assertIn("from(nativeStage) { include headsetMarker }", gradle)
         # a stage and a Gradle flavor must agree, both ways
-        self.assertIn("if (stagedVariant != packageVariant && (stagedVariant == 'quest' || questBuild)) {", gradle)
-        self.assertIn("throw new GradleException('The Meta Quest headset flavor is arm64-v8a only.')", gradle)
+        self.assertIn("if (stagedVariant != packageVariant) {", gradle)
+        self.assertIn("if ([emulator, quest, steamFrame].count(true) > 1)", root)
         self.assertIn("throw new GradleException('Only the diagnostic x86_64 emulator APK may carry the OpenXR test runtime.')",
                       gradle)
         # the marker starts a headset build in VR with the touch controls off
@@ -562,8 +580,9 @@ class AndroidBuildTests(unittest.TestCase):
         devices = ('        E: meta-data (line=20)\n'
                    '          A: android:name(0x01010003)="com.oculus.supportedDevices" (Raw: "com.oculus.supportedDevices")\n'
                    '          A: android:value(0x01010024)="quest2|questpro|quest3|quest3s" (Raw: "quest2|questpro|quest3|quest3s")\n')
-        immersive = ''.join(f'            E: category (line=30)\n              A: {android}:name(0x01010003)="{name}" (Raw: "{name}")\n'
-                            for name in verify_android_apk.HEADSET_CATEGORIES)
+        def category(name: str) -> str:
+            return f'            E: category (line=30)\n              A: {android}:name(0x01010003)="{name}" (Raw: "{name}")\n'
+        immersive = ''.join(category(name) for name in verify_android_apk.HEADSET_CATEGORIES)
         application = ('    E: application (line=10)\n      A: android:extractNativeLibs(0x010104ea)=(type 0x12)0xffffffff\n'
                        '      E: activity (line=15)\n')
         tree = lambda *parts: f'N: android={android}\n  E: manifest (line=2)\n' + ''.join(parts)
@@ -572,7 +591,15 @@ class AndroidBuildTests(unittest.TestCase):
                    "targetSdkVersion:'35'\nnative-code: 'arm64-v8a'\nlaunchable-activity: name='com.darkmatter.openq4.LauncherActivity'\n")
         signer = f'Verified using v2 scheme (APK Signature Scheme v2): true\nSigner #1 certificate SHA-256 digest: {cert_digest}\n'
         phone_badging = badging.replace('.openq4.quest', '.openq4')
+        frame_badging = badging.replace('.openq4.quest', '.openq4.steamframe')
+        frame_tree = tree(feature, permission, application, '          E: intent-filter (line=28)\n',
+                          category('org.khronos.openxr.intent.category.IMMERSIVE_HMD'))
         for variant, outputs, message in (
+            ('steamframe', [signer, '', frame_badging, frame_tree], ''),
+            ('steamframe', [signer, '', frame_badging, quest_tree], 'omit Quest-specific'),
+            ('steamframe', [signer, '', frame_badging, frame_tree + devices], 'omit Quest-specific'),
+            ('steamframe', [signer, '', frame_badging, frame_tree.replace('IMMERSIVE_HMD', 'HOME')], 'immersive OpenXR'),
+            ('steamframe', [signer, '', frame_badging + 'application-debuggable\n', frame_tree], 'must not be debuggable'),
             ('quest', [signer, '', badging, quest_tree], ''),
             ('phone', [signer, '', badging, quest_tree], 'manifest mismatch'),
             ('quest', [signer, '', badging + 'application-debuggable\n', quest_tree], 'Quest APK must not be debuggable'),
@@ -812,13 +839,50 @@ class AndroidBuildTests(unittest.TestCase):
             self.assertIn("Android requires the SDL3 client", result.stderr)
 
 
-    def test_quest_packaging_workflow_and_release_script_contract(self) -> None:
+    def test_steamframe_install_is_separate_and_keeps_data(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / '.tmp') as temporary:
+            apk = Path(temporary) / 'test build.apk'
+            with mock.patch.object(steamframe, 'APK', apk), mock.patch.object(
+                    steamframe, 'adb', side_effect=['connected to localhost:5556', 'Success']) as adb:
+                with self.assertRaisesRegex(RuntimeError, 'Build the Steam Frame debug APK'):
+                    steamframe.run('install', 'localhost:5556')
+                adb.assert_not_called()
+                apk.touch()
+                steamframe.run('install', 'localhost:5556')
+                self.assertEqual(adb.call_args_list, [
+                    mock.call('connect', 'localhost:5556'),
+                    mock.call('-s', 'localhost:5556', 'install', '-r', str(apk), timeout=300)])
+
+    def test_steamframe_launch_uses_the_debug_launcher_on_lepton(self) -> None:
+        self.assertEqual(steamframe.PACKAGE, verify_android_apk.VARIANT_TABLE['steamframe'].package)
+        for mode, serial in (('sp', 'frame:5555'), ('mp', 'localhost:5555')):
+            with self.subTest(mode=mode), mock.patch.object(steamframe, 'adb', side_effect=[
+                    f'already connected to {serial}', 'flags=[ DEBUGGABLE ]', 'Status: ok']) as adb:
+                steamframe.run(mode, serial)
+                self.assertEqual(adb.call_args_list, [
+                    mock.call('connect', serial),
+                    mock.call('-s', serial, 'shell', 'dumpsys', 'package', steamframe.PACKAGE),
+                    mock.call('-s', serial, 'shell', 'am', 'start', '-W', '-n',
+                              'com.darkmatter.openq4.steamframe/com.darkmatter.openq4.LauncherActivity',
+                              '--es', 'diagnostic_launch', mode)])
+        with self.assertRaisesRegex(ValueError, 'Lepton host'):
+            steamframe.run('mp', 'usb-serial')
+        for replies, error in ((['failed to connect'], 'Lepton Development'),
+                               (['connected to frame:5555', 'flags=[ HAS_CODE ]'], 'debug APK'),
+                               (['connected to frame:5555', 'DEBUGGABLE', 'Error: activity'], 'could not start')):
+            with self.subTest(error=error), mock.patch.object(steamframe, 'adb', side_effect=replies):
+                with self.assertRaisesRegex(RuntimeError, error):
+                    steamframe.run('sp', 'frame:5555')
+
+    def test_headset_packaging_workflow_and_release_script_contract(self) -> None:
         release_script = (ROOT / "tools/build/build_android_release.sh").read_text(encoding="utf-8")
         workflow = (ROOT / ".github/workflows/android-build.yml").read_text(encoding="utf-8")
-        for token in ('OPENQ4_ANDROID_VARIANT', '-Dandroid_headset=true', '-Popenq4Quest=true', 'builddir/android-quest'):
+        for token in ('OPENQ4_ANDROID_VARIANT', '-Dandroid_headset=true', '-Popenq4Quest=true', 'builddir/android-quest',
+                      '-Dandroid_headset_target=steamframe', '-Popenq4SteamFrame=true', 'builddir/android-steamframe',
+                      '.install/android/steamframe/arm64-v8a'):
             self.assertIn(token, release_script, token)
-        for token in ('OPENQ4_ANDROID_VARIANT', 'builddir/android-apk-quest', '--variant "${OPENQ4_ANDROID_VARIANT}"',
-                      'android-quest-arm64'):
+        for token in ('OPENQ4_ANDROID_VARIANT', 'builddir/android-apk${suffix}', '--variant "${OPENQ4_ANDROID_VARIANT}"',
+                      'android${suffix}-arm64', '- quest', '- steamframe', '.install/android/steamframe/arm64-v8a'):
             self.assertIn(token, workflow, token)
 
     def test_device_qualification_scripts_parsing_and_budgets(self) -> None:

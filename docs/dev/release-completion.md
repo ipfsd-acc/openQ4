@@ -16,6 +16,13 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — Steam Frame through Lepton
+
+Developers can now build a standalone [Steam Frame APK](android-build.md#steam-frame-through-lepton)
+and start single-player or multiplayer from VS Code. You need your own Quake 4
+files on the headset. Gameplay through Lepton still needs testing on a real
+Frame. For PC streaming, keep using the desktop OpenXR build.
+
 ## Unreleased — VHS mode and chromatic aberration
 
 Two opt-in screen filters under **Settings → Display → Effects →

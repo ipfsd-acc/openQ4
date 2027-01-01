@@ -13,10 +13,10 @@ Sources: [Android build and packaging](../android-build.md),
 **Estimate: 78%; 1/5 tasks closed.** Onboarding, removable-SD storage and
 in-place SAF PK4 reading (#274), portrait raised-weapon HUD clearance, stock
 portrait HUD insets, device-class text defaults (AND-04.5), explicit GLES
-feature gating, Quest CI packaging and qualification-harness host tests are
+feature gating, Quest and Steam Frame packaging and qualification-harness host tests are
 implemented and verified on desktop/JVM/WSL2. Physical Adreno/Mali/API-floor
 breadth, release-signing continuity, removable-SD/cloud/cutout/fold device runs
-and real Quest headset qualification remain open.
+and real Quest and Steam Frame headset qualification remain open.
 
 | Task / state | Completed points and evidence | Remaining completion subpoints |
 | --- | --- | --- |
@@ -344,7 +344,7 @@ and real Quest headset qualification remain open.
     entry, Bluetooth keyboard/mouse switching, cutouts, folds and multi-window
     on phones and tablets; the in-engine first-run interface prompt for touch
     devices without Android's setup. Physical devices only.
-- [ ] **AND-05 — P2, integration and qualification: standalone Quest.** After
+- [ ] **AND-05 — P2, integration and qualification: standalone Quest and Steam Frame.** After
   VR-01/AND-01, qualify real installation, assets, stereo gameplay, controller/UI
   interaction, comfort, session recovery and sustained refresh/thermal budgets.
   Decide sideload/store packaging policy. Keep emulator/test-runtime results
@@ -369,3 +369,13 @@ and real Quest headset qualification remain open.
   `-Dandroid_headset=true`, `-Popenq4Quest=true`, `builddir/android-quest`,
   `builddir/android-apk-quest`, and `verify_android_apk.py --variant quest`) was
   added and contract-tested in `tools/tests/android_build.py`.
+
+  [Steam Frame through Lepton](../android-build.md#steam-frame-through-lepton)
+  uses the same ARM64 OpenXR and GLES code with an isolated Android stage,
+  package ID and Khronos manifest. On 1 January 2027 the debug and unsigned
+  release APKs built on Windows with NDK r30 and Gradle 8.12. Both passed
+  manifest, 16 KiB alignment and exact payload checks. The debug signature
+  verified. The host tests exercised SP and MP startup arguments, simulated
+  ADB responses and extraction and repair of the staged packs. On a Frame, check both
+  modes from setup into a map, including controller bindings, stereo output
+  and suspend/resume. PC streaming reports do not establish standalone support.

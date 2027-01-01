@@ -7,8 +7,13 @@ plugins {
 // one directory per package variant so their manifests and payloads never mix.
 def emulator = providers.gradleProperty('openq4Abi').getOrElse('arm64-v8a') == 'x86_64'
 def quest = providers.gradleProperty('openq4Quest').getOrElse('false') == 'true'
-layout.buildDirectory.set(file(emulator ? '../../builddir/android-apk-emulator' :
-    (quest ? '../../builddir/android-apk-quest' : '../../builddir/android-apk')))
+def steamFrame = providers.gradleProperty('openq4SteamFrame').getOrElse('false') == 'true'
+if ([emulator, quest, steamFrame].count(true) > 1) {
+    throw new GradleException('Choose one Android package variant. Headsets require arm64-v8a.')
+}
+ext.packageVariant = emulator ? 'emulator' : quest ? 'quest' : steamFrame ? 'steamframe' : 'phone'
+def suffix = packageVariant == 'phone' ? '' : "-${packageVariant}"
+layout.buildDirectory.set(file("../../builddir/android-apk${suffix}"))
 subprojects {
     layout.buildDirectory.set(new File(rootProject.layout.buildDirectory.get().asFile, name))
 }

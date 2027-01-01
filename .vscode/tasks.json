@@ -2,6 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Install openQ4 (Steam Frame Lepton)",
+      "detail": "Install the ARM64 debug APK in Lepton Development. Set OPENQ4_LEPTON_SERIAL to override frame:5555.",
+      "type": "process",
+      "command": "python3",
+      "windows": { "command": "python" },
+      "args": ["${workspaceFolder}/tools/debug/steamframe.py", "install"],
+      "problemMatcher": []
+    },
+    {
       "label": "Configure openQ4 (Meson Optimized)",
       "detail": "Configure builddir-perf as debugoptimized with b_ndebug=true (the release options), reconfiguring it in place when it exists.",
       "type": "shell",
