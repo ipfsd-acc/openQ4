@@ -1178,12 +1178,10 @@ public:
 
 
 	virtual idImage*		CreateImage(const char* name, idImageOpts* opts, textureFilter_t textureFilter);
-	virtual idImage*		FindImage(const char* name);
 	virtual bool			ValidateMaterialArbPrograms( const idMaterial* material );
 	virtual bool			ValidateSMAALookupTextures( void );
 	virtual idRenderTexture* CreateRenderTexture(idImage* albedoImage, idImage* depthImage, idImage* albedoImage2 = nullptr, idImage* albedoImage3 = nullptr);
 	virtual void			DestroyRenderTexture(idRenderTexture* renderTexture);
-	virtual void			ResizeImage(idImage* image, int width, int height);
 	virtual bool			ResizeRenderTexture(idRenderTexture*& renderTexture, int width, int height);
 	virtual void			GetRenderTextureSize(idRenderTexture* renderTexture, int& renderTextureWidth, int& renderTextureHeight);
 	virtual void			SetRenderTextureDebugName(idRenderTexture* renderTexture, const char* label);

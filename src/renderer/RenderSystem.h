@@ -845,17 +845,12 @@ public:
 	// Returns a image based on the options in idImageOpts.
 	virtual idImage* CreateImage(const char* name, idImageOpts* opts, textureFilter_t textureFilter) = 0;
 
-	// Returns the specified image.
-	virtual idImage* FindImage(const char* name) = 0;
 	virtual bool			ValidateMaterialArbPrograms( const idMaterial* material ) = 0;
 	virtual bool			ValidateSMAALookupTextures( void ) = 0;
 
 	// Creates a render texture given a albedo and depth image.
 	virtual idRenderTexture* CreateRenderTexture(idImage* albedoImage, idImage* depthImage, idImage* albedoImage2 = nullptr, idImage* albedoImage3 = nullptr) = 0;
 	virtual void			DestroyRenderTexture(idRenderTexture* renderTexture) = 0;
-
-	// Resizes a image to the specified width and height.
-	virtual void			ResizeImage(idImage* image, int width, int height) = 0;
 
 	// Resizes a render texture to the specified width and height. A failed target
 	// is queued for destruction and the caller's pointer is cleared.

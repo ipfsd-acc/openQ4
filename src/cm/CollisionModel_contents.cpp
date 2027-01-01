@@ -502,37 +502,6 @@ static int CM_PointContentsInternal( const idVec3 &p, const idCollisionModelLoca
 }
 
 /*
-================
-idCollisionModelManagerLocal::PointContents
-================
-*/
-int idCollisionModelManagerLocal::PointContents( const idVec3 p, idCollisionModel* model ) {
-	// If model is NULL, assume we are wanting the world model.
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
-	}
-
-	return CM_PointContentsInternal( p, static_cast<const idCollisionModelLocal *>( model ), 0, NULL );
-}
-
-/*
-==================
-idCollisionModelManagerLocal::TransformedPointContents
-==================
-*/
-int	idCollisionModelManagerLocal::TransformedPointContents( const idVec3 &p, idCollisionModel* model, const idVec3 &origin, const idMat3 &modelAxis ) {
-	idVec3 p_l;
-
-	// subtract origin offset
-	p_l = p - origin;
-	if ( modelAxis.IsRotated() ) {
-		p_l *= modelAxis.Transpose();
-	}
-	return idCollisionModelManagerLocal::PointContents( p_l, model );
-}
-
-
-/*
 ==================
 idCollisionModelManagerLocal::ContentsTrm
 ==================

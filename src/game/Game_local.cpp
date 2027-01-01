@@ -14201,16 +14201,6 @@ bool idGameLocal::IsTeamPowerups( void ) {
 	return !MPGameTypeHasAny( gameType, GTF_ARENA | GTF_ONEFLAG );
 }
 
-/*
-===============
-idGameLocal::GetRandomBotName
-===============
-*/
-void idGameLocal::GetRandomBotName( int clientNum, idStr& name ) {
-	(void)clientNum;
-	name = "Quake4Bot";
-}
-
 // RAVEN BEGIN
 // mwhitlock: Dynamic memory consolidation
 #if defined(_RV_MEM_SYS_SUPPORT)

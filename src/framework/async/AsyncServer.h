@@ -296,7 +296,6 @@ public:
 
 // jmarshall
 	int					AllocOpenClientSlotForAI(const char* botName, int maxPlayersOnServer);
-	int 				ServerSetBotUserCommand(int clientNum, int frameNum, const usercmd_t& cmd);
 // jmarshall end
 
 private:

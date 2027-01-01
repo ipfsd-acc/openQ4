@@ -16,6 +16,44 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — Unused Quake4Doom module interface entries retired (CORE-21)
+
+Stage 3 of replacing Quake4Doom-derived code. Retires eight unused virtual
+entries left over from Quake4Doom across the game, network, collision model
+and renderer module interfaces in one coordinated ABI bump. Engine binaries,
+`game_<arch>`, and renderer modules (`renderer-gl_<arch>`, `renderer-vk_<arch>`,
+`renderer-gles_<arch>`) must come from the same build (`GAME_API_VERSION` 76,
+`RENDER_API_VERSION` 50); players updating an installation together see no
+gameplay or savegame changes.
+
+- **Retired interface slots:** `idGame::GetRandomBotName`,
+  `idNetworkSystem::ServerSetBotUserCommand` (and its dead
+  `idAsyncServer::ServerSetBotUserCommand` helper),
+  `idNetworkSystem::ServerSetBotUserName`,
+  `idCollisionModelManager::GetNumInlinedProcClipModels`,
+  `idCollisionModelManager::GetCollisionModel( int )` (replaced inside
+  `idCollisionModelManagerLocal::SpeedTest` by a bounds-checked `models`
+  lookup), `idCollisionModelManager::PointContents` (and its dead private
+  `TransformedPointContents` helper; `CollisionModelRealParallelTest` now
+  exercises point contents through the SDK `Contents(..., nullptr, ...)` fast
+  path), `idRenderSystem::FindImage`, and `idRenderSystem::ResizeImage`.
+- **Module ABI versions:** `GAME_API_VERSION` raised from `75` to `76` and
+  `RENDER_API_VERSION` raised from `49` to `50`; all `14` contract tests that
+  pin either version are updated.
+- **Unchanged:** network protocol, savegame format, gameplay behavior, and
+  credits.
+- **Checked:** Windows x64 debug builds, links and stages (`1,345` targets,
+  `0` warnings), passes `411 / 411` Windows Meson tests and `148 / 148` Python
+  ABI/module/renderer/bot/multithreading/portability contract checks; WSL2
+  Ubuntu Linux x64 GCC 13 builds all `2,069` targets (`openQ4-client_x64`,
+  `openQ4-ded_x64`, `game_x64.so`, `renderer-gl_x64.so`, `renderer-vk_x64.so`,
+  `openq4-cm-real-parallel-test`) with `0` new warnings in touched files and
+  passes `openq4-cm-real-parallel` (`0.04 s`); staged `.install/` passes
+  `windows_dedicated_server_smoke.py`, a live `mp/q4dm1` dedicated 4-bot smoke,
+  `game_mode_switch_smoke.py` (SP/MP/SP), and `bse_lifecycle_runtime.py` on
+  both OpenGL and Vulkan. macOS, Android, Linux ARM64 and GLES builds are left
+  to CI.
+
 ## Unreleased — Quake4Doom-derived decl and collision model files replaced (CORE-21)
 
 Stage 2 of replacing Quake4Doom-derived code. Replaces five small live engine

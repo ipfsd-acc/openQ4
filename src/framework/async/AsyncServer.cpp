@@ -5666,32 +5666,6 @@ void idAsyncServer::ProcessDownloadRequestMessage( const netadr_t from, const id
 // jmarshall
 /*
 ===============
-idAsyncServer::ServerSetBotUserCommand
-===============
-*/
-int idAsyncServer::ServerSetBotUserCommand(int clientNum, int frameNum, const usercmd_t& cmd) {
-	(void)frameNum;
-	if ( clientNum < 0 || clientNum >= MAX_ASYNC_CLIENTS ) {
-		return -1;
-	}
-	usercmd_t realcmd;
-
-	// Ensure this client is a bot.
-	if (clients[clientNum].channel.GetRemoteAddress().type != NA_BOT)
-		return -1;
-
-	realcmd = cmd;
-	realcmd.gameTime = gameTime;
-	realcmd.duplicateCount = 0;
-
-	int index = gameFrame & (MAX_USERCMD_BACKUP - 1);
-	userCmds[index][clientNum] = realcmd;
-
-	return 1;
-}
-
-/*
-===============
 idAsyncServer::AllocOpenClientSlotForAI
 ===============
 */

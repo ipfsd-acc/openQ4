@@ -217,8 +217,6 @@ public:
 	// Spawns the player entity to be used by the client.
 	virtual void				ServerClientBegin( int clientNum, bool isBot, const char *botName ) = 0;
 
-	virtual void				GetRandomBotName(int clientNum, idStr& name) = 0;
-
 	// Disconnects a client and removes the player entity from the game.
 	virtual void				ServerClientDisconnect( int clientNum ) = 0;
 
@@ -823,7 +821,14 @@ extern rvGameLog *				gameLog;
 //     paced network games: their frames are GetUserCmdMSec() apart too.
 //     idNetworkSystem appends PresentationGameTime (#315).
 // 75: vrFrameState_t appends gripHeld and gripBound (VR-10).
-const int GAME_API_VERSION		= 75;
+// 76: CORE-21 retires eight unused Quake4Doom-era module interface virtuals
+//     (idGame::GetRandomBotName, idNetworkSystem::ServerSetBotUserCommand,
+//     idNetworkSystem::ServerSetBotUserName,
+//     idCollisionModelManager::GetNumInlinedProcClipModels,
+//     idCollisionModelManager::GetCollisionModel( int ),
+//     idCollisionModelManager::PointContents, idRenderSystem::FindImage,
+//     and idRenderSystem::ResizeImage).
+const int GAME_API_VERSION		= 76;
 
 // openQ4 (CORE-07): what the engine loads the game library for. The logical
 // module names game_sp and game_mp (com_activeGameModule) are these two modes of

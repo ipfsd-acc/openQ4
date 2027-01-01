@@ -3148,15 +3148,6 @@ idImage* idRenderSystemLocal::CreateImage(const char* name, idImageOpts* opts, t
 
 /*
 ===============
-idRenderSystemLocal::FindImage
-===============
-*/
-idImage* idRenderSystemLocal::FindImage(const char* name) {
-	return globalImages->ImageFromFile(name, TF_DEFAULT, TR_REPEAT, TD_DEFAULT);
-}
-
-/*
-===============
 idRenderSystemLocal::ValidateMaterialArbPrograms
 ===============
 */
@@ -3318,19 +3309,6 @@ bool idRenderSystemLocal::ValidateSMAALookupTextures( void ) {
 	}
 
 	return true;
-}
-
-/*
-===============
-idRenderSystemLocal::ResizeImage
-===============
-*/
-void idRenderSystemLocal::ResizeImage(idImage* image, int width, int height) {
-	if ( image == NULL ) {
-		return;
-	}
-	R_RenderThread_Sync( "image" );
-	image->Resize(width, height);
 }
 
 /*

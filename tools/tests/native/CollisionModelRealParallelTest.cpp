@@ -2,7 +2,7 @@
 //
 // Links the REAL production src/cm/CollisionModel_{trace,translate,rotate,contents,contacts,debug}.cpp
 // and src/cm/CollisionModel.cpp alongside src/framework/ParallelJobSystem.cpp and exercises
-// Translation (ray + box + octagon + cylinder), Rotation, Contents, PointContents, and Contacts
+// Translation (ray + box + octagon + cylinder), Rotation, Contents (volume + point), and Contacts
 // concurrently across 8 idJobSystem workers, verifying 100% bit-exact parity against a deterministic
 // single-threaded reference pass with zero data races and zero sanitizer errors.
 
@@ -330,7 +330,7 @@ struct BuiltTestModel {
 				allPolys.push_back( poly );
 			}
 
-			// Matching 6-plane convex brush for Contents / PointContents tests
+			// Matching 6-plane convex brush for volume and point Contents tests
 			const size_t bsz = static_cast<size_t>( CM_AlignedBrushSize( 6 ) );
 			brushStorage.emplace_back( bsz, 0 );
 			cm_brush_t *br = reinterpret_cast<cm_brush_t *>( brushStorage.back().data() );
@@ -523,7 +523,8 @@ static QueryOutcome ExecuteQuery( const QueryCase &q, const idTraceModel *trms, 
 	} else if ( q.kind == 4 ) {
 		out.contents = collisionModelManager->Contents( q.start, trm, q.trmAxis,
 			CONTENTS_SOLID, model, vec3_origin, mat3_identity );
-		const int ptC = collisionModelManager->PointContents( q.start, model );
+		const int ptC = collisionModelManager->Contents( q.start, nullptr, mat3_identity,
+			-1, model, vec3_origin, mat3_identity );
 		out.numContacts = ptC;
 	} else {
 		contactInfo_t contacts[16];
