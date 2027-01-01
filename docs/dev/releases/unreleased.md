@@ -10,6 +10,13 @@ the [development roadmap](../roadmap.md) for current scope.
 
 ## Highlights
 
+- **VHS mode.** Play the whole game like a worn video tape, with smeared color,
+  grain and rolling tracking lines, and sound that wavers and hisses to match. Turn it on
+  under **Settings → Display → Effects**, and set `s_vhs 0` in the console to
+  keep the sound clean.
+- **Chromatic aberration.** A new switch on the same page adds color fringes
+  toward the edges of the 3D view, like a camera lens. Your HUD and menus stay
+  sharp.
 - **See the room in its windows.** Bake a map's rooms once with `bakeRoomCubes`,
   then set `r_glassRoomCubes 2`: glass shows the room you are standing in, lined
   up with its walls, without turning on screen-space reflections. It is off by
