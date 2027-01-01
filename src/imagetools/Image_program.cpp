@@ -260,10 +260,9 @@ static void R_AddNormalMaps(byte* data1, int width1, int height1, byte* data2, i
 			// There are some normal maps that blend to 0,0,0 at the edges
 			// this screws up compression, so we try to correct that here by instead fading it to 0,0,1
 			len = n.LengthFast();
-			if (len < 1.0f) {
-// jmarshall - prevent negative values going into the square root.
-				n[2] = idMath::Sqrt(idMath::ClampFloat(0.0f, 1.0f, 1.0 - (n[0] * n[0]) - (n[1] * n[1])));
-// jmarshall end
+			if ( len < 1.0f ) {
+				const float xySq = n[0] * n[0] + n[1] * n[1];
+				n[2] = ( xySq < 1.0f ) ? idMath::Sqrt( 1.0f - xySq ) : 0.0f;
 			}
 
 			n[0] += (d2[0] - 128) / 127.0;
@@ -681,19 +680,18 @@ static bool R_ParseImageProgram_r(idLexer& src, byte** pic, int* width, int* hei
 		return loaded;
 	}
 
-	// jmarshall - quake 4 support
-	if (!token.Icmp("downsize")) {
-		MatchAndAppendToken(src, "(");
+	// Quake 4 downsize( <image>, <factor> ) image program expression.
+	if ( token.Icmp( "downsize" ) == 0 ) {
+		MatchAndAppendToken( src, "(" );
 		const bool loaded = R_ParseImageProgram_r(src, pic, width, height, timestamps, usage);
 
-		MatchAndAppendToken(src, ",");
-		src.ReadToken(&token);
-		AppendToken(token);
+		MatchAndAppendToken( src, "," );
+		src.ReadToken( &token );
+		AppendToken( token );
 
-		MatchAndAppendToken(src, ")");
+		MatchAndAppendToken( src, ")" );
 		return loaded;
 	}
-	// jmarshall end
 
 	// openQ4: one material-data image from three single-channel maps, so a PBR
 	// material with separate occlusion, roughness and metallic maps shades

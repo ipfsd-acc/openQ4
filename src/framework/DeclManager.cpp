@@ -30,9 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 
 
 
-// jmarshall - Raven Decl Support
 #include "../bse/BSE_API.h"
-// jmarshall end
 
 #include <algorithm>
 #include <string>
@@ -1955,9 +1953,8 @@ void idDeclManagerLocal::Init( void ) {
 	ClearHuffmanFrequencies();
 #endif
 
-// jmarshall - template(guide) Support
+	// Load Quake 4 template guides before parsing decl folders.
 	ParseGuides();
-// jmarshall end
 
 	remounting = false;
 	memset( moduleDeclType, 0, sizeof( moduleDeclType ) );
@@ -1980,13 +1977,11 @@ void idDeclManagerLocal::Init( void ) {
 	RegisterDeclType( "entityDef",			DECL_ENTITYDEF,		idDeclAllocator<idDeclEntityDef> );
 	RegisterDeclType( "mapDef",				DECL_MAPDEF,		idDeclAllocator<idDeclEntityDef> );
 
-// jmarshall: Raven Decl Support
-	RegisterDeclType(  "materialType",		DECL_MATERIALTYPE,  idDeclAllocator<rvDeclMatType>);
-	RegisterDeclType(  "lipSync",			DECL_LIPSYNC,		idDeclAllocator<rvDeclLipSync>);
-	RegisterDeclType(  "playback",			DECL_PLAYBACK,		idDeclAllocator<rvDeclPlayback>);
+	RegisterDeclType( "materialType",		DECL_MATERIALTYPE,	idDeclAllocator<rvDeclMatType> );
+	RegisterDeclType( "lipSync",			DECL_LIPSYNC,		idDeclAllocator<rvDeclLipSync> );
+	RegisterDeclType( "playback",			DECL_PLAYBACK,		idDeclAllocator<rvDeclPlayback> );
 	openQ4_VerifyEffectDeclAllocator();
-	RegisterDeclType(	"effect",			DECL_EFFECT,		openQ4_AllocEffectDecl);
-// jmarshall end
+	RegisterDeclType( "effect",				DECL_EFFECT,		openQ4_AllocEffectDecl );
 
 	RegisterDeclType( "articulatedFigure",	DECL_AF,			idDeclAllocator<idDeclAF> );
 	RegisterDeclType( "pda",				DECL_PDA,			idDeclAllocator<idDeclPDA> );
@@ -2097,7 +2092,6 @@ void idDeclManagerLocal::Shutdown( void ) {
 #endif
 }
 
-// jmarshall: Quake 4 Guide Support
 /*
 =========================
 idDeclManagerLocal::GetNewGuide
@@ -2126,45 +2120,40 @@ rvDeclGuide *idDeclManagerLocal::GetNewGuide( idLexer *src, idStr &file ) {
 idDeclManagerLocal::ParseGuides
 =========================
 */
-void idDeclManagerLocal::ParseGuides(void) {
+void idDeclManagerLocal::ParseGuides( void ) {
 	common->Printf( "Loading guides.... " );
 	ShutdownGuides();
 
 	idFileList *fileList = fileSystem->ListFiles( DECL_GUIDE_FOLDER, DECL_GUIDE_EXTENSION, true );
-	for ( int i = 0; fileList != NULL && i < fileList->GetNumFiles(); i++ ) {
-		idLexer src;
-		idToken	token;
-		idStr fileName = fileList->GetList()[i];
-		idStr fullPath = DECL_GUIDE_PATH_PREFIX;
-		fullPath += fileName;
-
-		if ( !src.LoadFile( fullPath.c_str() ) ) {
-			fileSystem->FreeFileList( fileList );
-			common->Printf( "\n" );
-			common->FatalError( "Couldn't load %s", fullPath.c_str() );
-			return;
-		}
-		src.SetFlags( DECL_GUIDE_FILE_LEXER_FLAGS );
-		
-		while ( src.ReadToken( &token ) ) {
-			if ( token.Icmp( "guide" ) == 0 ) {
-				rvDeclGuide *guide = GetNewGuide( &src, fullPath );
-				if ( guide != NULL ) {
-					DeclManager_SetGuide( guide );
-				}
-				continue;
-			}
-			if ( token.Icmp( "inlineGuide" ) == 0 ) {
-				rvDeclGuide *guide = GetNewGuide( &src, fullPath );
-				if ( guide != NULL ) {
-					guide->RemoveOuterBracing();
-					DeclManager_SetGuide( guide );
-				}
-			}
-		}
-	}
-
 	if ( fileList != NULL ) {
+		const int numFiles = fileList->GetNumFiles();
+		for ( int i = 0; i < numFiles; ++i ) {
+			idLexer src;
+			idToken token;
+			idStr fullPath( DECL_GUIDE_PATH_PREFIX );
+			fullPath += fileList->GetFile( i );
+
+			if ( !src.LoadFile( fullPath.c_str() ) ) {
+				fileSystem->FreeFileList( fileList );
+				common->Printf( "\n" );
+				common->FatalError( "Couldn't load %s", fullPath.c_str() );
+				return;
+			}
+			src.SetFlags( DECL_GUIDE_FILE_LEXER_FLAGS );
+
+			while ( src.ReadToken( &token ) ) {
+				const bool isInline = ( token.Icmp( "inlineGuide" ) == 0 );
+				if ( isInline || token.Icmp( "guide" ) == 0 ) {
+					rvDeclGuide *guide = GetNewGuide( &src, fullPath );
+					if ( guide != NULL ) {
+						if ( isInline ) {
+							guide->RemoveOuterBracing();
+						}
+						DeclManager_SetGuide( guide );
+					}
+				}
+			}
+		}
 		fileSystem->FreeFileList( fileList );
 	}
 	common->Printf( "%d loaded\n", guideTable.Num() );
@@ -2328,8 +2317,6 @@ bool rvDeclGuide::Evaluate( idLexer *src, idStr &definition ) {
 
 	return true;
 }
-
-// jmarshall end
 
 bool idDeclManagerLocal::EvaluateGuide( idStr &name, idLexer *src, idStr &definition ) {
 	idToken guideName;
@@ -2751,12 +2738,10 @@ void idDeclManagerLocal::RegisterEngineDeclFolders( void ) {
 	RegisterDeclFolderWrapper( "skins",			".skin",		DECL_SKIN );
 	RegisterDeclFolderWrapper( "sound",			".sndshd",		DECL_SOUND, false, true );
 
-	// jmarshall: Raven Decl Support
 	RegisterDeclFolderWrapper( "materials/types",	".mtt",			DECL_MATERIALTYPE );
 	RegisterDeclFolderWrapper( "lipsync",			".lipsync",		DECL_LIPSYNC );
 	RegisterDeclFolderWrapper( "playbacks",			".playback",	DECL_PLAYBACK, true );
 	RegisterDeclFolderWrapper( "effects",			".fx",			DECL_EFFECT, true );
-	// jmarshall end
 }
 
 /*
@@ -4036,35 +4021,36 @@ const idSoundShader *idDeclManagerLocal::SoundByIndex( int index, bool forcePars
 // jscott: for new Raven decls
 static const float DECL_MSEC_TO_SEC = 0.001f;
 
-const rvDeclMatType* idDeclManagerLocal::FindMaterialType(const char* name, bool makeDefault) {
-	return static_cast<const rvDeclMatType*>(FindType(DECL_MATERIALTYPE, name, makeDefault));
+const rvDeclMatType *idDeclManagerLocal::FindMaterialType( const char *name, bool makeDefault ) {
+	return static_cast<const rvDeclMatType *>( FindType( DECL_MATERIALTYPE, name, makeDefault ) );
 }
 
-const rvDeclLipSync* idDeclManagerLocal::FindLipSync(const char* name, bool makeDefault) {
-	return static_cast<const rvDeclLipSync*>(FindType(DECL_LIPSYNC, name, makeDefault));
+const rvDeclLipSync *idDeclManagerLocal::FindLipSync( const char *name, bool makeDefault ) {
+	return static_cast<const rvDeclLipSync *>( FindType( DECL_LIPSYNC, name, makeDefault ) );
 }
 
-const rvDeclPlayback* idDeclManagerLocal::FindPlayback(const char* name, bool makeDefault) {
-	return static_cast<const rvDeclPlayback*>(FindType(DECL_PLAYBACK, name, makeDefault));
-}
-const rvDeclEffect* idDeclManagerLocal::FindEffect(const char* name, bool makeDefault) {
-	return (const rvDeclEffect*)FindType(DECL_EFFECT, name, makeDefault);
+const rvDeclPlayback *idDeclManagerLocal::FindPlayback( const char *name, bool makeDefault ) {
+	return static_cast<const rvDeclPlayback *>( FindType( DECL_PLAYBACK, name, makeDefault ) );
 }
 
-const idDeclTable* idDeclManagerLocal::FindTable(const char* name, bool makeDefault) {
-	return static_cast<const idDeclTable*>(FindType(DECL_TABLE, name, makeDefault));
+const rvDeclEffect *idDeclManagerLocal::FindEffect( const char *name, bool makeDefault ) {
+	return reinterpret_cast<const rvDeclEffect *>( FindType( DECL_EFFECT, name, makeDefault ) );
 }
 
-const rvDeclMatType* idDeclManagerLocal::MaterialTypeByIndex(int index, bool forceParse) {
-	return static_cast<const rvDeclMatType*>(DeclByIndex(DECL_MATERIALTYPE, index, forceParse));
+const idDeclTable *idDeclManagerLocal::FindTable( const char *name, bool makeDefault ) {
+	return static_cast<const idDeclTable *>( FindType( DECL_TABLE, name, makeDefault ) );
 }
 
-const rvDeclLipSync* idDeclManagerLocal::LipSyncByIndex(int index, bool forceParse) {
-	return static_cast<const rvDeclLipSync*>(DeclByIndex(DECL_LIPSYNC, index, forceParse));
+const rvDeclMatType *idDeclManagerLocal::MaterialTypeByIndex( int index, bool forceParse ) {
+	return static_cast<const rvDeclMatType *>( DeclByIndex( DECL_MATERIALTYPE, index, forceParse ) );
 }
 
-const rvDeclPlayback* idDeclManagerLocal::PlaybackByIndex(int index, bool forceParse) {
-	return static_cast<const rvDeclPlayback*>(DeclByIndex(DECL_PLAYBACK, index, forceParse));
+const rvDeclLipSync *idDeclManagerLocal::LipSyncByIndex( int index, bool forceParse ) {
+	return static_cast<const rvDeclLipSync *>( DeclByIndex( DECL_LIPSYNC, index, forceParse ) );
+}
+
+const rvDeclPlayback *idDeclManagerLocal::PlaybackByIndex( int index, bool forceParse ) {
+	return static_cast<const rvDeclPlayback *>( DeclByIndex( DECL_PLAYBACK, index, forceParse ) );
 }
 
 void idDeclManagerLocal::StartPlaybackRecord(rvDeclPlayback* playback) {
@@ -4234,11 +4220,12 @@ void idDeclManagerLocal::FreeMaterialTypeArray( byte *array ) {
 	Mem_Free( array );
 }
 
-const rvDeclEffect* idDeclManagerLocal::EffectByIndex(int index, bool forceParse) {
-	return (const rvDeclEffect*)DeclByIndex(DECL_EFFECT, index, forceParse);
+const rvDeclEffect *idDeclManagerLocal::EffectByIndex( int index, bool forceParse ) {
+	return reinterpret_cast<const rvDeclEffect *>( DeclByIndex( DECL_EFFECT, index, forceParse ) );
 }
-const idDeclTable* idDeclManagerLocal::TableByIndex(int index, bool forceParse) {
-	return static_cast<const idDeclTable*>(DeclByIndex(DECL_TABLE, index, forceParse));
+
+const idDeclTable *idDeclManagerLocal::TableByIndex( int index, bool forceParse ) {
+	return static_cast<const idDeclTable *>( DeclByIndex( DECL_TABLE, index, forceParse ) );
 }
 // RAVEN END
 

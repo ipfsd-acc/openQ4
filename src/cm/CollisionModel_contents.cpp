@@ -509,8 +509,8 @@ idCollisionModelManagerLocal::ContentsTrm
 int idCollisionModelManagerLocal::ContentsTrm( trace_t *results, const idVec3 &start,
 											const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 											idCollisionModelLocal* model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
+	if ( model == NULL ) {
+		common->FatalError( "idCollisionModelManagerLocal::ContentsTrm: NULL collision model" );
 	}
 	if ( results == NULL ) {
 		return 0;
@@ -708,9 +708,8 @@ int idCollisionModelManagerLocal::Contents( const idVec3 &start,
 											idCollisionModel *model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
 	trace_t results;
 
-	// If the model is NULL then assume we are checking the world model.
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
+	if ( model == NULL ) {
+		common->FatalError( "idCollisionModelManagerLocal::Contents: NULL collision model" );
 	}
 
 	return ContentsTrm( &results, start, trm, trmAxis, contentMask, (idCollisionModelLocal *)model, modelOrigin, modelAxis );

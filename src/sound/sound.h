@@ -47,10 +47,9 @@ If you have questions concerning this license or the applicable additional terms
 // unfortunately, our minDistance / maxDistance is specified in meters, and
 // we have far too many of them to change at this time.
 // 
-// jmarshall - quake 4 doesn't use these
-const float DOOM_TO_METERS = 1.0f;					// doom to meters
-const float METERS_TO_DOOM = 1.0f;	// meters to doom
-// jmarshall end
+// Quake 4 uses world units directly for sound distance scaling.
+const float DOOM_TO_METERS = 1.0f;
+const float METERS_TO_DOOM = 1.0f;
 
 const float DB_SILENCE = -60.0f;
 
@@ -102,7 +101,6 @@ typedef struct
 
 // RAVEN BEGIN
 // bdube: frequency shift
-// jmarshall: implement
 	float					frequencyShift;
 	float					wetLevel;
 	float					dryLevel;
@@ -133,9 +131,7 @@ public:
 	virtual bool			Validate( const char* psText, int iTextLength, idStr& strReportTo ) const override;
 	virtual bool			RebuildTextSource() override;
 
-// jmarshall: eval
-	virtual bool			IsVO_ForPlayer(void) const;
-// jmarshall end
+	virtual bool			IsVO_ForPlayer( void ) const;
 
 	// so the editor can draw correct default sound spheres
 	// this is currently defined as meters, which sucks, IMHO.
@@ -494,7 +490,6 @@ public:
 	// prints memory info
 	virtual void			PrintMemInfo( MemInfo_t* mi ) = 0;
 
-// jmarshall: Quake 4 specific code
 // RAVEN BEGIN
 	// get a new emitter that can play sounds in this world
 	virtual idSoundWorld* GetSoundWorldFromId(int worldId) = 0;
@@ -588,7 +583,6 @@ public:
 	virtual	float			CurrentShakeAmplitudeForPosition( int worldId, const int time, const idVec3& listenerPosition ) = 0;
 
 	// RAVEN END
-// jmarshall end
 
 	// Quake 4 reverb editor interface: the map's portal areas and the efxs/*.efx
 	// reverb each one plays (see idSoundReverb).

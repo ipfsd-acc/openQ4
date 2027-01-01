@@ -2016,45 +2016,30 @@ bool idSoundSystemLocal::SetReverb( int area, const char* reverbName, const char
 	return reverb.SetReverb( area, reverbName, fileName );
 }
 
-// jmarshall: Quake 4 specific code
+// Quake 4 multi-world sound system routing
 idSoundWorld* idSoundSystemLocal::GetSoundWorldFromId(int worldId) {
 	if ( session == NULL ) {
 		return NULL;
 	}
-	switch (worldId)
-	{
-	case SOUNDWORLD_GAME:
-	case SOUNDWORLD_ANY:
-		return session->sw;
-	case SOUNDWORLD_MENU:
+	if ( worldId == SOUNDWORLD_MENU ) {
 		return session->menuSoundWorld;
-
-	default:
-		return session->sw;
 	}
+	return session->sw;
 }
 
-void idSoundSystemLocal::FreeSoundEmitter(int worldId, int handle, bool immediate)
-{
-	if( handle <= 0 )
-	{
+void idSoundSystemLocal::FreeSoundEmitter(int worldId, int handle, bool immediate) {
+	if ( handle <= 0 ) {
 		return;
 	}
-
-	idSoundWorldLocal* soundWorld = static_cast<idSoundWorldLocal*>( GetSoundWorldFromId( worldId ) );
-	if( soundWorld == NULL )
-	{
+	idSoundWorldLocal *soundWorld = static_cast<idSoundWorldLocal *>( GetSoundWorldFromId( worldId ) );
+	if( soundWorld == NULL ) {
 		return;
 	}
-	idSoundEmitterLocal* emitter = static_cast<idSoundEmitterLocal*>( soundWorld->EmitterForIndex( handle ) );
-	if( emitter == NULL )
-	{
-		return;
+	idSoundEmitterLocal *emitter = static_cast<idSoundEmitterLocal *>( soundWorld->EmitterForIndex( handle ) );
+	if ( emitter != NULL ) {
+		emitter->Free( immediate );
 	}
-
-	emitter->Free( immediate );
 }
-// jmarshall
 
 /*
 ===============================================================================

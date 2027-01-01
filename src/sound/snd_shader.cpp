@@ -474,43 +474,34 @@ bool idSoundShader::ParseShader( idLexer& src )
 		else if (!token.Icmp("maxdistance")) {
 			parms.maxDistance = src.ParseFloat();
 		}
-// jmarshall - quake 4 sound shader
-		else if (!token.Icmp("frequencyshift")) {
+		// Quake 4 sound shader keywords
+		else if ( token.Icmp( "frequencyshift" ) == 0 ) {
 			const float minShift = src.ParseFloat();
-			if (!src.ExpectTokenString(",")) {
+			if ( !src.ExpectTokenString( "," ) ) {
 				return false;
 			}
-			const float maxShift = src.ParseFloat();
 			minFrequencyShift = minShift;
-			maxFrequencyShift = maxShift;
-		}
-		else if (!token.Icmp("volumeDb")) {
-			float db = src.ParseFloat();
-			if ( db > SOUND_SHADER_MAX_VOLUME_DB ) {
+			maxFrequencyShift = src.ParseFloat();
+		} else if ( token.Icmp( "volumeDb" ) == 0 ) {
+			float volumeDb = src.ParseFloat();
+			if ( volumeDb > SOUND_SHADER_MAX_VOLUME_DB ) {
 				common->Warning( "Clamping volume of '%s' to +10dB (3 times louder)", GetName() );
-				db = SOUND_SHADER_MAX_VOLUME_DB;
+				volumeDb = SOUND_SHADER_MAX_VOLUME_DB;
 			}
-			parms.volume = idMath::dBToScale(db);
-		}
-		else if (!token.Icmp("useDoppler")) {
-			parms.soundShaderFlags |= SSF_USEDOPPLER;
-		}
-		else if (!token.Icmp("noRandomStart")) {
-			parms.soundShaderFlags |= SSF_NO_RANDOMSTART;
-		}
-		else if (!token.Icmp("voForPlayer")) {
-			parms.soundShaderFlags |= SSF_VO_FOR_PLAYER;
-		}
-		else if (!token.Icmp("frequentlyUsed")) {
+			parms.volume = idMath::dBToScale( volumeDb );
+		} else if ( token.Icmp( "frequentlyUsed" ) == 0 ) {
 			frequentlyUsed = true;
-		}
-		else if (!token.Icmp("causeRumble")) {
+		} else if ( token.Icmp( "useDoppler" ) == 0 ) {
+			parms.soundShaderFlags |= SSF_USEDOPPLER;
+		} else if ( token.Icmp( "noRandomStart" ) == 0 ) {
+			parms.soundShaderFlags |= SSF_NO_RANDOMSTART;
+		} else if ( token.Icmp( "voForPlayer" ) == 0 ) {
+			parms.soundShaderFlags |= SSF_VO_FOR_PLAYER;
+		} else if ( token.Icmp( "causeRumble" ) == 0 ) {
 			parms.soundShaderFlags |= SSF_CAUSE_RUMBLE;
-		}
-		else if (!token.Icmp("center")) {
+		} else if ( token.Icmp( "center" ) == 0 ) {
 			parms.soundShaderFlags |= SSF_CENTER;
 		}
-// jmarshall end
 		else if (!token.Icmp("shakeData"))
 		{
 			const int shakeIndex = src.ParseInt();

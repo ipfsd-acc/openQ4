@@ -540,10 +540,10 @@ int idFile::ReadVec4( idVec4 &vec ) {
  idFile::ReadVec5
  =================
  */
-int idFile::ReadVec5(idVec5& vec) {
-	int result = Read(&vec, sizeof(vec));
-	LittleRevBytes(&vec, sizeof(float), sizeof(vec) / sizeof(float));
-	return result;
+int idFile::ReadVec5( idVec5 &vec ) {
+	const int bytesRead = Read( &vec, sizeof( vec ) );
+	LittleRevBytes( &vec, sizeof( float ), 5 );
+	return bytesRead;
 }
 
 /*
@@ -701,10 +701,10 @@ int idFile::WriteVec4( const idVec4 &vec ) {
  idFile::WriteVec5
  =================
  */
-int idFile::WriteVec5(const idVec5& vec) {
-	idVec5 v = vec;
-	LittleRevBytes(&v, sizeof(float), sizeof(v) / sizeof(float));
-	return Write(&v, sizeof(v));
+int idFile::WriteVec5( const idVec5 &vec ) {
+	idVec5 out = vec;
+	LittleRevBytes( &out, sizeof( float ), 5 );
+	return Write( &out, sizeof( out ) );
 }
 
 /*

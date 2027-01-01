@@ -1436,19 +1436,14 @@ void idAsyncServer::InitLocalClient( int clientNum, bool isBot ) {
 
 	InitClient( clientNum, 0, 0 );
 	memset( &badAddress, 0, sizeof( badAddress ) );
-// jmarshall
-	if (isBot)
-	{
+	if ( isBot ) {
 		badAddress.type = NA_BOT;
-	}
-	else
-	{
+	} else {
 		badAddress.type = NA_BAD;
 		localClientNum = clientNum;
 		clients[clientNum].isLocalSeat = true;
 		clients[clientNum].localSeatIndex = 0;
 	}
-// jmarshall end
 	clients[clientNum].channel.Init( badAddress, serverId );
 	clients[clientNum].clientState = SCS_INGAME;
 	sessLocal.mapSpawnData.userInfo[clientNum] = *cvarSystem->MoveCVarsToDict( CVAR_USERINFO );
@@ -1720,10 +1715,9 @@ void idAsyncServer::SendReliableMessage( int clientNum, const idBitMsg &msg ) {
 	if ( clientNum < 0 || clientNum >= MAX_ASYNC_CLIENTS || IsLocalSeatClient( clientNum ) ) {
 		return;
 	}
-// jmarshall
-	if (clients[clientNum].channel.GetRemoteAddress().type == NA_BOT)
+	if ( clients[clientNum].channel.GetRemoteAddress().type == NA_BOT ) {
 		return;
-// jmarshall end
+	}
 	if ( clients[clientNum].isSplitGuest ) {
 		return;
 	}
@@ -1778,9 +1772,7 @@ void idAsyncServer::CheckClientTimeouts( void ) {
 			continue;
 		}
 
-// jmarshall
-		if (client.channel.GetRemoteAddress().type == NA_BOT)
-		{
+		if ( client.channel.GetRemoteAddress().type == NA_BOT ) {
 			// openQ4: a bot never sends a packet, so lastPacketTime is frozen
 			// and the zombie timeout below can never fire for it.  Without this
 			// every removed bot would hold its client slot for the rest of the
@@ -1791,7 +1783,6 @@ void idAsyncServer::CheckClientTimeouts( void ) {
 			}
 			continue;
 		}
-// jmarshall end
 
 		if ( client.lastPacketTime > serverTime ) {
 			client.lastPacketTime = serverTime;
@@ -5663,58 +5654,43 @@ void idAsyncServer::ProcessDownloadRequestMessage( const netadr_t from, const id
 	}
 }
 
-// jmarshall
 /*
 ===============
 idAsyncServer::AllocOpenClientSlotForAI
 ===============
 */
-int idAsyncServer::AllocOpenClientSlotForAI(const char* botName, int maxPlayersOnServer) {
-	int numActivePlayers = 0;
+int idAsyncServer::AllocOpenClientSlotForAI( const char *botName, int maxPlayersOnServer ) {
+	int occupiedSlots = 0;
 	int botClientId = -1;
-	idDict spawnArgs;
 
-	// Check to see how many active players we have.
-	for (int i = 0; i < MAX_ASYNC_CLIENTS; i++)
-	{
-		if (clients[i].clientState >= SCS_PUREWAIT)
-		{
-			numActivePlayers++;
+	for ( int slot = 0; slot < MAX_ASYNC_CLIENTS; ++slot ) {
+		const serverClientState_t state = clients[slot].clientState;
+		if ( state >= SCS_PUREWAIT ) {
+			++occupiedSlots;
+		}
+		if ( botClientId < 0 && state == SCS_FREE ) {
+			botClientId = slot;
 		}
 	}
 
-	if (numActivePlayers >= maxPlayersOnServer) {
-		common->Warning("idAsyncServer::AllocateClientSlotForBot: No open slots for bot\n");
+	if ( occupiedSlots >= maxPlayersOnServer ) {
+		common->Warning( "idAsyncServer::AllocOpenClientSlotForAI: server is full (%d/%d)", occupiedSlots, maxPlayersOnServer );
+		return -1;
+	}
+	if ( botClientId < 0 ) {
+		common->Warning( "idAsyncServer::AllocOpenClientSlotForAI: no free client slots available" );
 		return -1;
 	}
 
-	// Find a free slot for the bot.
-	for (int i = 0; i < MAX_ASYNC_CLIENTS; i++)
-	{
-		if (clients[i].clientState == SCS_FREE)
-		{
-			botClientId = i;
-			break;
-		}
-	}
+	InitLocalClient( botClientId, true );
 
-	if (botClientId == -1)
-	{
-		common->Warning("idAsyncServer::AllocateClientSlotForBot: Invalid client number\n");
-		return -1;
-	}
+	idDict botUserInfo;
+	botUserInfo.Set( "ui_name", ( botName != NULL ) ? botName : "" );
 
-	idAsyncServer::InitLocalClient(botClientId, true);
+	game->ServerClientBegin( botClientId, true, botName );
+	SendUserInfoBroadcast( botClientId, botUserInfo, true );
 
-	// Set all the spawn args for the new bot.
-	spawnArgs.Set("ui_name", botName);
-
-	// Init the new client, and broadcast it to the rest of the players.
-	game->ServerClientBegin(botClientId, true, botName);
-	idAsyncServer::SendUserInfoBroadcast(botClientId, spawnArgs, true);
-
-	// openQ4: hand back the slot that was actually allocated.  The game side
-	// needs it to drive this bot's user commands, and it used to get a bare 1.
+	// openQ4: hand back the allocated client slot so the game module binds
+	// the bot directly to that player entity.
 	return botClientId;
 }
-// jmarshall end

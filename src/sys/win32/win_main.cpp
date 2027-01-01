@@ -971,14 +971,10 @@ void Sys_TriggerEvent(int index) {
 Sys_IsGameWindowFocused
 ================
 */
-bool Sys_IsGameWindowFocused(void) {
-	if (!IsWindowVisible(win32.hWnd))
-		return false;
-
-	if (GetForegroundWindow() != win32.hWnd)
-		return false;
-
-	return true;
+bool Sys_IsGameWindowFocused( void ) {
+	return win32.hWnd != NULL &&
+		IsWindowVisible( win32.hWnd ) &&
+		GetForegroundWindow() == win32.hWnd;
 }
 
 #pragma optimize( "", on )

@@ -76,8 +76,7 @@ struct contactInfo_t {
 	
 // RAVEN BEGIN
 // jscott: for material type code
-// jmarshall: this really needs to be implemented!
-	const rvDeclMatType* materialType;	// material type of texture (possibly indirected though a hit map)
+	const rvDeclMatType *	materialType;	// material type of texture (possibly indirected though a hit map)
 // RAVEN END
 };
 

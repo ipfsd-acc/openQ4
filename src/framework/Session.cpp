@@ -6403,9 +6403,7 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 
 	// bring up the loading screen manually, since demos won't
 	// call ExecuteMapChange()
-// jmarshall - quake 4 loading gui
 	guiLoading = uiManager->FindGui( "guis/loading/generic.gui", true, false, true );
-// jmarshall end
 	guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_02087" ) );
 	readDemo = new idDemoFile;
 	if ( !readDemo->OpenForReading( demoName ) ) {
@@ -7207,9 +7205,7 @@ void idSessionLocal::StartPlayingCmdDemo(const char *demoName) {
 		return;
 	}
 
-// jmarshall - quake 4 loading gui
-	guiLoading = uiManager->FindGui("guis/loading/generic.gui", true, false, true);
-// jmarshall end
+	guiLoading = uiManager->FindGui( "guis/loading/generic.gui", true, false, true );
 	//cmdDemoFile->Read(&loadGameTime, sizeof(loadGameTime));
 
 	idStr error;
@@ -12206,7 +12202,7 @@ void idSessionLocal::RunGameTic() {
 
 	// run the game logic every player move
 	int	start = Sys_Milliseconds();
-	gameReturn_t	ret = game->RunFrame( &cmd, 0, true, 0 ); // jmarshall: serverGameFrame isn't used
+	gameReturn_t	ret = game->RunFrame( &cmd, 0, true, 0 ); // serverGameFrame is unused in local sessions
 
 	int end = Sys_Milliseconds();
 	time_gameFrame += end - start;	// note time used for com_speeds

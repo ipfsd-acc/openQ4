@@ -789,6 +789,14 @@ idCollisionModelManagerLocal::Translation
 static thread_local int entered = 0;
 #endif
 
+static void CM_ResolveTraceMaterialType( trace_t *results ) {
+	if ( results->c.material == NULL ) {
+		results->c.materialType = NULL;
+	} else if ( results->c.materialType == NULL ) {
+		results->c.materialType = results->c.material->GetMaterialType();
+	}
+}
+
 void idCollisionModelManagerLocal::Translation( trace_t *results, const idVec3 &start, const idVec3 &end,
 										const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 										idCollisionModel *model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
@@ -874,11 +882,9 @@ void idCollisionModelManagerLocal::TranslationInternal( trace_t *results, const 
 	tw.trace.fraction = 1.0f;
 	tw.trace.c.contents = 0;
 	tw.trace.c.type = CONTACT_NONE;
-	tw.trace.c.id = 0; // jmarshall: fix so we don't get garbage values.
+	tw.trace.c.id = 0;
 	tw.trace.c.material = NULL;
-// jmarshall - quake 4
 	tw.trace.c.materialType = NULL;
-// jmarshall end
 	tw.hitPoly = NULL;
 	tw.contents = contentMask;
 	tw.isConvex = true;
@@ -969,16 +975,7 @@ void idCollisionModelManagerLocal::TranslationInternal( trace_t *results, const 
 				results->c.point += modelOrigin;
 				results->c.dist += modelOrigin * results->c.normal;
 			}
-// jmarshall - quake 4
-			if ( results->c.materialType == NULL && results->c.material )
-			{
-				results->c.materialType = results->c.material->GetMaterialType();
-			}
-			else if ( results->c.material == NULL )
-			{
-				results->c.materialType = NULL;
-			}
-// jmarshall end
+			CM_ResolveTraceMaterialType( results );
 		}
 
 		if ( numContactsOut != NULL ) {
@@ -998,9 +995,7 @@ void idCollisionModelManagerLocal::TranslationInternal( trace_t *results, const 
 		if ( session->rw ) {
 			session->rw->DebugArrow( colorRed, start, end, 1 );
 		}
-// jmarshall - quaake 4
 		results->c.materialType = NULL;
-// jmarshall end
 		common->Printf( "idCollisionModelManagerLocal::Translation: huge translation\n" );
 		return;
 	}
@@ -1198,17 +1193,7 @@ void idCollisionModelManagerLocal::TranslationInternal( trace_t *results, const 
 			results->c.point += modelOrigin;
 			results->c.dist += modelOrigin * results->c.normal;
 		}
-
-// jmarshall - quake 4
-		if ( results->c.materialType == NULL && results->c.material )
-		{
-			results->c.materialType = results->c.material->GetMaterialType();
-		}
-		else if ( results->c.material == NULL )
-		{
-			results->c.materialType = NULL;
-		}
-// jmarshall end
+		CM_ResolveTraceMaterialType( results );
 	}
 
 #ifdef _DEBUG

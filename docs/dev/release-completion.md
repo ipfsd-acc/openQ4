@@ -16,6 +16,50 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — Engine-core Quake4Doom leftovers replaced (CORE-21)
+
+Stage 5 of replacing Quake4Doom-derived code. Rewrites the remaining
+non-UI/non-renderer/non-BSE Quake4Doom-derived helpers and clears all `85`
+`jmarshall` comments across `25` source files in `src/framework/`, `src/sound/`,
+`src/aas/`, `src/cm/`, `src/idlib/`, `src/sys/`, `src/imagetools/` and
+`src/tools/compilers/`. Nothing changes for players or mod/module compatibility.
+
+- **Framework, parser and system helpers rewritten:** clean-room rewrites of
+  `idDeclManagerLocal::ParseGuides` and normalized Raven decl lookups
+  (`src/framework/DeclManager.cpp`, `src/framework/declManager.h`),
+  `idFile::ReadVec5`/`WriteVec5` (`src/framework/File.{h,cpp}`),
+  `idAsyncServer::AllocOpenClientSlotForAI` and bot/timeout network helpers
+  (`src/framework/async/AsyncServer.{h,cpp}`, `MsgChannel.cpp`,
+  `NetworkSystem.h`), Raven comma-mode `idParser::Parse1DMatrix`
+  (`src/idlib/Parser.cpp`, `src/idlib/precompiled.h`), and
+  `Sys_IsGameWindowFocused` (`src/sys/win32/win_main.cpp`,
+  `src/sys/sys_public.h`).
+- **Sound, collision and image-program cleanup:** clean-room rewrites of Quake 4
+  sound shader keywords (`src/sound/snd_shader.cpp`) and
+  `GetSoundWorldFromId`/`FreeSoundEmitter` (`src/sound/snd_system.cpp`,
+  `src/sound/sound.h`), shared `CM_ResolveTraceMaterialType` and null-model
+  `FatalError` hygiene (`src/cm/CollisionModel.h`,
+  `CollisionModel_{translate,contents,rotate}.cpp`), and normal-Z clamp plus
+  `downsize` image-program handling (`src/imagetools/Image_program.cpp`,
+  updating `tools/tests/stock_media_fallbacks.py` to slice `downsize` via
+  `function_body(...)`).
+- **Comment hygiene:** removed or rewrote all `85` remaining `jmarshall`
+  comments across those eight directories (including `Console.cpp`,
+  `Session.cpp`, `AASFile.{h,cpp}`, and `dmap/output.cpp`), dropping repo-wide
+  `jmarshall` markers from `181` in `41` files to `96` in `21` files.
+- **Unchanged:** network protocol, savegame format, `GAME_API_VERSION` (76),
+  `RENDER_API_VERSION` (50), gameplay behavior, and credits.
+- **Checked:** Windows x64 debug builds, links and stages with `0` warnings,
+  passes `156 / 156` fast Python contract checks covering all modified
+  directories and `26 / 26` targeted Windows native Meson tests; WSL2 Ubuntu
+  Linux x64 GCC 13 builds `openQ4-client_x64` (`194 MiB`), `openQ4-ded_x64`
+  (`115 MiB`) and `openq4-cm-real-parallel-test` (`0` new warnings in modified
+  files) and passes `openq4-cm-real-parallel` (`0.04 s`); staged `.install/`
+  passes `windows_dedicated_server_smoke.py` (`7.55 s`), a live 4-bot
+  `mp/q4dm1` dedicated smoke, `game_mode_switch_smoke.py` (SP/MP/SP), and
+  `bse_lifecycle_runtime.py` on both OpenGL and Vulkan. macOS, Android, Linux
+  ARM64 and GLES builds are left to CI.
+
 ## Unreleased — Game module Quake4Doom leftovers removed (CORE-21)
 
 Stage 4 of replacing Quake4Doom-derived code. Clears the remaining

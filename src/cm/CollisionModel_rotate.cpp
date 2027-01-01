@@ -1651,9 +1651,8 @@ void idCollisionModelManagerLocal::Rotation( trace_t *results, const idVec3 &sta
 
 	memset( static_cast<void *>( results ), 0, sizeof( *results ) );
 
-	// If the model is NULL then assume we are checking the world model.
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
+	if ( model == NULL ) {
+		common->FatalError( "idCollisionModelManagerLocal::Rotation: NULL collision model" );
 	}
 
 	if ( !CM_Vec3Finite( start ) || !CM_Vec3Finite( modelOrigin ) ||

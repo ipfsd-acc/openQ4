@@ -152,9 +152,7 @@ class idNetworkSystem {
 public:
 	virtual					~idNetworkSystem( void ) {}
 
-// jmarshall
-	virtual int				AllocateClientSlotForBot(const char *botName, int maxPlayersOnServer);
-// jmarshall end
+	virtual int				AllocateClientSlotForBot( const char *botName, int maxPlayersOnServer );
 
 	virtual void			ServerSendReliableMessage( int clientNum, const idBitMsg &msg );
 	virtual void			ServerSendReliableMessageExcluding( int clientNum, const idBitMsg &msg );
