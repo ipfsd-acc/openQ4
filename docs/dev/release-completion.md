@@ -315,6 +315,10 @@ screen-space reflections, on OpenGL and Vulkan, and is off by default. `1` leave
 out the lining up. See
 [advanced screen-space lighting](../user/advanced-screen-space-lighting.md).
 
+`r_surfaceRoomCubes 2` does the same for glossy, metallic and PBR surfaces,
+with automatic PBR materials too. It is off by default and costs graphics time:
+see [the surface buffer](surface-buffer.md#every-smooth-surface).
+
 `bakeRoomCubes` and `bakeReflectionProbes` no longer write some pictures under a
 wrong name on maps with many rooms. Bake such a map again.
 

@@ -9,6 +9,7 @@
 // surface's roughness spreads what it shows; SURFACE_SSR_COMPOSITE lays the
 // result over the lit scene with every pixel's own normal, roughness and
 // metalness. Colors are premultiplied by how much of the reflection is known.
+// SURFACE_SSR_ROOM stands alone: every pixel reads the room's baked cube.
 // [surface-ssr-body]
 const float kNearPlane = 1.0;
 const float kWetRoughness = 0.2;
@@ -83,7 +84,7 @@ float SurfaceKind( vec4 surface ) {
 }
 
 #endif
-#if SURFACE_SSR_MODE == SURFACE_SSR_TRACE || SURFACE_SSR_MODE == SURFACE_SSR_COMPOSITE
+#if SURFACE_SSR_MODE == SURFACE_SSR_TRACE || SURFACE_SSR_MODE >= SURFACE_SSR_COMPOSITE
 
 // The normal of the plane the depth buffer shows at a pixel.
 vec3 PlaneNormal( ivec2 pixel, float viewDepth, vec2 slope ) {
@@ -433,6 +434,7 @@ void main() {
 }
 
 #else
+#if SURFACE_SSR_MODE == SURFACE_SSR_COMPOSITE
 
 // The reflection of a view pixel: its own texel at full size, else the texels
 // around it, bilinearly over those on its own plane.
@@ -465,6 +467,38 @@ vec4 ResolvedReflection( ivec2 pixel, Reflector surface ) {
 	return weightSum > 0.0001 ? total / weightSum : vec4( 0.0 );
 }
 
+#else
+
+// How far past the room's bounds its cube fades out: what stands there belongs
+// to another room.
+const float kRoomFadeStart = 8.0;
+const float kRoomFadeEnd = 72.0;
+
+// The room's cube in the mirror direction of a pixel. reproject0 and 1 hold
+// the room's bounds and reproject2 the point its cube was captured from, all
+// from the eye along the world's axes; reproject0.w is 1 to follow the
+// reflection to the wall of the room, 0 to look it up by direction alone.
+vec4 RoomReflection( Reflector surface ) {
+	vec3 direction = reflect( normalize( surface.position ), surface.normal );
+	float above = dot( direction, surface.plane );
+	if ( above < 0.05 ) {
+		direction = normalize( direction + surface.plane * ( 0.05 - above ) );
+	}
+	vec3 world = vec3( dot( viewToWorld0.xyz, direction ), dot( viewToWorld1.xyz, direction ), dot( viewToWorld2.xyz, direction ) );
+	vec3 position = vec3( dot( viewToWorld0.xyz, surface.position ), dot( viewToWorld1.xyz, surface.position ), dot( viewToWorld2.xyz, surface.position ) );
+	vec3 at = clamp( position, reproject0.xyz, reproject1.xyz );
+	float inside = 1.0 - smoothstep( kRoomFadeStart, kRoomFadeEnd, length( position - at ) );
+	if ( reproject0.w > 0.5 ) {
+		// An axis the reflection runs along never ends it.
+		vec3 ray = mix( world, vec3( 1.0e-5 ), lessThan( abs( world ), vec3( 1.0e-5 ) ) );
+		vec3 leave = max( ( reproject0.xyz - at ) / ray, ( reproject1.xyz - at ) / ray );
+		world = at + ray * min( leave.x, min( leave.y, leave.z ) ) - reproject2.xyz;
+	}
+	return vec4( textureLod( RoomCube, world, surface.roughness * material.z ).rgb, 1.0 ) * inside;
+}
+
+#endif
+
 float FresnelReflectance( float metalness, float roughness, float cosine ) {
 	float facing = 0.04 + 0.92 * metalness;
 	float grazing = max( 1.0 - roughness, facing );
@@ -489,7 +523,11 @@ void main() {
 	if ( !reflects && !alone ) {
 		SURFACE_SSR_SKIP;
 	}
+#if SURFACE_SSR_MODE == SURFACE_SSR_COMPOSITE
 	vec4 reflection = reflects ? ResolvedReflection( pixel, surface ) : vec4( 0.0 );
+#else
+	vec4 reflection = reflects ? RoomReflection( surface ) : vec4( 0.0 );
+#endif
 	if ( alone ) {
 		SURFACE_SSR_OUT = vec4( reflection.rgb, 1.0 );
 		return;

@@ -5232,7 +5232,7 @@ public:
 					cubeCaptureScope_t( void );
 					~cubeCaptureScope_t( void );
 private:
-	static const int NUM_SETTINGS = 13;
+	static const int NUM_SETTINGS = 14;
 	idCVar *		cvars[NUM_SETTINGS];
 	idStr			saved[NUM_SETTINGS];
 	bool			oldSuppressViewModels;
@@ -5247,6 +5247,7 @@ cubeCaptureScope_t::cubeCaptureScope_t( void ) {
 		{ &r_rendererReflectionProbes, "0" }, { &r_hdrToneMap, "0" }, { &r_hdrAutoExposure, "0" },
 		{ &r_hdrExposure, "1" }, { &r_bloom, "0" }, { &r_motionBlur, "0" }, { &r_crt, "0" },
 		{ &r_gamma, "1" }, { &r_brightness, "1" }, { &r_glassRoomCubes, "0" },
+		{ &r_surfaceRoomCubes, "0" },
 	};
 	for ( int i = 0; i < NUM_SETTINGS; ++i ) {
 		cvars[i] = settings[i].cvar;

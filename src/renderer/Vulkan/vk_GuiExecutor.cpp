@@ -21306,9 +21306,9 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 				block.modelRow2[ 3 ] = modelMatrix[ 14 ];
 				if ( roomReflectStage ) {
 					for ( int i = 0; i < 3; i++ ) {
-						roomBlock.roomLow[ i ] = viewDef->glassCubeBounds[ 0 ][ i ] - viewDef->renderView.vieworg[ i ];
-						roomBlock.roomHigh[ i ] = viewDef->glassCubeBounds[ 1 ][ i ] - viewDef->renderView.vieworg[ i ];
-						roomBlock.roomCapture[ i ] = viewDef->glassCubeOrigin[ i ] - viewDef->renderView.vieworg[ i ];
+						roomBlock.roomLow[ i ] = viewDef->roomCubeBounds[ 0 ][ i ] - viewDef->renderView.vieworg[ i ];
+						roomBlock.roomHigh[ i ] = viewDef->roomCubeBounds[ 1 ][ i ] - viewDef->renderView.vieworg[ i ];
+						roomBlock.roomCapture[ i ] = viewDef->roomCubeOrigin[ i ] - viewDef->renderView.vieworg[ i ];
 					}
 					roomBlock.roomLow[ 3 ] = bumpyReflectStage ? 1.0f : 0.0f;
 				}

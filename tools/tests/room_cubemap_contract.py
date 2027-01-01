@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Room cube maps on glass (r_glassRoomCubes) and the bake that writes them.
+"""Room cube maps on glass (r_glassRoomCubes) and on every smooth surface
+(r_surfaceRoomCubes), and the bake that writes them.
 
 Runs the two built-in OpenGL fragment programs in a small ARB interpreter and
 compares the cube direction they look up with the same thing computed here from
@@ -141,7 +142,18 @@ def vulkan_lookup(source: str):
     return lookup
 
 
+def surface_lookup_matches(source: str) -> None:
+    """RoomReflection of surface_ssr.glsl follows a reflection as RoomDirection does."""
+    body = re.sub(r"\s+", " ", source[source.index("vec4 RoomReflection("):source.index("float FresnelReflectance(")])
+    for line in ("vec3 at = clamp( position, reproject0.xyz, reproject1.xyz );",
+                 "vec3 ray = mix( world, vec3( 1.0e-5 ), lessThan( abs( world ), vec3( 1.0e-5 ) ) );",
+                 "vec3 leave = max( ( reproject0.xyz - at ) / ray, ( reproject1.xyz - at ) / ray );",
+                 "world = at + ray * min( leave.x, min( leave.y, leave.z ) ) - reproject2.xyz;"):
+        require(line in body, f"surface_ssr.glsl: the room lookup is not that of room_environment.frag: {line}")
+
+
 def check_lookups() -> None:
+    surface_lookup_matches(read("Vulkan/shaders/surface_ssr.glsl"))
     source = read("draw_arb2.cpp")
     plain = arb_program(source, "arb2RoomEnvironmentProgram")
     bumpy = arb_program(source, "arb2RoomBumpyEnvironmentProgram")
@@ -214,20 +226,24 @@ def check_wiring() -> None:
     count = int(re.search(r"NUM_SETTINGS = (\d+);", init).group(1))
     require(scope.count("{ &r_") == count, "the capture scope does not hold every setting it lists")
     require('{ &r_glassRoomCubes, "0" }' in scope, "a bake would photograph the last bake")
+    require('{ &r_surfaceRoomCubes, "0" }' in scope, "a bake would photograph its reflections")
+    require('idCVar r_surfaceRoomCubes( "r_surfaceRoomCubes", "0",' in select, "room cubes on surfaces must stay opt-in")
     require('idCVar r_glassRoomCubes( "r_glassRoomCubes", "0",' in select, "room cubes on glass must stay opt-in")
     require("R_SurfaceBuffer_RoomCubePoint( world, area, ref.vieworg )" in init
             and "R_SurfaceBuffer_RoomCubePoint( world, area, surfaceRooms.points[area] )" in select,
             "the bake and the lookup must use the same capture point")
-    glass = re.search(r"const bool glass = (.*?);", select, re.S).group(1)
-    require("r_rendererModernQuality" in glass and "R_SurfaceBuffer_DeclineView(" in glass and "r_rendererSSR" not in glass
+    glass = re.search(r"const bool mainView = (.*?);", select, re.S).group(1)
+    require("const bool glass = mainView && r_glassRoomCubes.GetInteger() > 0;" in select
+            and "const bool surfaces = mainView && r_surfaceRoomCubes.GetInteger() > 0" in select and "r_rendererModernQuality" in glass and "R_SurfaceBuffer_DeclineView(" in glass and "r_rendererSSR" not in glass
             and "Consumers" not in glass, "room cubes on glass must not need reflections or the surface buffer")
-    parallax = select.index("viewDef->glassCubeParallax = true;")
-    require(select.index("viewDef->glassCube = surfaceRooms.image;") < select.index("r_glassRoomCubes.GetInteger() < 2") < parallax,
+    parallax = select.index("viewDef->glassCubeParallax = glassParallax;")
+    require(select.index("viewDef->glassCube = surfaceRooms.image;") < select.index("glass && r_glassRoomCubes.GetInteger() > 1") < parallax
+            and "surfaces && r_surfaceRoomCubes.GetInteger() > 1" in select,
             "only value 2 lines the reflection up")
     require("R_SurfaceBuffer_StageParallax( backEnd.viewDef, &pStage->texture )" in common
             and common.count("!room && !R_BindARBProgram( GL_FRAGMENT_PROGRAM_ARB,") == 2,
             "OpenGL must fall back on the stock programs")
-    require("glassCubeBounds" in arb and arb.count("arb2RoomEnvironmentProgram }") == 1, "the OpenGL program is not registered")
+    require("roomCubeBounds" in arb and arb.count("arb2RoomEnvironmentProgram }") == 1, "the OpenGL program is not registered")
     require("R_SurfaceBuffer_StageParallax( viewDef, &pStage->texture )" in vk, "Vulkan does not pick the room pipeline")
 
 
