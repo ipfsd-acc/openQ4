@@ -77,6 +77,7 @@ void main() {
     vec3 toEye = SafeNormalize(vGlobalToEye);
     vec3 reflection = 2.0 * dot(toEye, normal) * normal - toEye;
     vec4 color = texture(environmentMap, RoomDirection(-vGlobalToEye, reflection));
+    color.rgb *= env.roomCapture.w;
     color = bumpy ? vec4(color.rgb, 1.0) : color * vColor;
     if (AlphaTestFails(color.a)) {
         discard;

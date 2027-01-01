@@ -5232,7 +5232,7 @@ public:
 					cubeCaptureScope_t( void );
 					~cubeCaptureScope_t( void );
 private:
-	static const int NUM_SETTINGS = 14;
+	static const int NUM_SETTINGS = 15;
 	idCVar *		cvars[NUM_SETTINGS];
 	idStr			saved[NUM_SETTINGS];
 	bool			oldSuppressViewModels;
@@ -5247,7 +5247,7 @@ cubeCaptureScope_t::cubeCaptureScope_t( void ) {
 		{ &r_rendererReflectionProbes, "0" }, { &r_hdrToneMap, "0" }, { &r_hdrAutoExposure, "0" },
 		{ &r_hdrExposure, "1" }, { &r_bloom, "0" }, { &r_motionBlur, "0" }, { &r_crt, "0" },
 		{ &r_gamma, "1" }, { &r_brightness, "1" }, { &r_glassRoomCubes, "0" },
-		{ &r_surfaceRoomCubes, "0" },
+		{ &r_surfaceRoomCubes, "0" }, { &r_glassRoomCubesIntensity, "1" },
 	};
 	for ( int i = 0; i < NUM_SETTINGS; ++i ) {
 		cvars[i] = settings[i].cvar;
@@ -5405,8 +5405,8 @@ static void R_BakeRoomCubes_f( const idCmdArgs &args ) {
 			size = atoi( args.Argv( i ) );
 		}
 	}
-	if ( size < 16 || size > 256 || ( size & ( size - 1 ) ) != 0 ) {
-		common->Printf( "usage: bakeRoomCubes [size] [here]: size is a power of two from 16 to 256, 64 by default\n" );
+	if ( size < 16 || size > 1024 || ( size & ( size - 1 ) ) != 0 ) {
+		common->Printf( "usage: bakeRoomCubes [size] [here]: size is a power of two from 16 to 1024, 64 by default\n" );
 		return;
 	}
 	if ( tr.primaryWorld == NULL || tr.primaryView == NULL ) {
@@ -7494,7 +7494,7 @@ void R_InitCommands( void ) {
 	cmdSystem->AddCommand( "makeAmbientMap", R_MakeAmbientMap_f, CMD_FL_RENDERER|CMD_FL_CHEAT, "makes an ambient map" );
 	cmdSystem->AddCommand( "benchmark", R_Benchmark_f, CMD_FL_RENDERER, "benchmark" );
 	cmdSystem->AddCommand( "gfxInfo", GfxInfo_f, CMD_FL_RENDERER, "show graphics info" );
-	cmdSystem->AddCommand( "bakeRoomCubes", R_BakeRoomCubes_f, CMD_FL_RENDERER | CMD_FL_CHEAT, "captures a cube map from the middle of each room of the map for screen-space reflections to fall back on (r_screenReflectionRoomCubes)" );
+	cmdSystem->AddCommand( "bakeRoomCubes", R_BakeRoomCubes_f, CMD_FL_RENDERER | CMD_FL_CHEAT, "captures a cube map (16-1024) from the middle of each room of the map for screen-space reflections, r_glassRoomCubes and r_surfaceRoomCubes" );
 	cmdSystem->AddCommand( "surfaceBufferInfo", R_SurfaceBuffer_Info_f, CMD_FL_RENDERER, "report the surface buffer (r_surfaceBuffer): whether the last view had one or why not, its size, what it holds and what reads it" );
 	cmdSystem->AddCommand( "rendererLowLatencyInfo", R_RendererLowLatencyInfo_f, CMD_FL_RENDERER, "report VRR (r_vrr) and Vulkan low-latency (VK_NV_low_latency2 / VK_AMD_anti_lag) state and timings" );
 	cmdSystem->AddCommand( "rendererTierSelfTest", R_RendererTierSelfTest_f, CMD_FL_RENDERER, "run renderer tier-selection self tests" );

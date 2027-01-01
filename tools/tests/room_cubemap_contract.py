@@ -167,16 +167,28 @@ def check_lookups() -> None:
         # The model stands turned by a quarter about z: the plain program gets local vectors.
         rows = [[0.0, -1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]
         local = lambda v: [sum(rows[r][c] * v[r] for r in range(3)) for c in range(3)] + [0.0]
-        room = {"program.local[0]": relative(low), "program.local[1]": relative(high), "program.local[2]": relative(capture)}
+        room = {"program.local[0]": relative(low), "program.local[1]": relative(high), "program.local[2]": relative(capture)[:3] + [1.0]}
         got, color = run_arb(plain, {**room, "fragment.texcoord[0]": local([3.0 * n for n in normal]),
             "fragment.texcoord[1]": local(to_eye), "fragment.color": [0.5, 0.5, 0.5, 0.5],
             **{f"program.local[{3 + i}]": rows[i] for i in range(3)}}, {"texture[0]": cube})
         require(color == [0.125, 0.25, 0.375, 0.5], "the stage colour does not scale the reflection")
+        # r_glassRoomCubesIntensity multiplies RGB without clamping or touching alpha.
+        boosted = {**room, "program.local[2]": relative(capture)[:3] + [3.5]}
+        _, color = run_arb(plain, {**boosted, "fragment.texcoord[0]": local([3.0 * n for n in normal]),
+            "fragment.texcoord[1]": local(to_eye), "fragment.color": [0.5, 0.5, 0.5, 0.5],
+            **{f"program.local[{3 + i}]": rows[i] for i in range(3)}}, {"texture[0]": cube})
+        require(all(abs(a - b) < 1e-6 for a, b in zip(color, [0.4375, 0.875, 1.3125, 0.5])),
+                "r_glassRoomCubesIntensity does not scale smooth glass RGB without touching alpha")
         # A flat normal map over a frame whose third axis is the normal.
         got_bumpy, color = run_arb(bumpy, {**room, "fragment.texcoord[0]": [0.0] * 4, "fragment.texcoord[1]": to_eye + [0.0],
             **{f"fragment.texcoord[{2 + i}]": [0.0, 0.0, normal[i], 0.0] for i in range(3)}},
             {"texture[0]": cube, "texture[1]": [0.9, 0.5, 1.0, 0.5]})
         require(color == [0.25, 0.5, 0.75, 1.0], "glass with a normal map does not show the cube as it is")
+        _, color = run_arb(bumpy, {**boosted, "fragment.texcoord[0]": [0.0] * 4, "fragment.texcoord[1]": to_eye + [0.0],
+            **{f"fragment.texcoord[{2 + i}]": [0.0, 0.0, normal[i], 0.0] for i in range(3)}},
+            {"texture[0]": cube, "texture[1]": [0.9, 0.5, 1.0, 0.5]})
+        require(all(abs(a - b) < 1e-6 for a, b in zip(color, [0.875, 1.75, 2.625, 1.0])),
+                "r_glassRoomCubesIntensity does not scale bumpy glass RGB")
         view = unit(to_eye)
         ray = [2.0 * dot(view, normal) * n - v for n, v in zip(normal, view)]
         native = vulkan(relative(low)[:3], relative(high)[:3], relative(capture)[:3], [-x for x in to_eye], ray)
@@ -226,9 +238,20 @@ def check_wiring() -> None:
     count = int(re.search(r"NUM_SETTINGS = (\d+);", init).group(1))
     require(scope.count("{ &r_") == count, "the capture scope does not hold every setting it lists")
     require('{ &r_glassRoomCubes, "0" }' in scope, "a bake would photograph the last bake")
+    require('{ &r_glassRoomCubesIntensity, "1" }' in scope, "a bake would photograph boosted glass")
     require('{ &r_surfaceRoomCubes, "0" }' in scope, "a bake would photograph its reflections")
+    require("size < 16 || size > 1024 || ( size & ( size - 1 ) ) != 0" in init,
+            "bakeRoomCubes must accept power-of-two sizes from 16 to 1024")
     require('idCVar r_surfaceRoomCubes( "r_surfaceRoomCubes", "0",' in select, "room cubes on surfaces must stay opt-in")
     require('idCVar r_glassRoomCubes( "r_glassRoomCubes", "0",' in select, "room cubes on glass must stay opt-in")
+    require('idCVar r_glassRoomCubesIntensity( "r_glassRoomCubesIntensity", "1",' in select,
+            "r_glassRoomCubesIntensity must default to 1.0")
+    require("r_pbrMaterials.GetBool()" in select and "r_pbrIBL.GetBool()" in select,
+            "ViewHasProbe must not disable room cubes when authored PBR probes cannot draw")
+    require("color.rgb *= env.roomCapture.w;" in read("Vulkan/shaders/room_environment.frag"),
+            "Vulkan room_environment.frag must multiply by r_glassRoomCubesIntensity")
+    require("roomBlock.roomCapture[ 3 ] = r_glassRoomCubesIntensity.GetFloat();" in vk,
+            "Vulkan must pass r_glassRoomCubesIntensity in roomCapture.w")
     require("R_SurfaceBuffer_RoomCubePoint( world, area, ref.vieworg )" in init
             and "R_SurfaceBuffer_RoomCubePoint( world, area, surfaceRooms.points[area] )" in select,
             "the bake and the lookup must use the same capture point")

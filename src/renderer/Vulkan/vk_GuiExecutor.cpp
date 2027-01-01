@@ -21262,9 +21262,12 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 			push.stageColor[ 2 ] = 1.0f;
 			push.stageColor[ 3 ] = 1.0f;
 		} else {
-			push.stageColor[ 0 ] = color[ 0 ];
-			push.stageColor[ 1 ] = color[ 1 ];
-			push.stageColor[ 2 ] = color[ 2 ];
+			const float glassScale = ( reflectStage && !roomReflectStage && viewDef->glassCube != NULL
+					&& nativePBREmission == NULL && pStage->texture.cinematic == NULL && pStage->texture.dynamic == DI_STATIC )
+				? r_glassRoomCubesIntensity.GetFloat() : 1.0f;
+			push.stageColor[ 0 ] = color[ 0 ] * glassScale;
+			push.stageColor[ 1 ] = color[ 1 ] * glassScale;
+			push.stageColor[ 2 ] = color[ 2 ] * glassScale;
 			push.stageColor[ 3 ] = color[ 3 ];
 		}
 
@@ -21311,6 +21314,7 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 						roomBlock.roomCapture[ i ] = viewDef->roomCubeOrigin[ i ] - viewDef->renderView.vieworg[ i ];
 					}
 					roomBlock.roomLow[ 3 ] = bumpyReflectStage ? 1.0f : 0.0f;
+					roomBlock.roomCapture[ 3 ] = r_glassRoomCubesIntensity.GetFloat();
 				}
 				bumpyUniformOffset = VK_Exec_InteractionUniformAlloc( &roomBlock,
 						roomReflectStage ? sizeof( roomBlock ) : sizeof( block ) );

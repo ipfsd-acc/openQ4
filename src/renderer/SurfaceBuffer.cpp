@@ -47,6 +47,10 @@ idCVar r_glassRoomCubes( "r_glassRoomCubes", "0", CVAR_RENDERER | CVAR_ARCHIVE |
 	"where a map has cube maps from bakeRoomCubes, glass and other surfaces with a reflection map show the room the view is in, with or without r_rendererSSR: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; authored reflection probes come first",
 	0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
 
+idCVar r_glassRoomCubesIntensity( "r_glassRoomCubesIntensity", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT,
+	"brightness multiplier for glass and other reflecting stages showing a baked room cube (r_glassRoomCubes); raise this when real room lighting reads darker than stock envmaps",
+	0.0f, 8.0f );
+
 idCVar r_surfaceRoomCubes( "r_surfaceRoomCubes", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
 	"where a map has cube maps from bakeRoomCubes, glossy, specular and PBR surfaces show the room the view is in, without r_rendererSSR or r_surfaceBuffer: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; r_screenReflectionIntensity and r_screenReflectionMaxRoughness apply; authored reflection probes come first",
 	0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
@@ -834,7 +838,8 @@ void R_SurfaceBuffer_RoomCubeName( const idRenderWorldLocal *world, int area, id
 }
 
 static bool R_SurfaceBuffer_ViewHasProbe( const viewDef_t *viewDef ) {
-	if ( !r_rendererReflectionProbes.GetBool() ) {
+	if ( !r_rendererReflectionProbes.GetBool() || !r_pbrMaterials.GetBool()
+			|| !r_pbrIBL.GetBool() || r_pbrIBLIntensity.GetFloat() <= 0.0f ) {
 		return false;
 	}
 	for ( const viewLight_t *light = viewDef->viewLights; light != NULL; light = light->next ) {

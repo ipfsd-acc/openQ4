@@ -19,6 +19,7 @@ extern idCVar r_screenReflectionResolution;		// 1 full, 2 half size rays
 extern idCVar r_screenReflectionMaxRoughness;	// from here on nothing reflects
 extern idCVar r_screenReflectionTemporal;		// accumulate reflections over frames
 extern idCVar r_glassRoomCubes;				// the room's baked cube on glass, also without reflections
+extern idCVar r_glassRoomCubesIntensity;		// brightness multiplier for glass using the room's baked cube
 extern idCVar r_surfaceRoomCubes;				// the same on every smooth surface, also without r_surfaceBuffer
 extern idCVar r_screenReflectionRoomCubes;		// rays that find nothing read the room's baked cube
 
