@@ -16,14 +16,15 @@ Checks, in single player:
   ready, as a round was still chambered; emptied by fire, it neither reloads
   itself nor fires, the off hand pulls the magazine out and drops it, and
   after a fresh one the bolt is worked before it fires; no round is lost;
-- the shotgun: after a shot it waits for the pump, held in both hands, which
-  throws the case out; shells go in one at a time from a handful;
-  with its magazine upgrade it takes magazines instead;
+- the shotgun: a short pull leaves the case in place, a full pull ejects it
+  once, and only the forward stroke chambers the next shell. Refill an empty
+  tube, top it up, then try magazine swaps before and after cocking;
 - the hyperblaster, grenade launcher, nailgun, railgun and napalm gun (The
   Awakening's goob gun with --game q4xbase): each
   takes a fresh magazine, the grenade launcher's slide worked when it was
   empty;
-- held in the left hand, the same with the right;
+- both hands, with either Touch or Steam Frame controllers (--profile);
+- the rocket launcher and dark matter gun still cycle their own rounds;
 - vr_body 0: the off hand still follows its controller;
 - the guide (vr_manualReload 1) names each step in turn; 2 shows none;
 - vr_manualReload 0: the reload button plays the stock reload;
@@ -46,6 +47,7 @@ import subprocess
 import time
 
 from mp_round_remote_smoke import verify_runtime_is_current
+from openxr_vr_controller_profiles_smoke import PROFILES
 from openxr_vr_touch_smoke import Client, aim, link_awakening_content
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,13 +90,14 @@ def angles(ahead, up):
 class Player:
     """The game, and the two hands the simulated headset tracks."""
 
-    def __init__(self, client: Client, feed: Path, captures: Path, events: Path):
+    def __init__(self, client: Client, feed: Path, captures: Path, events: Path, profile: str):
         self.client = client
         self.feed_path = feed
         self.events_path = events
         self.captures = captures
         self.captured: list[str] = []
         self.weapon = "right"
+        self.reload_hand = "right" if profile == "frame" else "left"
         self.pose = {}
         self.places = {}
 
@@ -110,12 +113,13 @@ class Player:
         """Feed one command and wait until the runtime has logged done after reading it: a slow
         frame, such as a capture on Vulkan, would otherwise read a press and its release at once."""
         read = f'"command":"{line.split()[0]}"'
-        text = lambda: self.events_path.read_text(encoding="utf-8", errors="replace")
-        before = len(text())
+        before = self.events_path.stat().st_size
         self.feed(line)
         end = time.monotonic() + timeout
         while time.monotonic() < end:
-            _, found, after = text()[before:].partition(read)
+            with self.events_path.open("rb") as events:
+                events.seek(before)
+                _, found, after = events.read().decode("utf-8", errors="replace").partition(read)
             if found and done in after:
                 return
             time.sleep(0.01)
@@ -140,9 +144,9 @@ class Player:
         self.send(f"button {hand} {name} {value}", "\n")
         time.sleep(seconds)
 
-    def press(self, hand: str, name: str):
-        self.button(hand, name, 1)
-        self.button(hand, name, 0)
+    def reload_button(self):
+        self.button(self.reload_hand, "x", 1)
+        self.button(self.reload_hand, "x", 0)
 
     def grip(self, held: bool):
         self.button(self.off, "squeeze", 1 if held else 0, 0.12)
@@ -183,7 +187,7 @@ class Player:
         time.sleep(1.2)
         mark = self.client.mark()
         self.client.console([f"_impulse{impulse}"])
-        self.expect(rf"VR reload: {kind} is loaded by hand", mark, f"{name} drawn", 8.0)
+        drawn = self.expect(rf"VR reload: {kind} is loaded by hand, (\d+) in it", mark, f"{name} drawn", 8.0)
         time.sleep(1.5)
         self.places = {}
         vector = r"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"
@@ -191,6 +195,7 @@ class Player:
             values = [float(v) for v in m.groups()[1:]]
             self.places[m.group(1)] = (values[0:3], values[3:6], values[6:9])
         assert self.places, f"{name} reported no places"
+        return int(drawn.group(1))
 
     def step(self, name: str, mark: int, timeout: float = 3.0):
         """The step's log line: rounds in the gun, rounds carried, whether it can fire."""
@@ -238,7 +243,7 @@ class Player:
     def swap(self, name: str):
         """Eject and load a gun with rounds left in it."""
         mark = self.client.mark()
-        self.press("left", "x")
+        self.reload_button()
         clip, carried, ready = self.step("eject", mark)
         assert clip == 0 and not ready, f"{name}: ejected, yet {clip} rounds in it"
         time.sleep(0.5)
@@ -295,93 +300,162 @@ def machinegun(player: Player, prefix: str, drain: bool):
     player.rest()
 
 
-def shotgun(player: Player, prefix: str):
+def dry_trigger(player: Player):
+    mark = player.client.mark()
+    player.shoot(0.2)
+    player.expect(r"VR haptic reload dry fire: weapon hand", mark, "the trigger clicks")
+    assert "VR shot " not in player.client.since(mark), "a dry trigger fired a shot"
+
+
+def pump(player: Player, remaining: int, prefix: str = "", direct: bool = False):
+    """One spent case, one return stroke and no change in ammunition."""
     client = player.client
-    player.draw("shotgun")
-    start = client.mark()
-    player.shoot(0.6)
-    player.shoot(0.3)
-    player.expect(r"VR haptic reload dry fire: weapon hand", start, "an unpumped gun clicks")
-    # the pump, held as the foregrip
     mark = client.mark()
     player.reach("action")
     player.grip(True)
-    player.expect(r"OpenXR: two-handed aim held", mark, "the pump is the foregrip")
-    time.sleep(0.3)
-    player.capture(f"{prefix}_held")
+    if direct:
+        player.expect(r"VR reload grab:", mark, "the pump can be grabbed without bracing")
+    else:
+        player.expect(r"OpenXR: two-handed aim held", mark, "the pump is the foregrip")
+    if prefix:
+        player.capture(f"{prefix}_held")
+        front, back = player.places["action"][0], player.places["action back"][0]
+        player.reach("action", tuple(0.35 * (b - a) for a, b in zip(front, back)))
+        dry_trigger(player)
+        assert "VR reload action back:" not in client.since(mark), "a short pull opened the gun"
     player.reach("action back", (-0.02, 0.0, 0.0))
     clip, carried, ready = player.step("action back", mark)
-    player.expect(r"VR reload case out:", mark, "the case comes out")
-    player.capture(f"{prefix}_pumped")
+    assert clip == remaining and not ready, f"pump open with {clip} shells, expected {remaining}, ready {ready}"
+    assert player.step("case out", mark) == (clip, carried, False)
+    if prefix:
+        player.capture(f"{prefix}_pumped")
+        dry_trigger(player)
+    assert "VR reload action shut:" not in client.since(mark), "the pump closed without a forward stroke"
     player.reach("action")
-    clip, after, ready = player.step("action shut", mark)
-    assert ready and after == carried, "pumped, it is ready"
-    player.guided(start, ["action back, 1 of 1", "action forward, 1 of 1", "done"])
+    assert player.step("action shut", mark) == (clip, carried, clip > 0), "pumping changed ammunition or readiness"
     player.grip(False)
-    # three more shots, then shells
-    for _ in range(3):
-        player.shoot(0.15)
-        mark = client.mark()
-        player.reach("action")
-        player.grip(True)
-        player.reach("action back", (-0.02, 0.0, 0.0))
-        player.reach("action")
-        player.step("action shut", mark)
-        player.grip(False)
-    mark = client.mark()
-    player.press("left", "x")
-    player.belt()
-    player.expect(r"VR haptic reload pouch: off hand", mark, "the belt is felt")
-    player.grip(True)
-    before, carried, _ = player.step("take", mark)
-    player.reach("gate", (0.0, 0.0, -0.22))
-    time.sleep(0.2)
-    player.capture(f"{prefix}_shell")
-    assert "VR reload shell" not in client.since(mark), "22 cm below the gate no shell goes in"
-    player.reach("gate")
-    time.sleep(1.6)
-    player.capture(f"{prefix}_gate")
-    shells = re.findall(r"VR reload shell: (\d+) in the gun, (\d+) carried(, ready)?", client.since(mark))
-    assert len(shells) == 4 and [int(s[0]) for s in shells] == [before + k for k in range(1, 5)], f"four shells one at a time: {shells}"
-    assert all(int(s[1]) == carried and s[2] for s in shells), f"no shell is lost and it stays ready: {shells}"
-    player.grip(False)
-    assert "VR reload eject" not in client.since(mark), "a tube has nothing to eject"
+    events = re.findall(r"VR reload (action back|case out|action shut):", client.since(mark))
+    assert events == ["action back", "case out", "action shut"], f"one pump cycle expected, got {events}"
+    return carried
+
+
+def shotgun(player: Player, prefix: str):
+    client = player.client
+    full = player.draw("shotgun")
+    assert "gate" in player.places and "magazine" not in player.places, "the standard shotgun needs its loading gate"
+    assert full >= 4, f"expected at least four shells, got {full}"
+    # Work the pump after every shot except the last, then refill the empty tube.
+    carried = None
+    for remaining in range(full - 1, -1, -1):
+        start = client.mark()
+        player.shoot(0.6)
+        player.expect(r"VR shot ", start, "a chambered shotgun fires")
+        if remaining == 0:
+            dry_trigger(player)
+            break
+        first = remaining == full - 1
+        if first:
+            dry_trigger(player)
+        after = pump(player, remaining, prefix if first else "")
+        assert carried is None or after == carried - 1, "each shot costs one shell"
+        carried = after
+        if first:
+            player.guided(start, ["action back, 1 of 1", "action forward, 1 of 1", "done"])
+    for before in range(0, full, 4):
+        count = min(full - before, 4)
+        load_shells(player, prefix, before, count, carried - 1)
+        if before == 0:
+            dry_trigger(player)
+            assert pump(player, count) == carried - 1, "loading and pumping spent ammunition"
     player.rest()
 
 
-def modded_shotgun(player: Player):
-    """With its magazine upgrade the shotgun takes magazines, and still its pump."""
+def load_shells(player: Player, prefix: str, before: int, count: int, carried: int):
     client = player.client
-    client.console(["_impulse0", "give wpmod_shotgun_ammo"])
-    time.sleep(1.0)
-    player.draw("shotgun")
-    assert "magazine" in player.places and "gate" not in player.places, f"the upgraded shotgun takes magazines: {player.places}"
-    player.shoot(0.15)
     mark = client.mark()
-    player.reach("action")
+    player.reload_button()
+    player.belt()
+    player.expect(r"VR haptic reload pouch: off hand", mark, "the belt is felt")
     player.grip(True)
-    player.reach("action back", (-0.02, 0.0, 0.0))
-    player.reach("action")
-    player.step("action shut", mark)
+    assert player.step("take", mark) == (before, carried, before > 0)
+    player.reach("gate", (0.0, 0.0, -0.22))
+    if not before:
+        player.capture(f"{prefix}_shell")
+    assert "VR reload shell" not in client.since(mark), "22 cm below the gate no shell goes in"
+    player.reach("gate")
+    player.expect(rf"VR reload shell: {before + count} in the gun", mark, "the whole handful goes in")
+    if not before:
+        player.capture(f"{prefix}_gate")
     player.grip(False)
-    player.swap("shotgun_magazine")
+    shells = re.findall(r"VR reload shell: (\d+) in the gun, (\d+) carried(, ready)?", client.since(mark))
+    assert [int(s[0]) for s in shells] == list(range(before + 1, before + count + 1)), f"one shell at a time: {shells}"
+    assert all(int(s[1]) == carried and bool(s[2]) == (before > 0) for s in shells), f"loading changed readiness: {shells}"
+    assert "VR reload eject" not in client.since(mark), "a tube has nothing to eject"
 
 
-def empty_grenade_launcher(player: Player):
+def modded_shotgun(player: Player, prefix: str):
+    """Swap once with a spent case and once with a live round."""
+    client = player.client
+    player.draw("shotgun")
+    assert "magazine" in player.places and "gate" not in player.places, "the upgraded shotgun takes magazines"
+    player.shoot(0.6)
+    mark = client.mark()
+    player.reload_button()
+    _, carried, ready = player.step("eject", mark)
+    assert not ready
+    clip, after, ready = player.take_fresh()
+    assert clip > 0 and carried == after and not ready, "a fresh magazine cannot clear a spent case"
+    dry_trigger(player)
+    client.console(["vr_twoHanded 0"])
+    assert pump(player, clip, prefix, direct=True) == carried
+    client.console(["vr_twoHanded 1"])
+    player.shoot(0.6)
+    assert pump(player, clip - 1) == carried - 1
+    player.swap(prefix)
+
+
+def empty_grenade_launcher(player: Player, prefix: str):
     """Emptied by fire, a fresh drum leaves its slide to be worked."""
     client = player.client
     player.shoot(9.0)
     mark = client.mark()
     player.shoot(0.2)
     player.expect(r"VR haptic reload dry fire: weapon hand", mark, "an empty launcher clicks")
-    player.press("left", "x")
+    player.reload_button()
     player.step("eject", mark)
     clip, carried, ready = player.take_fresh()
     assert clip > 0 and not ready, f"loaded from empty it must wait for its slide (ready {ready})"
-    player.capture("grenadelauncher_rack")
-    clip, after, ready = player.work_action(shot="grenadelauncher_slide")
+    player.capture(f"{prefix}_rack")
+    clip, after, ready = player.work_action(shot=f"{prefix}_slide")
     assert ready and after == carried, f"the slide readies it: {clip}, {after} of {carried}, ready {ready}"
     player.rest()
+
+
+def self_loading(player: Player):
+    """Single-round weapons with no magazine to swap must still cycle after firing."""
+    client = player.client
+    for slot, name in ((6, "rocket launcher"), (9, "dark matter gun")):
+        client.console(["_impulse0"])
+        time.sleep(1.2)
+        start = client.mark()
+        client.console([f"_impulse{slot}"])
+        time.sleep(2.0)
+        for shot in range(2):
+            deadline = time.monotonic() + 12.0
+            while True:
+                mark = client.mark()
+                client.console(["testMission player1"])
+                player.expect(rf"testMissionPlayer: .* weapon={slot}\b", mark, f"{name} selected")
+                if re.search(r"testMissionWeapon: clip=1 capacity=1 .* ready=1 reloading=0", client.since(mark)):
+                    break
+                assert time.monotonic() < deadline, f"{name} never cycled for shot {shot + 1}"
+                time.sleep(0.2)
+            mark = client.mark()
+            player.button(player.weapon, "trigger", 1)
+            player.expect(r"VR shot projectile ", mark, f"{name} fires", 6.0)
+            player.button(player.weapon, "trigger", 0)
+            time.sleep(1.0)
+        assert "VR reload:" not in client.since(start), f"{name} unexpectedly needs manual loading"
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -399,11 +473,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--render-api", choices=("gl", "vulkan"), default="gl")
     parser.add_argument("--eye-size", default="800x880")
+    parser.add_argument("--profile", choices=("touch", "frame"), default="touch")
     parser.add_argument("--set", action="append", default=[], metavar="CVAR=VALUE", help="set a CVar for the run")
-    parser.add_argument("--trials", default="right,guns,left,body0,off",
-                        help="comma-separated: right, guns, left, body0, off (default: all)")
+    parser.add_argument("--trials", default="right,guns,left,automatic,body0,off",
+                        help="comma-separated: right, guns, left, automatic, body0, off (default: all)")
     options = parser.parse_args(argv)
     trials = options.trials.split(",")
+    unknown = set(trials) - {"right", "left", "guns", "automatic", "body0", "off"}
+    if unknown:
+        parser.error(f"unknown reload trials: {sorted(unknown)}")
 
     staged = options.runtime_dir.resolve()
     executable = options.executable_name or ("openQ4-client_x64.exe" if os.name == "nt" else "openQ4-client_x64")
@@ -412,7 +490,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("a staged client and installed Quake 4 assets are required")
     if not manifest.is_file():
         parser.error(f"the OpenXR test runtime is not built: {manifest}")
-    verify_runtime_is_current(staged, executable)
+    verify_runtime_is_current(staged, executable, build_dir=options.build_dir)
 
     profile = (options.output_dir or ROOT / ".tmp/openxr-vr-manual-reload").resolve()
     if profile == staged or staged in profile.parents or profile in staged.parents:
@@ -462,13 +540,14 @@ def main(argv: list[str] | None = None) -> None:
     args += ["+map", "game/m04_prison" if options.game == "q4xbase" else "game/airdefense2"]
     command = [str(staged / executable), *args]
     (profile / "command.json").write_text(json.dumps(command, indent=2), encoding="utf-8")
-    environment = dict(os.environ)
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("OPENQ4_XR_TEST_")}
     environment.update({
         "XR_RUNTIME_JSON": str(manifest),
         "OPENQ4_XR_TEST_LOG": str(profile / "xr.jsonl"),
         "OPENQ4_XR_TEST_SCRIPT": str(profile / "xr_script.txt"),
         "OPENQ4_XR_TEST_EYE_SIZE": options.eye_size,
         "OPENQ4_XR_TEST_RATE": "90",
+        "OPENQ4_XR_TEST_PROFILE": PROFILES[options.profile],
     })
     startup = None
     if os.name == "nt":
@@ -479,47 +558,53 @@ def main(argv: list[str] | None = None) -> None:
     process = subprocess.Popen(command, cwd=staged, stdout=process_log, stderr=subprocess.STDOUT,
                                env=environment, startupinfo=startup)
     client = Client(game_dir / "logs/openq4.log", game_dir, process)
-    player = Player(client, profile / "feed.txt", captures, profile / "xr.jsonl")
+    player = Player(client, profile / "feed.txt", captures, profile / "xr.jsonl", options.profile)
     try:
         assert client.wait(r"VR_RELOAD_READY", 0, options.timeout), "gameplay was never reached"
         assert "OpenXR: presenting to the headset" in client.text(), "the session never began"
+        assert f"OpenXR: controllers {PROFILES[options.profile]}" in client.text(), "wrong OpenXR controller profile"
         # look down at the gun a little
         player.feed(f"head 0 -22 0 {HEAD[0]} {HEAD[1]} {HEAD[2]}")
 
         def hold(weapon: str):
+            client.console(["_impulse0", f"vr_leftHanded {int(weapon == 'left')}", "give ammo"])
             player.weapon = weapon
             x = WEAPON_HAND[0] if weapon == "right" else -WEAPON_HAND[0]
             player.put(weapon, (x, WEAPON_HAND[1], WEAPON_HAND[2]))
             player.put(player.off, (0.24 if player.off == "right" else -0.24, 1.28, -0.36))
             time.sleep(0.5)
 
-        hold("right")
-        if "right" in trials:
-            machinegun(player, "mg", True)
-            shotgun(player, "sg")
-            modded_shotgun(player)
+        hands = [hand for hand in ("right", "left") if hand in trials]
+        # Run both hands at the loading gate before installing the permanent upgrade.
+        for hand in hands:
+            hold(hand)
+            shotgun(player, f"{hand}_sg")
+        if hands:
+            client.console(["_impulse0", "give wpmod_shotgun_ammo"])
+            time.sleep(1.0)
+        for hand in hands:
+            hold(hand)
+            modded_shotgun(player, f"{hand}_sg_magazine")
+            machinegun(player, f"{hand}_mg", True)
         if "guns" in trials:
-            for name in ("hyperblaster", "grenadelauncher", "nailgun", "railgun",
-                         "goobgun" if options.game == "q4xbase" else "napalmgun"):
-                player.draw(name)
-                player.capture(f"{name}_ready")
-                player.shoot(1.5 if name == "nailgun" else 0.15)	# its barrels spin up first
-                time.sleep(2.0)
-                player.swap(name)
-                if name == "grenadelauncher":
-                    empty_grenade_launcher(player)
-        if "left" in trials:
-            client.console(["_impulse0", "vr_leftHanded 1"])
-            time.sleep(1.0)
-            hold("left")
-            machinegun(player, "left_mg", False)
-            shotgun(player, "left_sg")
-            player.draw("grenadelauncher")
-            player.shoot(0.15)
-            time.sleep(1.0)
-            player.swap("left_grenadelauncher")
-            client.console(["_impulse0", "vr_leftHanded 0"])
-            time.sleep(1.0)
+            other_campaign = "napalmgun" if options.game == "q4xbase" else "goobgun"
+            for hand in ("right", "left"):
+                hold(hand)
+                for name in WEAPONS:
+                    if name in ("machinegun", "shotgun", other_campaign):
+                        continue
+                    prefix = f"{hand}_{name}"
+                    player.draw(name)
+                    player.capture(f"{prefix}_ready")
+                    player.shoot(1.5 if name == "nailgun" else 0.15)  # its barrels spin up first
+                    time.sleep(2.0)
+                    player.swap(prefix)
+                    if name == "grenadelauncher":
+                        empty_grenade_launcher(player, prefix)
+        if "automatic" in trials:
+            hold("right")
+            self_loading(player)
+        if "body0" in trials or "off" in trials:
             hold("right")
         if "body0" in trials:
             client.console(["_impulse0", "vr_body 0"])
@@ -531,7 +616,7 @@ def main(argv: list[str] | None = None) -> None:
             player.draw("machinegun")
             player.shoot(0.4)
             mark = client.mark()
-            player.press("left", "x")
+            player.reload_button()
             player.step("eject", mark)
             time.sleep(1.5)
             player.capture("unguided")
@@ -542,7 +627,7 @@ def main(argv: list[str] | None = None) -> None:
             time.sleep(2.0)
             player.shoot(0.4)
             mark = client.mark()
-            player.press("left", "x")
+            player.reload_button()
             player.expect(r"VR haptic reload: off hand", mark, "the stock reload plays", 6.0)
             time.sleep(3.0)
             assert not re.search(r"VR reload [a-z ]+:", client.since(mark)), "with the setting off nothing is loaded by hand"
@@ -555,10 +640,14 @@ def main(argv: list[str] | None = None) -> None:
         process_log.close()
 
     log = client.text()
-    assert "VR_RELOAD_COMPLETE" in log, "the run never finished"
+    assert process.returncode == 0 and "VR_RELOAD_COMPLETE" in log, f"reload run failed (exit {process.returncode})"
+    gameplay = log.partition("VR_RELOAD_READY")[2].partition("VR_RELOAD_COMPLETE")[0]
+    assertions = [line for line in gameplay.splitlines() if "ASSERTION FAILED" in line]
+    assert not assertions, f"assertions during the reload trials: {assertions[:5]}"
     errors = re.findall(r"[^\n]*(?:FATAL|ERROR:|OpenXR: [^\n]* failed|Unknown command)[^\n]*", log)
     assert not errors, f"errors in the log: {errors[:5]}"
-    print(json.dumps({"status": "pass", "trials": trials, "captures": player.captured}, indent=2))
+    print(json.dumps({"status": "pass", "game": options.game, "profile": options.profile, "trials": trials,
+                      "captures": player.captured}, indent=2))
 
 
 if __name__ == "__main__":

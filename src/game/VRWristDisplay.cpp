@@ -159,13 +159,23 @@ public:
 	}
 
 private:
+	// BuildHudText allocates its output in the engine. Copy the quads into
+	// game-owned storage and let the engine clear its own list before it
+	// leaves scope. The Windows debug builds have separate CRT heaps.
+	static void BuildGlyphs( const char *text, idList<uiHudPrimitive_t> &glyphs ) {
+		idList<uiHudPrimitive_t> shaped;
+		uiManager->BuildHudText( text, TEXT_SCALE, TEXT_BOX_W, TEXT_BOX_H, shaped );
+		glyphs = shaped;
+		uiManager->BuildHudText( NULL, 0.0f, 0.0f, 0.0f, shaped );
+	}
+
 	// The figures' cap top and baseline, from a zero shaped as every line is.
 	bool Measure() {
 		if ( measured ) {
 			return true;
 		}
 		idList<uiHudPrimitive_t> zero;
-		uiManager->BuildHudText( "0", TEXT_SCALE, TEXT_BOX_W, TEXT_BOX_H, zero );
+		BuildGlyphs( "0", zero );
 		if ( zero.Num() == 0 ) {
 			return false;
 		}
@@ -203,7 +213,7 @@ private:
 		shapedText_t &slot = cache[oldest];
 		slot.text = text;
 		slot.used = clock;
-		uiManager->BuildHudText( text, TEXT_SCALE, TEXT_BOX_W, TEXT_BOX_H, slot.glyphs );
+		BuildGlyphs( text, slot.glyphs );
 		slot.left = idMath::INFINITY;
 		slot.right = -idMath::INFINITY;
 		for ( int i = 0; i < slot.glyphs.Num(); i++ ) {

@@ -507,6 +507,13 @@ def check_engine() -> None:
             "the hand-held view model is drawn at vr_weaponScale")
     require(read("src/game/Player.cpp"), "barrel, grip * GetVRWeaponScale(), origin, axis );",
             "the scaled gun still meets the hand at its grip")
+    scissor = read("src/renderer/tr_light.cpp").partition("idScreenRect R_CalcEntityScissorRectangle(")[2].split("\n}", 1)[0]
+    for term in ("axis[i].Normalize()", "localBounds[0][i] *= scale;", "localBounds[1][i] *= scale;",
+                 "idBox( localBounds, def->parms.origin, axis )"):
+        require(scissor, term, "the entity scissor projects the scaled gun with unit box axes")
+    facing = read("src/renderer/tr_subview.cpp").partition("bool R_PreciseCullSurface(")[2].split("\n}", 1)[0]
+    require(facing, "localView[axis] /= lengthSqr;",
+            "the gun display tests facing from the eye in unscaled model coordinates")
     for call in ("VRBody_FoldViewArm( arm, ( elbow - origin ) * toModel, vrArmJoints );",
                  "if ( owner->SolveVRViewArm( offHand, wristWorld, forwardWorld, upWorld, elbow ) ) {\n\t\t\tVRBody_FoldViewArm( arm, ( elbow - origin ) * toModel, vrArmJoints );\n\t\t}"):
         require(read("src/game/Weapon.cpp"), call, "each view arm's forearm and shoulder joints fold cleanly behind the wrist for the body's full arm")
@@ -936,6 +943,8 @@ def check_haptics() -> None:
 
 def check_manual_reload() -> None:
     """Loading the guns by hand (vr_manualReload): a choice, the campaign's alone, on the stock models."""
+    from openxr_vr_manual_reload_smoke import WEAPONS
+
     require(read("src/framework/VRSystem.cpp"), 'idCVar vr_manualReload( "vr_manualReload", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER',
             "loading by hand is off by default")
     require(read("src/game/VRReload.cpp"), 'GetCVarInteger( "vr_manualReload" ) != 1', "its guide has a choice of its own")
@@ -948,6 +957,12 @@ def check_manual_reload() -> None:
     for kind in ("rvWeaponMachinegun", "rvWeaponShotgun", "rvWeaponHyperblaster", "rvWeaponGrenadeLauncher", "rvWeaponNailgun",
                  "rvWeaponRailgun", "WeaponNapalmGun", "WeaponGoobGun"):
         require(glue, f'{{ "{kind}",', "every gun with a magazine is loaded by hand")
+    specs = glue.split("vrReloadSpecs[] = {", 1)[1].split("};", 1)[0]
+    variants = re.findall(r'\{\s*"([^"]+)",\s*(-?\d+),', specs)
+    tested = [(kind, "-1") for _, kind in WEAPONS.values() if kind != "rvWeaponShotgun"]
+    tested.extend([("rvWeaponShotgun", "0"), ("rvWeaponShotgun", "1")])
+    if sorted(variants) != sorted(tested):
+        raise AssertionError(f"manual reload gameplay coverage differs from vrReloadSpecs: {variants} vs {tested}")
     weapon = read("src/game/Weapon.cpp")
     require(weapon, "vrReload.Step( *this )", "the hands are read before the weapon's states run")
     for archive in ("void rvWeapon::Save (", "void rvWeapon::Restore ("):

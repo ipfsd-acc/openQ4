@@ -321,8 +321,8 @@ inline int VRReload_WorkAction( const vrReloadGun_t &gun, const vrReloadInput_t 
 		const float back = in.along - gun.travel;
 		state.stop = state.stop < back ? back : ( state.stop > in.along ? in.along : state.stop );
 		state.stroke = ( in.along - state.stop ) / gun.travel;
-	} else if ( !gun.pump || state.stroke < 0.6f ) {
-		// let go, a bolt springs shut; a pump stays where it was left near the back
+	} else if ( !gun.pump || !state.back ) {
+		// A bolt springs shut. Once the pump opens, only a forward stroke can close it.
 		state.stroke = 0.0f;
 	}
 	state.working = working;

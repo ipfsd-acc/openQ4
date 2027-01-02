@@ -252,6 +252,38 @@ static void TestPump( void ) {
 	Check( grabbed.Step() == VR_RELOAD_SHUT && VRReload_CanFire( grabbed.state ), "the same way" );
 }
 
+// A pump is moved in both directions by the hand. Neither opening the hand
+// nor briefly losing the controller can finish an interrupted return stroke.
+static void TestInterruptedPump( const vrReloadGun_t &spec, bool loseTracking ) {
+	bench_t gun( spec, 2, 8, 10 );
+	gun.in.grip = gun.in.foregrip = true;
+	gun.Step();
+	gun.Fire();
+	gun.in.along = 0.65f * spec.travel;
+	Check( gun.Step() == 0 && !VRReload_CanFire( gun.state ), "short stroke leaves the spent case in place" );
+	gun.in.along = spec.travel;
+	Check( gun.Step() == ( VR_RELOAD_BACK | VR_RELOAD_CASE ), "exactly one spent case on the back stroke" );
+	gun.in.along = 0.5f * spec.travel;
+	Check( gun.Step() == 0 && gun.state.back, "halfway forward, the pump is still open" );
+	gun.in.tracked = !loseTracking;
+	gun.in.foregrip = gun.in.grip = loseTracking;
+	for ( int i = 0; i < 5; ++i ) {
+		Check( gun.Step() == 0 && gun.state.back && !VRReload_CanFire( gun.state ), "an interrupted pump cannot cock itself" );
+		Check( VRReload_Need( gun.state, gun.in.total ) == VR_NEED_ACTION, "the wrist still calls for the pump" );
+	}
+	gun.in.tracked = gun.in.foregrip = gun.in.grip = true;
+	gun.in.along = 0.0f;
+	Check( gun.Step() == 0 && !VRReload_CanFire( gun.state ), "reacquiring the controller does not close the action" );
+	Check( VRReload_NextStep( spec, gun.state, gun.in.total ) == VR_STEP_FORWARD, "the guide asks for the return stroke" );
+	gun.in.along = spec.travel;
+	Check( gun.Step() == 0 && gun.state.back, "pulling back again ejects no second case" );
+	gun.in.along = 0.0f;
+	Check( gun.Step() == VR_RELOAD_SHUT && VRReload_CanFire( gun.state ), "only pushing forward chambers the next shell" );
+	Check( gun.in.clip == 1 && gun.in.total == 9, "one shot used exactly one shell" );
+	gun.Fire();
+	Check( gun.state.chamber == VR_CHAMBER_SPENT && !VRReload_CanFire( gun.state ), "the next shot needs its own stroke" );
+}
+
 static void TestShells( void ) {
 	bench_t gun( shotgun, 2, 8, 7 );
 	Check( gun.Eject() == 0, "a tube has nothing to eject" );
@@ -516,6 +548,10 @@ int main( void ) {
 	TestNothingToGain();
 	TestDropFresh();
 	TestPump();
+	TestInterruptedPump( shotgun, false );
+	TestInterruptedPump( shotgun, true );
+	TestInterruptedPump( shotgunMagazine, false );
+	TestInterruptedPump( shotgunMagazine, true );
 	TestShells();
 	TestOtherGuns();
 	TestNearest();
