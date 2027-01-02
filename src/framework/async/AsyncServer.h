@@ -294,10 +294,7 @@ public:
 
 	void				PrintLocalServerInfo( void );
 
-// jmarshall
-	int					AllocOpenClientSlotForAI(const char* botName, int maxPlayersOnServer);
-	int 				ServerSetBotUserCommand(int clientNum, int frameNum, const usercmd_t& cmd);
-// jmarshall end
+	int					AllocOpenClientSlotForAI( const char *botName, int maxPlayersOnServer );
 
 private:
 	bool				active;						// true if server is active
@@ -355,9 +352,7 @@ private:
 	void				CountLateUsercmds( int frame );
 	void				ClearClient( int clientNum );
 	void				InitClient( int clientNum, int clientId, int clientRate );
-// jmarshall
 	void				InitLocalClient( int clientNum, bool isBot );
-// jmarshall end
 	void				BeginLocalClient( void );
 	void				LocalClientInput( void );
 	void				CheckClientTimeouts( void );

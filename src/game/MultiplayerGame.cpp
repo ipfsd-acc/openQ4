@@ -23831,8 +23831,8 @@ void idMultiplayerGame::DisableMenu( void ) {
 	currentStatClientNum = -1;
 }
 
-// jmarshall - idListGUI::Add was removed from the engine interface, so the map
-//             list selection lives in gui state vars now (see MAPScan)
+// openQ4: idListGUI::Add was removed from the engine interface, so the map
+// list selection lives in gui state vars (see MAPScan).
 /*
 ================
 ResolveListSelectionFromUI
@@ -23893,7 +23893,6 @@ static bool GetSelectedMapDeclFromList( idUserInterface *gui, const char *listNa
 	dictOut = dict;
 	return true;
 }
-// jmarshall end
 
 /*
 ================
@@ -23907,9 +23906,8 @@ void idMultiplayerGame::SetMapShot( void ) {
 #else
 	char screenshot[ MAX_STRING_CHARS ];
 	const idDict *dict = NULL;
-// jmarshall - read the selection from gui state vars instead of the idListGUI
+	// openQ4: read the selection from gui state vars instead of idListGUI.
 	GetSelectedMapDeclFromList( mainGui, "mapList", dict );
-// jmarshall end
 	fileSystem->FindMapScreenshot( dict ? dict->GetString( "path" ) : "", screenshot, MAX_STRING_CHARS );
 	mainGui->SetStateString( "current_levelshot", screenshot );
 // RAVEN BEGIN
@@ -24064,28 +24062,6 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW,	"setMachineSpec\n" );
 			}
 
-// RAVEN BEGIN
-// mekberg: set the r_mode.
-// jmarshall - removed legacy quality settings code.
-			//const int rMode = common->GetRModeForMachineSpec ( cvarSystem->GetCVarInteger( "com_machineSpec" ) );
-			//cvarSystem->SetCVarInteger( "r_mode", rMode );
-			//currentGui->SetStateInt( "r_aspectRatio", GetMPMenuAspectGroupForMode( rMode ) );
-			//switch ( currentGui->State().GetInt( "r_aspectRatio" ) ) {
-			//case MP_MENU_ASPECT_16_9:
-			//	currentGui->HandleNamedEvent( "forceAspect1" );
-			//	break;
-			//case MP_MENU_ASPECT_16_10:
-			//	currentGui->HandleNamedEvent( "forceAspect2" );
-			//	break;
-			//default:
-			//	currentGui->HandleNamedEvent( "forceAspect0" );
-			//	break;
-			//}
-			//currentGui->SetStateInt( "com_machineSpec", cvarSystem->GetCVarInteger( "com_machineSpec" ) );
-			//currentGui->StateChanged( gameLocal.realClientTime );
-			//common->SetDesiredMachineSpec( cvarSystem->GetCVarInteger( "com_machineSpec" ) );
-// jmarshall end
-// RAVEN END
 
 			cmdSystem->BufferCommandText( CMD_EXEC_NOW,	"execMachineSpec" );
 			if ( idStr::Icmp( vcmd,	"restart" )	 ==	0) {
@@ -24634,8 +24610,8 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 			idStr si_map = gameLocal.serverInfo.GetString("si_map");
 			const idDict *dict;
 
-// jmarshall - idListGUI::Add was removed from the engine interface; feed the
-//             listDef through gui state vars like SetMapList does.
+			// openQ4: idListGUI::Add was removed from the engine interface; feed the
+			// listDef through gui state vars like SetMapList does.
 			int numMapsAdded = 0;
 			int selectedIndex = -1;
 			// openQ4: every map of the map database is a multiplayer map
@@ -24664,7 +24640,6 @@ const char* idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 			mainGui->DeleteStateVar( va( "mapList_item_%d", numMapsAdded ) );
 			mainGui->DeleteStateVar( va( "mapList_item_%d_id", numMapsAdded ) );
 			mainGui->SetStateInt( "mapList_sel_0", selectedIndex );
-// jmarshall end
 			// set the current level shot
 			SetMapShot(	);
 #endif

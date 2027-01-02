@@ -712,8 +712,6 @@ public:
 	// Called only by renderSystem::EndLevelLoad
 	void				EndLevelLoad();
 
-	//void				Preload(const idPreloadManifest& manifest, const bool& mapPreload);
-
 	// Loads unloaded level images
 	int					LoadLevelImages(bool pacifier);
 	int					CountPendingLevelLoads() const;

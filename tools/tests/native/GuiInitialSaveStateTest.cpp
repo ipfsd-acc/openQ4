@@ -32,9 +32,7 @@ struct idWindow {
     float xOffset,yOffset,forceAspectWidth,forceAspectHeight,matScalex,matScaley,borderSize,textAlignx,textAligny;
     bool noTime,visible,alwaysThink,noEvents,hover,hideCursor;
     Value origin,rotate,shear,textScale,textspacing,textstyle,backColor,foreColor,hoverColor,matColor,borderColor;
-    Value backColor_r,backColor_g,backColor_b,backColor_w,matColor_r,matColor_g,matColor_b,matColor_w;
-    Value foreColor_r,foreColor_g,foreColor_b,foreColor_w,hoverColor_r,hoverColor_g,hoverColor_b,hoverColor_w;
-    Value borderColor_r,borderColor_g,borderColor_b,borderColor_w;
+    Value backColorChannels[4],matColorChannels[4],foreColorChannels[4],hoverColorChannels[4],borderColorChannels[4];
     void *background,*focusedChild,*captureChild,*overChild,*parent,*saveOps,*saveRegs;
     // Window.h: the HUD anchors, the measured-text cache and the level-load
     // background, which CommonInit also resets for a reparse.

@@ -38,8 +38,8 @@ rvGamePlayback::rvGamePlayback( void )
 	mStartTime = gameLocal.time;
 	mOldFlags = 0;
 	mClipModel = new idClipModel( traceModel );
-// jmarshall - not used in retail workflow: SP always records into the current
-// playback; MP still creates an untitled one when none is selected
+	// openQ4: SP always records into the current playback; MP still creates an
+	// untitled one when none is selected.
 	if( gameLocal.IsMultiplayerMode() && !g_currentPlayback.GetInteger() )
 	{
 		newName = declManager->GetNewName( DECL_PLAYBACK, "playbacks/untitled" );

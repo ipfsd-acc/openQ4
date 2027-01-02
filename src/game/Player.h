@@ -687,10 +687,6 @@ public:
 	idDict *				GetUserInfo( void );
 	bool					BalanceTeam( void );
 	void					CacheWeapons( void );
-// jmarshall
-	bool					IsShooting(void);
-	float					GetViewHeight(void);
-// jmarshall end
 
  	bool					HandleESC( void );
    	void					EnterCinematic( void );
@@ -935,11 +931,6 @@ public:
 	void					DiscoverSecretArea			( const char *description);
 	
 	void					StartBossBattle				( idEntity* ent );
-
-// jmarshall
-	const char*				GetNetName(void);
-	virtual bool			IsBot(void) { return false; }
-// jmarshall end
 
 	// Powerups
 	bool					GivePowerUp					( int powerup, int time, bool team = false );

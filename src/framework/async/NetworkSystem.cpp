@@ -428,24 +428,6 @@ int idNetworkSystem::AllocateClientSlotForBot(const char* botName, int maxPlayer
 
 /*
 ==================
-idNetworkSystem::ServerSetBotUserCommand
-==================
-*/
-int idNetworkSystem::ServerSetBotUserCommand(int clientNum, int frameNum, const usercmd_t& cmd) {
-	return idAsyncNetwork::server.ServerSetBotUserCommand(clientNum, frameNum, cmd);
-}
-
-/*
-==================
-idNetworkSystem::ServerSetBotUserName
-==================
-*/
-int idNetworkSystem::ServerSetBotUserName(int clientNum, const char* playerName) {
-	return 0;
-}
-
-/*
-==================
 idNetworkSystem::SetLoadingText
 ==================
 */

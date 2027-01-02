@@ -482,10 +482,8 @@ protected:
 	idList<aasPortal_t>			portals;
 	idList<aasIndex_t>			portalIndex;
 	idList<aasCluster_t>		clusters;
-// jmarshall - AAS 1.08
 	idList<int>					featureIndexes;
 	idList<aasFeature_t>		features;
-// jmarshall end
 	byte						isDummy[AAS_DUMMY_SECTION_COUNT];
 	idAASSettings				settings;
 };

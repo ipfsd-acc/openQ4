@@ -530,23 +530,6 @@ idEvent *idEvent::Alloc( const idEventDef *evdef, int numargs, va_list args ) {
 	format = evdef->GetArgFormat();
 	for( i = 0; i < numargs; i++ ) {
 		arg = va_arg( args, idEventArg * );
-		if ( format[ i ] != arg->type ) {
-// RAVEN BEGIN
-// abahr: type checking change as per Jim D.
-			//if ( ( format[ i ] == D_EVENT_ENTITY_NULL ) && ( arg->type == D_EVENT_ENTITY ) ) {
-			//// these types are identical, so allow them
-			//} else if ( ( arg->type == D_EVENT_INTEGER ) && ( arg->value == 0 ) ) {
-			//	if ( ( format[ i ] == D_EVENT_ENTITY ) || ( format[ i ] == D_EVENT_ENTITY_NULL ) || ( format[ i ] == D_EVENT_TRACE ) ) {
-			//	 // when NULL is passed in for an entity or trace, it gets cast as an integer 0, so don't give an error when it happens
-			//	} else {
-			//		 gameLocal.Error( "idEvent::Alloc : Wrong type passed in for arg # %d on '%s' event.", i, evdef->GetName() );
-			//	}
-			//} else {
-			//	gameLocal.Error( "idEvent::Alloc : Wrong type passed in for arg # %d on '%s' event.", i, evdef->GetName() );
-			//}
-// RAVEN END
-		}
-
 		dataPtr = &ev->data[ evdef->GetArgOffset( i ) ];
 
 		switch( format[ i ] ) {
@@ -630,23 +613,6 @@ void idEvent::CopyArgs( const idEventDef *evdef, int numargs, va_list args, intp
 
 	for( i = 0; i < numargs; i++ ) {
 		arg = va_arg( args, idEventArg * );
-		if ( format[ i ] != arg->type ) {
-// RAVEN BEGIN
-// abahr: type checking change as per Jim D.
-			//if ( ( format[ i ] == D_EVENT_ENTITY_NULL ) && ( arg->type == D_EVENT_ENTITY ) ) {
-			//// these types are identical, so allow them
-			//} else if ( ( arg->type == D_EVENT_INTEGER ) && ( arg->value == 0 ) ) {
-			//	if ( ( format[ i ] == D_EVENT_ENTITY ) || ( format[ i ] == D_EVENT_ENTITY_NULL ) ) {
-			//	// when NULL is passed in for an entity, it gets cast as an integer 0, so don't give an error when it happens
-			//	} else {
-			//		gameLocal.Error( "idEvent::Alloc : Wrong type passed in for arg # %d on '%s' event.", i, evdef->GetName() );
-			//	}
-			//} else {
-			//	gameLocal.Error( "idEvent::Alloc : Wrong type passed in for arg # %d on '%s' event.", i, evdef->GetName() );
-			//}
-// RAVEN END
-		}
-
 		data[ i ] = arg->value;
 	}
 }

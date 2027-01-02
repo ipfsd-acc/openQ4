@@ -114,14 +114,6 @@ bool Reachability_Read( idLexer &src, idReachability *reach ) {
 idReachability::CopyBase
 ================
 */
-//void idReachability::CopyBase( idReachability &reach ) {
-//	travelType = reach.travelType;
-//	toAreaNum = reach.toAreaNum;
-//	start = reach.start;
-//	end = reach.end;
-//	edgeNum = reach.edgeNum;
-//	travelTime = reach.travelTime;
-//}
 
 
 /*
@@ -191,11 +183,10 @@ idAASSettings::idAASSettings( void ) {
 	numBoundingBoxes = 1;
 	boundingBoxes[0] = idBounds( idVec3( -16, -16, 0 ), idVec3( 16, 16, 72 ) );
 	usePatches = false;
-// jmarshall - aas 1.08
+	// AAS 1.08 tactical/face settings
 	generateAllFaces = false;
 	generateTacticalFeatures = false;
 	iAASOnly = 0;
-// jmarshall end
 	writeBrushMap = false;
 	playerFlood = false;
 	noOptimize = false;
@@ -340,14 +331,12 @@ bool idAASSettings::FromParser( idLexer &src ) {
 		else if ( token == "usePatches" ) {
 			if ( !ParseBool( src, usePatches ) ) { return false; }
 		}
-// jmarshall: AAS 1.08
 		else if ( token == "generateAllFaces" ) {
 			if ( !ParseBool( src, generateAllFaces ) ) { return false; }
 		}
 		else if ( token == "generateTacticalFeatures" ) {
 			if ( !ParseBool( src, generateTacticalFeatures ) ) { return false; }
 		}
-// jmarshall end
 		else if ( token == "writeBrushMap" ) {
 			if ( !ParseBool( src, writeBrushMap ) ) { return false; }
 		}
@@ -567,10 +556,8 @@ bool idAASSettings::WriteToFile( idFile *fp ) const {
 	fp->WriteFloatString( "\tplayerFlood = %d\n", playerFlood );
 	fp->WriteFloatString( "\tallowSwimReachabilities = %d\n", allowSwimReachabilities );
 	fp->WriteFloatString( "\tallowFlyReachabilities = %d\n", allowFlyReachabilities );
-// jmarshall - AAS 1.08
 	fp->WriteFloatString( "\tgenerateAllFaces = %d\n", generateAllFaces );
 	fp->WriteFloatString( "\tgenerateTacticalFeatures = %d\n", generateTacticalFeatures );
-// jmarshall end
 	fp->WriteFloatString( "\tfileExtension = \"%s\"\n", fileExtension.c_str() );
 	fp->WriteFloatString( "\tgravity = (%f %f %f)\n", gravity.x, gravity.y, gravity.z );
 	fp->WriteFloatString( "\tmaxStepHeight = %f\n", maxStepHeight );
@@ -610,8 +597,7 @@ bool idAASSettings::ValidForBounds( const idBounds &bounds ) const {
 idAASSettings::ValidEntity
 ============
 */
-// jmarshall: needFlyReachabilities
-bool idAASSettings::ValidEntity( const char *classname, bool* needFlyReachabilities) const {
+bool idAASSettings::ValidEntity( const char *classname, bool *needFlyReachabilities ) const {
 	idStr			use_aas;
 	idVec3			size;
 	idBounds		bounds;
@@ -1268,12 +1254,10 @@ bool idAASFileLocal::ParseAreas( idLexer &src ) {
 		area.numFaces = src.ParseInt();
 		area.cluster = src.ParseInt();
 		area.clusterAreaNum = src.ParseInt();
-// jmarshall - AAS 1.08 
 		if ( hasTacticalFeatures ) {
 			area.numFeatures = src.ParseInt();
 			area.firstFeature = src.ParseInt();
 		}
-// jmarshall end
 		area.firstMarker = NULL;
 		if ( !src.ExpectTokenString( ")" ) ) {
 			return false;

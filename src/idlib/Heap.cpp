@@ -1974,8 +1974,6 @@ void Mem_Init( void ) {
 // jnewquist: Tag scope and callees to track allocations using "new".
 	MEM_SCOPED_TAG(tag,MA_DEFAULT);
 // RAVEN END
-	//mem_heap = new idHeap;
-	//Mem_ClearFrameStats();
 }
 
 /*

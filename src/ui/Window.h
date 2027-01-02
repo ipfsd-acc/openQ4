@@ -187,7 +187,7 @@ public:
 		ON_ACTIONRELEASE,
 		ON_ENTER,
 		ON_ENTERRELEASE,
-// jmarshall - quake 4 guis
+		// Quake 4 window script events
 		ON_BACKACTION,
 		ON_TABRELEASE,
 		ON_GAINFOCUS,
@@ -206,7 +206,6 @@ public:
 		ON_JOYBUTTON1,
 		ON_JOYBUTTON2,
 		ON_JOYBACKBUTTON,
-// jmarshall end
 		SCRIPT_COUNT
 	};
 
@@ -290,9 +289,7 @@ public:
 	bool Contains(const idRectangle &sr, float x, float y);
 	const char *GetName() { return name; };
 
-// jmarshall - quake 4 gui
-	void ClearTransitions(void) { transitions.Clear(); }
-// jmarshall end
+	void ClearTransitions() { transitions.Clear(); }
 
 	virtual bool Parse(idParser *src, bool rebuild = true);
 	virtual const char *HandleEvent(const sysEvent_t *event, bool *updateVisuals);
@@ -345,9 +342,7 @@ public:
 	void FixupParms();
 	void GetScriptString(const char *name, idStr &out);
 	void SetScriptParams();
-// jmarshall - gui crash.
-	bool HasOps() {	return (numOps > 0); };
-// jmarshall end
+	bool HasOps() const { return numOps > 0; }
 	float EvalRegs(int test = -1, bool force = false);
 	void StartTransition();
 	void AddTransition(idWinVar *dest, idVec4 from, idVec4 to, int time, float accelTime, float decelTime);
@@ -495,30 +490,15 @@ protected:
 	bool		alwaysThink;
 	idWinRectangle rect;				// overall rect
 	idWinVec4	backColor;
-	idWinFloatPtr	backColor_r;
-	idWinFloatPtr	backColor_g;
-	idWinFloatPtr	backColor_b;
-	idWinFloatPtr	backColor_w;
+	idWinFloatPtr	backColorChannels[4];
 	idWinVec4	matColor;
-	idWinFloatPtr	matColor_r;
-	idWinFloatPtr	matColor_g;
-	idWinFloatPtr	matColor_b;
-	idWinFloatPtr	matColor_w;
+	idWinFloatPtr	matColorChannels[4];
 	idWinVec4	foreColor;
-	idWinFloatPtr	foreColor_r;
-	idWinFloatPtr	foreColor_g;
-	idWinFloatPtr	foreColor_b;
-	idWinFloatPtr	foreColor_w;
+	idWinFloatPtr	foreColorChannels[4];
 	idWinVec4	hoverColor;
-	idWinFloatPtr	hoverColor_r;
-	idWinFloatPtr	hoverColor_g;
-	idWinFloatPtr	hoverColor_b;
-	idWinFloatPtr	hoverColor_w;
+	idWinFloatPtr	hoverColorChannels[4];
 	idWinVec4	borderColor;
-	idWinFloatPtr	borderColor_r;
-	idWinFloatPtr	borderColor_g;
-	idWinFloatPtr	borderColor_b;
-	idWinFloatPtr	borderColor_w;
+	idWinFloatPtr	borderColorChannels[4];
 	idWinFloat	textScale;
 	idWinFloat	rotate;
 	idWinStr	text;
@@ -592,12 +572,10 @@ protected:
 	idList<idTransitionData> transitions;
 
 	static bool registerIsTemporary[MAX_EXPRESSION_REGISTERS]; // statics to assist during parsing
-// jmarshall - gui crash
 	// Recursive conditional parsing retains pointers to earlier operations.
 	// Grow only as needed, without invalidating those pointers on append.
 	std::deque<wexpOp_t> ops;
 	int numOps;
-// jmarshall end
 	idList<float> expressionRegisters;
 	idList<wexpOp_t> *saveOps;			   	// evaluate to make expressionRegisters
 	idList<rvNamedEvent*>		namedEvents;		//  added named events

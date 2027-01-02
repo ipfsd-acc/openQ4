@@ -16,6 +16,216 @@ still needs confirmation on Apple hardware.
 protocol 2.42 and render demo v14 do not interoperate with 0.14.1. Its
 player-facing notes are [releases/v0.15.0.md](releases/v0.15.0.md).
 
+## Unreleased — UI Quake4Doom leftovers replaced (CORE-21)
+
+Stage 6 of replacing Quake4Doom-derived code. Rewrites the remaining
+Quake4Doom-derived classic GUI code and clears all `39` `jmarshall` comments
+across `11` files in `src/ui/`. Nothing changes for players or mod/module
+compatibility.
+
+- **Window variables, color channels and offset safety:** clean-room rewrite of
+  `idWinFloatPtr` (`src/ui/Winvar.h`) backed by bounds-checked
+  `idWinVec4::ComponentPtr` with `IsFinite`/`SanitizeNonFinite` overrides;
+  replaced the `20` scalar color-channel fields (`backColor_r`..`borderColor_w`)
+  on `idWindow` with five 4-element `idWinFloatPtr` arrays preserving exact
+  layout and savegame transition field indices (`src/ui/Window.{h,cpp}`,
+  updating test doubles in `tools/tests/native/GuiInitialSaveStateTest.cpp` and
+  `tools/tests/ui_legacy_expression.py`); and replaced null-pointer UB offset
+  casts in `idWindow::GetWinVarOffset`, `idSimpleWindow::GetWinVarOffset`,
+  `idWindow::TransitionFieldOffset` and `idWindow::FixupTransitions` with
+  pointer-difference byte offsets.
+- **GUI script commands and window cleanup:** clean-room rewrites of
+  `Script_Transition`, `Script_NamedEvent`, `Script_StopTransitions`,
+  `Script_ConsoleCmd`, `Script_ResetVideo` and `Script_NonInteractive`
+  (`src/ui/GuiScript.cpp`), `idWindow::Transition` and `defineicon` parsing
+  (`src/ui/Window.cpp`), `idSimpleWindow::ResetCinematics`
+  (`src/ui/SimpleWindow.{h,cpp}`), `idUserInterfaceLocal::SetInteractive`
+  (`src/ui/UserInterface.{h,cpp}`, `UserInterfaceLocal.h`), and minor parser
+  cleanups in `ListWindow.cpp` and `RenderWindow.cpp`; dropped the dead debug
+  no-op in `idWindow::SetInitialState`.
+- **Comment hygiene:** removed all `39` remaining `jmarshall` comments in
+  `src/ui/` (`0` remain outside `src/renderer/` and `src/bse/`; repo-wide count
+  dropped from `96` in `21` files to `57` in `15` files).
+- **Unchanged:** network protocol, savegame format, `GAME_API_VERSION` (76),
+  `RENDER_API_VERSION` (50), `idUserInterface` / `idUserInterfaceManager`
+  vtables, gameplay behavior, and credits.
+- **Checked:** Windows x64 debug builds, links and stages (`1,317` targets, `0`
+  warnings), passes `59 / 59` targeted Windows native Meson UI/save/restore/game
+  tests and `44 / 44` Python UI/savegame/portability contract suites (including
+  mutation suites); WSL2 Ubuntu Linux x64 GCC 13 builds `openQ4-client_x64`
+  (`194 MiB`) and `openQ4-ded_x64` (`115 MiB`) with `0` new warnings in any
+  modified `src/ui/` file; staged `.install/` passes
+  `windows_dedicated_server_smoke.py` (`3.81 s`), a live stock-UI
+  (`+set ui_retained 0`) OpenGL `game/airdefense1` save/reload smoke (`exit 0`,
+  `0` GUI/transition/restore errors), `bse_lifecycle_runtime.py` on both OpenGL
+  and Vulkan, and `game_mode_switch_smoke.py` (`154.6 s`, SP/MP/SP). macOS,
+  Android, Linux ARM64 and GLES builds are left to CI.
+
+## Unreleased — Engine-core Quake4Doom leftovers replaced (CORE-21)
+
+Stage 5 of replacing Quake4Doom-derived code. Rewrites the remaining
+non-UI/non-renderer/non-BSE Quake4Doom-derived helpers and clears all `85`
+`jmarshall` comments across `25` source files in `src/framework/`, `src/sound/`,
+`src/aas/`, `src/cm/`, `src/idlib/`, `src/sys/`, `src/imagetools/` and
+`src/tools/compilers/`. Nothing changes for players or mod/module compatibility.
+
+- **Framework, parser and system helpers rewritten:** clean-room rewrites of
+  `idDeclManagerLocal::ParseGuides` and normalized Raven decl lookups
+  (`src/framework/DeclManager.cpp`, `src/framework/declManager.h`),
+  `idFile::ReadVec5`/`WriteVec5` (`src/framework/File.{h,cpp}`),
+  `idAsyncServer::AllocOpenClientSlotForAI` and bot/timeout network helpers
+  (`src/framework/async/AsyncServer.{h,cpp}`, `MsgChannel.cpp`,
+  `NetworkSystem.h`), Raven comma-mode `idParser::Parse1DMatrix`
+  (`src/idlib/Parser.cpp`, `src/idlib/precompiled.h`), and
+  `Sys_IsGameWindowFocused` (`src/sys/win32/win_main.cpp`,
+  `src/sys/sys_public.h`).
+- **Sound, collision and image-program cleanup:** clean-room rewrites of Quake 4
+  sound shader keywords (`src/sound/snd_shader.cpp`) and
+  `GetSoundWorldFromId`/`FreeSoundEmitter` (`src/sound/snd_system.cpp`,
+  `src/sound/sound.h`), shared `CM_ResolveTraceMaterialType` and null-model
+  `FatalError` hygiene (`src/cm/CollisionModel.h`,
+  `CollisionModel_{translate,contents,rotate}.cpp`), and normal-Z clamp plus
+  `downsize` image-program handling (`src/imagetools/Image_program.cpp`,
+  updating `tools/tests/stock_media_fallbacks.py` to slice `downsize` via
+  `function_body(...)`).
+- **Comment hygiene:** removed or rewrote all `85` remaining `jmarshall`
+  comments across those eight directories (including `Console.cpp`,
+  `Session.cpp`, `AASFile.{h,cpp}`, and `dmap/output.cpp`), dropping repo-wide
+  `jmarshall` markers from `181` in `41` files to `96` in `21` files.
+- **Unchanged:** network protocol, savegame format, `GAME_API_VERSION` (76),
+  `RENDER_API_VERSION` (50), gameplay behavior, and credits.
+- **Checked:** Windows x64 debug builds, links and stages with `0` warnings,
+  passes `156 / 156` fast Python contract checks covering all modified
+  directories and `26 / 26` targeted Windows native Meson tests; WSL2 Ubuntu
+  Linux x64 GCC 13 builds `openQ4-client_x64` (`194 MiB`), `openQ4-ded_x64`
+  (`115 MiB`) and `openq4-cm-real-parallel-test` (`0` new warnings in modified
+  files) and passes `openq4-cm-real-parallel` (`0.04 s`); staged `.install/`
+  passes `windows_dedicated_server_smoke.py` (`7.55 s`), a live 4-bot
+  `mp/q4dm1` dedicated smoke, `game_mode_switch_smoke.py` (SP/MP/SP), and
+  `bse_lifecycle_runtime.py` on both OpenGL and Vulkan. macOS, Android, Linux
+  ARM64 and GLES builds are left to CI.
+
+## Unreleased — Game module Quake4Doom leftovers removed (CORE-21)
+
+Stage 4 of replacing Quake4Doom-derived code. Clears the remaining
+Quake4Doom-derived helpers, dead symbols and `jmarshall` comment markers across
+`src/game/`. Nothing changes for players or mod/module compatibility.
+
+- **Dead game-side symbols removed:** dropped unused `class rvmBot;` forward
+  declaration (`src/game/Game_local.h`) and unused `idPlayer::IsBot()` virtual
+  (`src/game/Player.h`), and restored `idAASLocal::ShowArea` and
+  `DefaultSearchBounds` to private non-virtual helpers matching the Quake 4 SDK
+  (`src/game/ai/AAS.h`, `src/game/ai/AAS_local.h`).
+- **Game render pipeline cleanup:** refactored `src/game/Game_render.cpp` and
+  `src/game/Game_local.{h,cpp}` onto `openq4GameRenderState_t`,
+  `InitGameRenderPipeline`, `ResizeGameRenderTargets`, and shared persistent-2D
+  image-option and target-clear helpers while keeping every renderer/post-AA/VR
+  contract field unchanged.
+- **Comment hygiene:** updated or removed all `37` remaining `jmarshall`
+  comments in `src/game/` (`0` remain in `src/game/`).
+- **Unchanged:** network protocol, savegame format, `GAME_API_VERSION` (76),
+  `RENDER_API_VERSION` (50), gameplay behavior, and credits.
+- **Checked:** Windows x64 debug builds, links and stages (`358` incremental
+  targets, `0` warnings), passes `62 / 62` targeted Windows native Meson tests
+  (game, restore, MP, Horde, splitscreen, bots, AAS, physics and VR) and
+  `116 / 116` Python contract checks covering all modified `src/game/` files;
+  WSL2 Ubuntu Linux x64 GCC 13 builds `game_x64.so` (`119 MiB`, `0` warnings in
+  modified files); staged `.install/` passes
+  `windows_dedicated_server_smoke.py`, `game_mode_switch_smoke.py` (SP/MP/SP),
+  and `bse_lifecycle_runtime.py` on both OpenGL and Vulkan. macOS, Android,
+  Linux ARM64 and GLES builds are left to CI.
+
+## Unreleased — Unused Quake4Doom module interface entries retired (CORE-21)
+
+Stage 3 of replacing Quake4Doom-derived code. Retires eight unused virtual
+entries left over from Quake4Doom across the game, network, collision model
+and renderer module interfaces in one coordinated ABI bump. Engine binaries,
+`game_<arch>`, and renderer modules (`renderer-gl_<arch>`, `renderer-vk_<arch>`,
+`renderer-gles_<arch>`) must come from the same build (`GAME_API_VERSION` 76,
+`RENDER_API_VERSION` 50); players updating an installation together see no
+gameplay or savegame changes.
+
+- **Retired interface slots:** `idGame::GetRandomBotName`,
+  `idNetworkSystem::ServerSetBotUserCommand` (and its dead
+  `idAsyncServer::ServerSetBotUserCommand` helper),
+  `idNetworkSystem::ServerSetBotUserName`,
+  `idCollisionModelManager::GetNumInlinedProcClipModels`,
+  `idCollisionModelManager::GetCollisionModel( int )` (replaced inside
+  `idCollisionModelManagerLocal::SpeedTest` by a bounds-checked `models`
+  lookup), `idCollisionModelManager::PointContents` (and its dead private
+  `TransformedPointContents` helper; `CollisionModelRealParallelTest` now
+  exercises point contents through the SDK `Contents(..., nullptr, ...)` fast
+  path), `idRenderSystem::FindImage`, and `idRenderSystem::ResizeImage`.
+- **Module ABI versions:** `GAME_API_VERSION` raised from `75` to `76` and
+  `RENDER_API_VERSION` raised from `49` to `50`; all `14` contract tests that
+  pin either version are updated.
+- **Unchanged:** network protocol, savegame format, gameplay behavior, and
+  credits.
+- **Checked:** Windows x64 debug builds, links and stages (`1,345` targets,
+  `0` warnings), passes `411 / 411` Windows Meson tests and `148 / 148` Python
+  ABI/module/renderer/bot/multithreading/portability contract checks; WSL2
+  Ubuntu Linux x64 GCC 13 builds all `2,069` targets (`openQ4-client_x64`,
+  `openQ4-ded_x64`, `game_x64.so`, `renderer-gl_x64.so`, `renderer-vk_x64.so`,
+  `openq4-cm-real-parallel-test`) with `0` new warnings in touched files and
+  passes `openq4-cm-real-parallel` (`0.04 s`); staged `.install/` passes
+  `windows_dedicated_server_smoke.py`, a live `mp/q4dm1` dedicated 4-bot smoke,
+  `game_mode_switch_smoke.py` (SP/MP/SP), and `bse_lifecycle_runtime.py` on
+  both OpenGL and Vulkan. macOS, Android, Linux ARM64 and GLES builds are left
+  to CI.
+
+## Unreleased — Quake4Doom-derived decl and collision model files replaced (CORE-21)
+
+Stage 2 of replacing Quake4Doom-derived code. Replaces five small live engine
+source files from scratch against the Quake 4 SDK, retail asset behavior and
+openQ4's hardening invariants. Nothing changes for players.
+
+- **Files replaced:** `src/cm/CollisionModel.cpp`,
+  `src/framework/DeclMatType.cpp`, `src/framework/DeclPlayerModel.cpp`,
+  `src/framework/DeclLipSync.cpp` and `src/framework/DeclPlayback.cpp`.
+- **Preserved openQ4 improvements:** per-tint lookup memoization and overflow-checked
+  `.hit` cache loading for hit material maps, `idSuppressPlayerModelMediaCaching`
+  for fast main-menu dropdowns, stable polygon feature ID lookup and LP64-safe
+  `ModelInfo` formatting, duplicate-timestamp and zero-duration guards in
+  playback recording/finishing, and zero C++20 enum-bitwise warnings.
+- **Unchanged:** network protocol, save version, game/renderer module API
+  versions and credits.
+- **Checked:** Windows x64 debug builds, stages and passes `5 / 5` targeted
+  native Meson tests and `7 / 7` targeted Python contract/portability checks;
+  WSL2 Linux x64 builds client/dedicated/`openq4-cm-real-parallel-test` and
+  passes `openq4-cm-real-parallel`; staged `.install/` passes
+  `windows_dedicated_server_smoke.py`, `game_mode_switch_smoke.py` (SP/MP/SP),
+  `writeDeclFile` + `checkDecls`, and a live `game/medlabs` OpenGL audit
+  parsing all `21 / 21` `materialType` and `14 / 14` `playback` decls plus
+  `collisionModelInfo 0`, `playerModel` and `lipSync` decls with `0` errors.
+  macOS, Android, Linux ARM64 and GLES builds are left to CI.
+
+## Unreleased — Dead Quake4Doom code removed (CORE-21)
+
+Stage 1 of replacing the code openQ4 took from Quake4Doom. It removes what
+nothing uses, about 4,000 lines. Nothing changes for players.
+
+- **How it was chosen.** A function went only if no Windows x64 binary can reach
+  it, Quake4Doom wrote it, and no other platform, renderer or disabled build path
+  names it. Unused functions from id, Raven or Doom 3 BFG stay.
+- **Files removed:** the obstacle-avoidance and AAS avoid-location and find-cover
+  callback sources in `src/game/ai/`, and `src/renderer/qgl_linked.h`. The
+  cvars `aas_showObstacleAvoidance` and `aas_skipObstacleAvoidance`, which
+  nothing read, went with them.
+- **Code removed:** three unused BSE envelope classes, unused BSE, entity, player,
+  clip, math, string, parser and renderer helpers, and commented-out code.
+- **Unchanged:** the network protocol, the save version, the game and renderer
+  interface versions, and the credits.
+- **Checked:** Windows x64 debug builds, stages and passes `375 / 375` native
+  Meson tests; WSL2 Ubuntu Linux x64 builds (`2,651` targets, GL + Vulkan) and
+  passes `376 / 376` native tests; `game_mode_switch_smoke.py` (SP/MP/SP) and
+  `bse_lifecycle_runtime.py` (OpenGL and Vulkan) pass against staged `.install/`.
+  `610 / 610` CI Python checks pass (including `docs_link_integrity.py`
+  standalone; the 22nd mutant of `ui_settings_effect_journal.py` finished
+  standalone in `91.3 s` after the 1,800 s wrapper cap). macOS, Android, Linux
+  ARM64 and GLES builds are left to CI;
+  [CORE-21](roadmap/engine-and-tools.md#core-task-evidence-and-acceptance) lists
+  the full results and next steps.
+
 ## Unreleased — Steam Frame through Lepton
 
 Developers can now build a standalone [Steam Frame APK](android-build.md#steam-frame-through-lepton)

@@ -1602,33 +1602,6 @@ void idClip::DrawClipSectors( void ) const {
 
 /*
 ============
-idClip::PointContents
-============
-*/
-int idClip::PointContents(const idVec3 p)
-{
-	int contents = -1;
-
-	contents = collisionModelManager->Contents( p, NULL, mat3_identity, -1, world, vec3_origin, mat3_identity );
-	if (contents > 0)
-	{
-		return contents;
-	}
-
-	//for (int i = 0; i < collisionModelManager->GetNumInlinedProcClipModels(); i++)
-	//{
-	//	idCollisionModel* cm = collisionModelManager->GetCollisionModel(i + 1);
-	//	if (cm == NULL)
-	//		continue;
-	//
-	//	contents = collisionModelManager->PointContents(p, cm);
-	//}
-
-	return contents;
-}
-
-/*
-============
 idClip::RoundedSectorCoords
 
 openQ4: the multiplayer mode keeps Raven's rounded clip sector coordinates;

@@ -73,7 +73,7 @@ def test_images_try_authored_media_before_shape_compatible_stock_fallbacks() -> 
     ):
         if missing not in awakening or replacement not in awakening:
             raise AssertionError('Awakening image fallback missing or unscoped')
-    downsize = image_program.split('if (!token.Icmp("downsize")) {', 1)[1].split('// jmarshall end', 1)[0]
+    downsize = function_body(image_program, 'if ( token.Icmp( "downsize" ) == 0 ) {')
     if 'const bool loaded = R_ParseImageProgram_r' not in downsize or 'return loaded;' not in downsize:
         raise AssertionError('downsize hides a missing source from fallback selection')
 

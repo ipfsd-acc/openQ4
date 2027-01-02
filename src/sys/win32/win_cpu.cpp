@@ -183,64 +183,6 @@ static bool HasSSE3(void) {
 
 /*
 ================
-CPUCount
-
-	logicalNum is the number of logical CPU per physical CPU
-	physicalNum is the total number of physical processor
-	returns one of the HT_* flags
-================
-*/
-#define HT_NOT_CAPABLE				0
-#define HT_ENABLED					1
-#define HT_DISABLED					2
-#define HT_SUPPORTED_NOT_ENABLED	3
-#define HT_CANNOT_DETECT			4
-
-int CPUCount(int& logicalNum, int& physicalNum) {
-	logicalNum = 4;
-	physicalNum = 4;
-	return 1;
-}
-
-#if defined( _M_IX86 ) || defined( __i386__ )
-
-/*
-================
-HasHTT
-================
-*/
-static bool HasHTT(void) {
-	unsigned regs[4];
-	int logicalNum, physicalNum, HTStatusFlag;
-
-	// get CPU feature bits
-	CPUID(1, regs);
-
-	// bit 28 of EDX denotes HTT existence
-	if (!(regs[_REG_EDX] & (1 << 28))) {
-		return false;
-	}
-
-	HTStatusFlag = CPUCount(logicalNum, physicalNum);
-	if (HTStatusFlag != HT_ENABLED) {
-		return false;
-	}
-	return true;
-}
-
-/*
-================
-HasHTT
-================
-*/
-static bool HasDAZ(void) {
-	return false;
-}
-
-#endif
-
-/*
-================
 Sys_GetCPUId
 ================
 */

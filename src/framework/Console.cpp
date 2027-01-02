@@ -1511,9 +1511,7 @@ void idConsoleLocal::LoadGraphics() {
 	if ( retainedLayout.valid ) {
 		retainedLayout.valid = false;
 	}
-// jmarshall
 	charSetShader = declManager->FindMaterial( "fonts/english/bigchars" );
-// jmarshall end
 	whiteShader = declManager->FindMaterial( "_white" );
 	consoleShader = declManager->FindMaterial( "console" );
 	if ( charSetShader != NULL ) {

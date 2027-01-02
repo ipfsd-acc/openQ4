@@ -1461,10 +1461,6 @@ void idImage::ActuallyLoadImage( bool fromBackEnd ) {
 		opts.colorFormat = (textureColor_t)header.colorFormat;
 		opts.format = (textureFormat_t)header.format;
 		opts.textureType = (textureType_t)header.textureType;
-		//if ( cvarSystem->GetCVarBool( "fs_buildresources" ) ) {
-		//	// for resource gathering write this image to the preload file for this map
-		//	fileSystem->AddImagePreload( GetName(), filter, repeat, usage, cubeFiles );
-		//}
 	} else {
 		idScopedImageLoadPhase decodePhase( imageLoadPhaseTimings.decodeMsec, imageLoadPhaseTimings.decodeCount );
 		im.Clear();
@@ -1781,8 +1777,6 @@ static bool R_BindTextureToUnit( int texUnit, GLenum target, GLuint texture ) {
 }
 
 void idImage::Bind() {
-
-	//	RENDERLOG_PRINTF( "idImage::Bind( %s )\n", GetName() );
 
 		// load the image if necessary (FIXME: not SMP safe!)
 	if (!IsLoaded()) {

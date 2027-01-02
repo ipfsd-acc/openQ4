@@ -994,23 +994,6 @@ static void BuildOptTriangles( optIsland_t *island ) {
 			continue;
 		}
 
-#if 0
-if ( dmapGlobals.drawflag && ov == (optVertex_t *)0x1845a60 ) {
-for ( e1 = ov->edges ; e1 ; e1 = e1Next ) {
-	glBegin( GL_LINES );
-	glColor3f( 0,1,0 );
-	glVertex3fv( e1->v1->pv.ToFloatPtr() );
-	glVertex3fv( e1->v2->pv.ToFloatPtr() );
-	glEnd();
-	glFlush();
-	if ( e1->v1 == ov ) {
-		e1Next = e1->v1link;
-	} else if ( e1->v2 == ov ) {
-		e1Next = e1->v2link;
-	}
-}
-}
-#endif
 		for ( e1 = ov->edges ; e1 ; e1 = e1Next ) {
 			if ( e1->v1 == ov ) {
 				second = e1->v2;

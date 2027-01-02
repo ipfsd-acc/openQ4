@@ -327,89 +327,63 @@ static bool GuiScript_ReadTransitionOperand( const idGSWinVar &parm, idVec4 &val
 Script_Transition
 =========================
 */
-void Script_Transition(idWindow *window, idList<idGSWinVar> *src) {
-	// transitions always affect rect or vec4 vars
-	if (window && src && src->Num() >= 4) {
-		idWinRectangle *rect = NULL;
-		idWinVec4 *vec4 = dynamic_cast<idWinVec4*>((*src)[0].var);
-		// 
-		//  added float variable
-		idWinFloat* val = NULL;
-		idWinFloatPtr* valp = NULL;
-		// 
-		if (vec4 == NULL) {
-			rect = dynamic_cast<idWinRectangle*>((*src)[0].var);
-			// 
-			//  added float variable					
-			if ( NULL == rect ) {
-				val = dynamic_cast<idWinFloat*>((*src)[0].var);
-			}
-			// 
-		}
+void Script_Transition( idWindow *window, idList<idGSWinVar> *src ) {
+	if ( window == NULL || src == NULL || src->Num() < 4 ) {
+		return;
+	}
 
-		if (val == NULL) {
-			valp = dynamic_cast<idWinFloatPtr*>((*src)[0].var);
-		}
+	idWinVar *target = (*src)[0].var;
+	idWinVec4 *vec4Target = dynamic_cast<idWinVec4 *>( target );
+	idWinRectangle *rectTarget = ( vec4Target == NULL ) ? dynamic_cast<idWinRectangle *>( target ) : NULL;
+	idWinFloat *floatTarget = ( vec4Target == NULL && rectTarget == NULL ) ? dynamic_cast<idWinFloat *>( target ) : NULL;
+	idWinFloatPtr *channelTarget = ( vec4Target == NULL && rectTarget == NULL && floatTarget == NULL )
+		? dynamic_cast<idWinFloatPtr *>( target ) : NULL;
 
-		idVec4 from = vec4_zero;
-		idVec4 to = vec4_zero;
-		const bool hasFrom = GuiScript_ReadTransitionOperand( (*src)[1], from );
-		const bool hasTo = GuiScript_ReadTransitionOperand( (*src)[2], to );
-		idWinStr *timeStr = dynamic_cast<idWinStr*>((*src)[3].var);
-		// 
-		//  added float variable					
-		if (!((vec4 || rect || val || valp) && hasFrom && hasTo && timeStr)) {
-			// 
-			common->Warning("Bad transition in gui %s in window %s\n", window->GetGui()->GetSourceFile(), window->GetName());
-			return;
+	idVec4 from = vec4_zero;
+	idVec4 to = vec4_zero;
+	const bool hasFrom = GuiScript_ReadTransitionOperand( (*src)[1], from );
+	const bool hasTo = GuiScript_ReadTransitionOperand( (*src)[2], to );
+	idWinStr *timeStr = dynamic_cast<idWinStr *>( (*src)[3].var );
+
+	if ( !( ( vec4Target != NULL || rectTarget != NULL || floatTarget != NULL || channelTarget != NULL ) &&
+		hasFrom && hasTo && timeStr != NULL ) ) {
+		common->Warning( "Bad transition in gui %s in window %s\n", window->GetGui()->GetSourceFile(), window->GetName() );
+		return;
+	}
+
+	const int duration = atoi( *timeStr );
+	float accel = 0.0f;
+	float decel = 0.0f;
+	if ( src->Num() > 4 ) {
+		idWinStr *accelArg = dynamic_cast<idWinStr *>( (*src)[4].var );
+		idWinStr *decelArg = ( src->Num() > 5 ) ? dynamic_cast<idWinStr *>( (*src)[5].var ) : NULL;
+		if ( accelArg != NULL ) {
+			accel = static_cast<float>( atof( *accelArg ) );
 		}
-		int time = atoi(*timeStr);
-		float ac = 0.0f;
-		float dc = 0.0f;
-		if (src->Num() > 4) {
-			idWinStr *acv = dynamic_cast<idWinStr*>((*src)[4].var);
-			idWinStr *dcv = (src->Num() > 5) ? dynamic_cast<idWinStr*>((*src)[5].var) : NULL;
-			if (acv) {
-				ac = atof(*acv);
-			}
-			if (dcv) {
-				dc = atof(*dcv);
-			}
+		if ( decelArg != NULL ) {
+			decel = static_cast<float>( atof( *decelArg ) );
 		}
-				
-		if (vec4) {
-			vec4->SetEval(false);
-			window->AddTransition(vec4, from, to, time, ac, dc);
-			// 
-			//  added float variable					
-		} else if ( val ) {
-			val->SetEval ( false );
-			window->AddTransition(val, from, to, time, ac, dc);
-			// 
+	}
+
+	target->SetEval( false );
+	if ( channelTarget != NULL ) {
+		idWinVec4 *ownerVec = channelTarget->GetOwnerVec4();
+		if ( ownerVec != NULL ) {
+			ownerVec->SetEval( false );
 		}
-		else if (valp) {
-			valp->SetEval(false);
-			idWinVec4* owner = valp->GetOwnerVec4();
-			if ( owner ) {
-				owner->SetEval( false );
-			}
-			window->AddTransition(valp, from, to, time, ac, dc);
-			// 
-		} else {
-			rect->SetEval(false);
-			window->AddTransition(rect, from, to, time, ac, dc);
-		}
-		window->StartTransition();
-		if ( gui_debugScript.GetInteger() > 2 ) {
-			const char *varName = (*src)[0].var ? (*src)[0].var->GetName() : "<null>";
-			common->Printf( "GUI: transition %s from=%s to=%s time=%d ac=%.3f dc=%.3f (caller=%s gui=%s)\n",
-				varName,
-				from.ToString(),
-				to.ToString(),
-				time, ac, dc,
-				window ? window->GetName() : "<null>",
-				window && window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>" );
-		}
+	}
+	window->AddTransition( target, from, to, duration, accel, decel );
+	window->StartTransition();
+
+	if ( gui_debugScript.GetInteger() > 2 ) {
+		const char *varName = ( target != NULL ) ? target->GetName() : "<null>";
+		common->Printf( "GUI: transition %s from=%s to=%s time=%d ac=%.3f dc=%.3f (caller=%s gui=%s)\n",
+			varName,
+			from.ToString(),
+			to.ToString(),
+			duration, accel, decel,
+			window->GetName(),
+			window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>" );
 	}
 }
 
@@ -437,72 +411,6 @@ struct GuiNamedEventDepthScope {
 };
 }
 
-// jmarshall - Quake 4 gui implementation
-void Script_NamedEvent(idWindow* window, idList<idGSWinVar>* src) {
-	if (!src || src->Num() < 1) {
-		return;
-	}
-	idWinStr* parm = dynamic_cast<idWinStr*>((*src)[0].var);
-	if (!parm) {
-		return;
-	}
-	if ( guiNamedEventDepth == 0 ) {
-		guiNamedEventBudget = GUI_NAMED_EVENT_BUDGET;
-	}
-	if ( guiNamedEventDepth >= GUI_MAX_NAMED_EVENT_DEPTH || --guiNamedEventBudget < 0 ) {
-		// a cycle in a per-frame handler hits this every frame: report the first few
-		static int reported = 0;
-		if ( reported++ < 8 ) common->Warning( "GUI %s: namedEvent '%s' nested more than %d deep or raised too many events; ignored",
-			window && window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>", parm->c_str(), GUI_MAX_NAMED_EVENT_DEPTH );
-		return;
-	}
-	GuiNamedEventDepthScope depthScope;
-	idStr parmStr = parm->c_str();
-
-	if (gui_debugScript.GetInteger() > 1) {
-		common->Printf("GUI: namedEvent '%s' (caller=%s gui=%s)\n",
-			parm->c_str(),
-			window ? window->GetName() : "<null>",
-			window && window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>");
-	}
-
-	int p = idStr::FindText(parm->c_str(), "::");
-	if (p <= 0)
-	{
-		if ( window && window->GetGui() ) {
-			window->GetGui()->HandleNamedEvent( parm->c_str() );
-		} else if ( window ) {
-			window->RunNamedEvent( parm->c_str() );
-		}
-	}
-	else
-	{
-		idStr windowName = parmStr.Mid(0, p);
-		idStr varName = parmStr.Mid(p + 2, parmStr.Length() - (p + 2));
-
-		drawWin_t* childWindow = NULL;
-		if ( window && window->GetGui() && window->GetGui()->GetDesktop() ) {
-			childWindow = window->GetGui()->GetDesktop()->FindChildByName( windowName );
-		} else if ( window ) {
-			childWindow = window->FindChildByName( windowName );
-		}
-		if (childWindow && childWindow->win)
-		{
-			childWindow->win->RunNamedEvent(varName);
-		}
-		else
-		{
-			static idCVar *guiDebugVar = NULL;
-			if ( guiDebugVar == NULL && cvarSystem != NULL ) {
-				guiDebugVar = cvarSystem->Find( "gui_debug" );
-			}
-			if ( guiDebugVar != NULL && guiDebugVar->GetBool() ) {
-				common->Warning("GUI: %s: unknown window %s for named event %s\n", window ? window->GetName() : "<null>", windowName.c_str(), varName.c_str());
-			}
-		}
-	}
-}
-
 /*
 =========================
 GuiScript_FindNamedWindow
@@ -512,8 +420,78 @@ name any window in its gui, not only the caller and its children.
 =========================
 */
 static drawWin_t *GuiScript_FindNamedWindow( idWindow *window, const char *name ) {
+	if ( window == NULL || name == NULL ) {
+		return NULL;
+	}
 	idWindow *desktop = window->GetGui() ? window->GetGui()->GetDesktop() : NULL;
 	return desktop ? desktop->FindChildByName( name ) : window->FindChildByName( name );
+}
+
+/*
+=========================
+Script_NamedEvent
+=========================
+*/
+void Script_NamedEvent( idWindow *window, idList<idGSWinVar> *src ) {
+	if ( src == NULL || src->Num() < 1 ) {
+		return;
+	}
+	idWinStr *eventArg = dynamic_cast<idWinStr *>( (*src)[0].var );
+	if ( eventArg == NULL ) {
+		return;
+	}
+
+	if ( guiNamedEventDepth == 0 ) {
+		guiNamedEventBudget = GUI_NAMED_EVENT_BUDGET;
+	}
+	if ( guiNamedEventDepth >= GUI_MAX_NAMED_EVENT_DEPTH || --guiNamedEventBudget < 0 ) {
+		// a cycle in a per-frame handler hits this every frame: report the first few
+		static int reported = 0;
+		if ( reported++ < 8 ) {
+			common->Warning( "GUI %s: namedEvent '%s' nested more than %d deep or raised too many events; ignored",
+				window && window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>", eventArg->c_str(), GUI_MAX_NAMED_EVENT_DEPTH );
+		}
+		return;
+	}
+
+	GuiNamedEventDepthScope depthScope;
+	const idStr spec( eventArg->c_str() );
+
+	if ( gui_debugScript.GetInteger() > 1 ) {
+		common->Printf( "GUI: namedEvent '%s' (caller=%s gui=%s)\n",
+			spec.c_str(),
+			window ? window->GetName() : "<null>",
+			window && window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>" );
+	}
+
+	const char *scopeSep = strstr( spec.c_str(), "::" );
+	if ( scopeSep == NULL || scopeSep == spec.c_str() ) {
+		if ( window != NULL && window->GetGui() != NULL ) {
+			window->GetGui()->HandleNamedEvent( spec.c_str() );
+		} else if ( window != NULL ) {
+			window->RunNamedEvent( spec.c_str() );
+		}
+		return;
+	}
+
+	idStr targetName;
+	targetName.Append( spec.c_str(), static_cast<int>( scopeSep - spec.c_str() ) );
+	const char *targetEvent = scopeSep + 2;
+
+	drawWin_t *targetWin = GuiScript_FindNamedWindow( window, targetName.c_str() );
+	if ( targetWin != NULL && targetWin->win != NULL ) {
+		targetWin->win->RunNamedEvent( targetEvent );
+		return;
+	}
+
+	static idCVar *guiDebugVar = NULL;
+	if ( guiDebugVar == NULL && cvarSystem != NULL ) {
+		guiDebugVar = cvarSystem->Find( "gui_debug" );
+	}
+	if ( guiDebugVar != NULL && guiDebugVar->GetBool() ) {
+		common->Warning( "GUI: %s: unknown window %s for named event %s\n",
+			window ? window->GetName() : "<null>", targetName.c_str(), targetEvent );
+	}
 }
 
 /*
@@ -521,25 +499,23 @@ static drawWin_t *GuiScript_FindNamedWindow( idWindow *window, const char *name 
 Script_StopTransitions
 =========================
 */
-void Script_StopTransitions(idWindow* window, idList<idGSWinVar>* src) {
-	if (!window || !src || src->Num() < 1) {
+void Script_StopTransitions( idWindow *window, idList<idGSWinVar> *src ) {
+	if ( window == NULL || src == NULL || src->Num() < 1 ) {
 		return;
 	}
-	idWinStr* parm = dynamic_cast<idWinStr*>((*src)[0].var);
-	if (!parm) {
+	idWinStr *targetArg = dynamic_cast<idWinStr *>( (*src)[0].var );
+	if ( targetArg == NULL ) {
 		return;
 	}
-	idStr parmStr = parm->c_str();
 
-	drawWin_t* childWindow = GuiScript_FindNamedWindow(window, parmStr);
-	if (childWindow && childWindow->win)
-	{
-		childWindow->win->ClearTransitions();
-		if (gui_debugScript.GetInteger() > 1) {
-			common->Printf("GUI: stopTransitions window=%s (caller=%s gui=%s)\n",
-				childWindow->win->GetName(),
+	drawWin_t *target = GuiScript_FindNamedWindow( window, targetArg->c_str() );
+	if ( target != NULL && target->win != NULL ) {
+		target->win->ClearTransitions();
+		if ( gui_debugScript.GetInteger() > 1 ) {
+			common->Printf( "GUI: stopTransitions window=%s (caller=%s gui=%s)\n",
+				target->win->GetName(),
 				window->GetName(),
-				window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>");
+				window->GetGui() ? window->GetGui()->GetSourceFile() : "<null>" );
 		}
 	}
 }
@@ -549,69 +525,68 @@ void Script_StopTransitions(idWindow* window, idList<idGSWinVar>* src) {
 Script_ConsoleCmd
 =========================
 */
-void Script_ConsoleCmd(idWindow* window, idList<idGSWinVar>* src) {
-	if ( !window || !window->GetGui() ||
-		 !FS_AllowGuiCommands( window->GetGui()->GetSourceFile() ) ) return;
-	if (!src || src->Num() < 1) {
+void Script_ConsoleCmd( idWindow *window, idList<idGSWinVar> *src ) {
+	if ( window == NULL || window->GetGui() == NULL ||
+		!FS_AllowGuiCommands( window->GetGui()->GetSourceFile() ) ) {
 		return;
 	}
-	idWinStr* parm = dynamic_cast<idWinStr*>((*src)[0].var);
-	if (!parm) {
+	if ( src == NULL || src->Num() < 1 ) {
 		return;
 	}
-	idStr parmStr = parm->c_str();
-	const bool logCmd = gui_debugScript.GetInteger() > 2;
-	idStr callerName;
-	idStr callerGui;
-	if ( logCmd ) {
-		callerName = window ? window->GetName() : "<null>";
-		callerGui = ( window && window->GetGui() ) ? window->GetGui()->GetSourceFile() : "<null>";
+	idWinStr *cmdArg = dynamic_cast<idWinStr *>( (*src)[0].var );
+	if ( cmdArg == NULL ) {
+		return;
 	}
 
-	cmdSystem->BufferCommandText(CMD_EXEC_NOW, parmStr.c_str());
-	if ( logCmd ) {
+	const idStr commandText( cmdArg->c_str() );
+	const bool traceCmd = gui_debugScript.GetInteger() > 2;
+	idStr callerName;
+	idStr callerGui;
+	if ( traceCmd ) {
+		callerName = window->GetName();
+		callerGui = window->GetGui()->GetSourceFile();
+	}
+
+	cmdSystem->BufferCommandText( CMD_EXEC_NOW, commandText.c_str() );
+	if ( traceCmd ) {
 		common->Printf( "GUI: consoleCmd \"%s\" (caller=%s gui=%s)\n",
-			parmStr.c_str(),
+			commandText.c_str(),
 			callerName.c_str(),
 			callerGui.c_str() );
 	}
 }
 
 /*
-===================
+=========================
 Script_ResetVideo
-===================
+=========================
 */
-void Script_ResetVideo(idWindow* window, idList<idGSWinVar>* src) {
-	if (!window || !src) {
+void Script_ResetVideo( idWindow *window, idList<idGSWinVar> *src ) {
+	if ( window == NULL || src == NULL ) {
 		return;
 	}
-	// Quake 4: with no parm, or no window of that name, the calling window resets.
-	idWinStr* parm = src->Num() > 0 ? dynamic_cast<idWinStr*>((*src)[0].var) : NULL;
-	drawWin_t* childWindow = parm ? GuiScript_FindNamedWindow(window, parm->c_str()) : NULL;
-	if (childWindow)
-	{
-		if (childWindow->win)
-		{
-			childWindow->win->ResetCinematics();
-			childWindow->win->EvalRegs(-1, true);
+
+	// Quake 4: with no argument, or if the named window is absent, reset the calling window.
+	idWinStr *targetArg = ( src->Num() > 0 ) ? dynamic_cast<idWinStr *>( (*src)[0].var ) : NULL;
+	drawWin_t *target = ( targetArg != NULL ) ? GuiScript_FindNamedWindow( window, targetArg->c_str() ) : NULL;
+	if ( target != NULL ) {
+		if ( target->win != NULL ) {
+			target->win->ResetCinematics();
+			target->win->EvalRegs( -1, true );
+		} else if ( target->simp != NULL ) {
+			target->simp->ResetCinematics();
 		}
-		else if (childWindow->simp)
-		{
-			childWindow->simp->ResetCinematics();
-		}
+		return;
 	}
-	else
-	{
-		window->ResetCinematics();
-		window->EvalRegs(-1, true);
-	}
+
+	window->ResetCinematics();
+	window->EvalRegs( -1, true );
 }
 
 /*
-===================
+=========================
 Script_VideoCompleteEvent
-===================
+=========================
 */
 void Script_VideoCompleteEvent( idWindow *window, idList<idGSWinVar> *src ) {
 	if ( src == NULL || src->Num() < 2 ) {
@@ -624,22 +599,15 @@ void Script_VideoCompleteEvent( idWindow *window, idList<idGSWinVar> *src ) {
 		return;
 	}
 
-	drawWin_t *childWindow = NULL;
-	idWindow *desktop = window->GetGui()->GetDesktop();
-	if ( desktop ) {
-		childWindow = desktop->FindChildByName( windowName->c_str() );
-	}
-	if ( childWindow == NULL ) {
-		childWindow = window->FindChildByName( windowName->c_str() );
-	}
+	drawWin_t *childWindow = GuiScript_FindNamedWindow( window, windowName->c_str() );
 	if ( childWindow == NULL ) {
 		return;
 	}
 
 	bool completed = false;
-	if ( childWindow->win ) {
+	if ( childWindow->win != NULL ) {
 		completed = childWindow->win->IsBackgroundCinematicComplete();
-	} else if ( childWindow->simp ) {
+	} else if ( childWindow->simp != NULL ) {
 		completed = childWindow->simp->IsBackgroundCinematicComplete();
 	}
 
@@ -649,21 +617,20 @@ void Script_VideoCompleteEvent( idWindow *window, idList<idGSWinVar> *src ) {
 }
 
 /*
-===================
+=========================
 Script_NonInteractive
-===================
+=========================
 */
-void Script_NonInteractive(idWindow* window, idList<idGSWinVar>* src) {
-	if ( !window || !window->GetGui() || !src ) {
+void Script_NonInteractive( idWindow *window, idList<idGSWinVar> *src ) {
+	if ( window == NULL || window->GetGui() == NULL || src == NULL ) {
 		return;
 	}
-	idWinStr* parm = src->Num() > 0 ? dynamic_cast<idWinStr*>((*src)[0].var) : NULL;
+	idWinStr *flagArg = ( src->Num() > 0 ) ? dynamic_cast<idWinStr *>( (*src)[0].var ) : NULL;
 
-	// Quake 4 GUI scripts use "nonInteractive 1" to disable input; with no
-	// parm the command disables it too.
-	window->GetGui()->SetInteractive( parm != NULL && atoi(parm->c_str()) == 0 );
+	// Quake 4 GUI scripts pass "nonInteractive 1" (or omit the argument) to disable input.
+	const bool interactive = ( flagArg != NULL && atoi( flagArg->c_str() ) == 0 );
+	window->GetGui()->SetInteractive( interactive );
 }
-// jmarshall end
 
 typedef struct {
 	const char *name;
@@ -684,14 +651,12 @@ guiCommandDef_t commandList[] = {
 	{ "setlightcolor", Script_SetLightColor, 1, 1 },
 	{ "runScript", Script_RunScript, 1, 1 },
 	{ "evalRegs", Script_EvalRegs, 0, 0 },
-// jmarshall - Quake 4 gui implementation
-	{ "namedevent", Script_NamedEvent, 1, 1},
-	{ "stoptransitions", Script_StopTransitions, 1, 1},
-	{ "consolecmd", Script_ConsoleCmd, 1, 1},
-	{ "resetVideo", Script_ResetVideo, 0, 1},
-	{ "videoCompleteEvent", Script_VideoCompleteEvent, 2, 2},
-	{ "nonInteractive", Script_NonInteractive, 0, 1}
-// jmarshall end
+	{ "namedevent", Script_NamedEvent, 1, 1 },
+	{ "stoptransitions", Script_StopTransitions, 1, 1 },
+	{ "consolecmd", Script_ConsoleCmd, 1, 1 },
+	{ "resetVideo", Script_ResetVideo, 0, 1 },
+	{ "videoCompleteEvent", Script_VideoCompleteEvent, 2, 2 },
+	{ "nonInteractive", Script_NonInteractive, 0, 1 }
 };
 
 int	scriptCommandCount = sizeof(commandList) / sizeof(guiCommandDef_t);
@@ -1107,9 +1072,7 @@ void idGuiScript::FixupParms(idWindow *win) {
 			if ( dest ) {	
 				idWindow* ownerparent;
 				idWindow* destparent;
-// jmarshall - quake 4 guis
-				if ( owner && destowner) {
-// jmarshall end
+				if ( owner != NULL && destowner != NULL ) {
 					ownerparent = owner->simp ? owner->simp->GetParent() : ( owner->win ? owner->win->GetParent() : NULL );
 					destparent  = destowner->simp ? destowner->simp->GetParent() : ( destowner->win ? destowner->win->GetParent() : NULL );
 

@@ -502,37 +502,6 @@ static int CM_PointContentsInternal( const idVec3 &p, const idCollisionModelLoca
 }
 
 /*
-================
-idCollisionModelManagerLocal::PointContents
-================
-*/
-int idCollisionModelManagerLocal::PointContents( const idVec3 p, idCollisionModel* model ) {
-	// If model is NULL, assume we are wanting the world model.
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
-	}
-
-	return CM_PointContentsInternal( p, static_cast<const idCollisionModelLocal *>( model ), 0, NULL );
-}
-
-/*
-==================
-idCollisionModelManagerLocal::TransformedPointContents
-==================
-*/
-int	idCollisionModelManagerLocal::TransformedPointContents( const idVec3 &p, idCollisionModel* model, const idVec3 &origin, const idMat3 &modelAxis ) {
-	idVec3 p_l;
-
-	// subtract origin offset
-	p_l = p - origin;
-	if ( modelAxis.IsRotated() ) {
-		p_l *= modelAxis.Transpose();
-	}
-	return idCollisionModelManagerLocal::PointContents( p_l, model );
-}
-
-
-/*
 ==================
 idCollisionModelManagerLocal::ContentsTrm
 ==================
@@ -540,8 +509,8 @@ idCollisionModelManagerLocal::ContentsTrm
 int idCollisionModelManagerLocal::ContentsTrm( trace_t *results, const idVec3 &start,
 											const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 											idCollisionModelLocal* model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
+	if ( model == NULL ) {
+		common->FatalError( "idCollisionModelManagerLocal::ContentsTrm: NULL collision model" );
 	}
 	if ( results == NULL ) {
 		return 0;
@@ -739,9 +708,8 @@ int idCollisionModelManagerLocal::Contents( const idVec3 &start,
 											idCollisionModel *model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
 	trace_t results;
 
-	// If the model is NULL then assume we are checking the world model.
-	if (model == NULL) {
-		common->FatalError("%s model passed was nullptr", __FUNCTION__);
+	if ( model == NULL ) {
+		common->FatalError( "idCollisionModelManagerLocal::Contents: NULL collision model" );
 	}
 
 	return ContentsTrm( &results, start, trm, trmAxis, contentMask, (idCollisionModelLocal *)model, modelOrigin, modelAxis );

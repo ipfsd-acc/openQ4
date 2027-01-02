@@ -5339,8 +5339,8 @@ void Cmd_SetPMCVars_f ( const idCmdArgs &args ) {
 #include "AudioGraphDebug.inl"
 
 void Cmd_FadeSound_f( const idCmdArgs &args )	{
-	// openQ4: the single-player module leaves fadeSound a no-op (jmarshall
-	// commented the body out); multiplayer fades the music class.
+	// openQ4: the single-player module leaves fadeSound a no-op; multiplayer
+	// fades the music class.
 	if ( !gameLocal.IsMultiplayerMode() ) {
 		return;
 	}

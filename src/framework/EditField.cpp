@@ -903,14 +903,6 @@ void idEditField::Draw( int x, int y, int width, bool showCursor, const idMateri
 			scroll = 0;
 		}
 		prestep = scroll;
-
-		// Skip color code
-		//if ( idStr::IsColor( buffer + prestep ) ) { 
-		//	prestep += 2;
-		//}
-		//if ( prestep > 0 && idStr::IsColor( buffer + prestep - 1 ) ) {
-		//	prestep++;
-		//}
 	}
 
 	if ( prestep + drawLen > len ) {
@@ -946,14 +938,6 @@ void idEditField::Draw( int x, int y, int width, bool showCursor, const idMateri
 	} else {
 		cursorChar = 10;
 	}
-
-	// Move the cursor back to account for color codes
-	//for ( int i = 0; i<cursor; i++ ) {
-	//	if ( idStr::IsColor( &str[i] ) ) {
-	//		i++;
-	//		prestep += 2;
-	//	}
-	//}
 
 	if ( idMath::Fabs( size - SMALLCHAR_WIDTH ) < 0.001f ) {
 		renderSystem->DrawSmallChar( x + idMath::FtoiFast( ( cursor - prestep ) * size ), y, cursorChar, shader );

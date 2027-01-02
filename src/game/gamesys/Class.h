@@ -73,13 +73,12 @@ public:
 	idEventArg( const class idEntity *data )	{ type = D_EVENT_ENTITY; value = reinterpret_cast<intptr_t>( data ); };
 	idEventArg( const trace_t *data )			{ type = D_EVENT_TRACE; value = reinterpret_cast<intptr_t>( data ); };
 
-// jmarshall - this can't be called from doomscript!
+	// openQ4: 64-bit integer/pointer event argument (not callable from script).
 #if defined(_WIN64) || defined(__x86_64__) || defined(__aarch64__)
-	idEventArg(intptr_t data) { type = D_EVENT_INTEGER64bit; value = data; };
+	idEventArg( intptr_t data ) { type = D_EVENT_INTEGER64bit; value = data; };
 #else
-	idEventArg(long long data) { type = D_EVENT_INTEGER64bit; value = static_cast<intptr_t>(data); };
+	idEventArg( long long data ) { type = D_EVENT_INTEGER64bit; value = static_cast<intptr_t>( data ); };
 #endif
-// jmarshall end
 };
 
 class idAllocError : public idException {

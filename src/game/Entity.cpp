@@ -1968,7 +1968,7 @@ void idEntity::Present( void ) {
 	// if there is no handle yet, go ahead and add it, ignoring the last predict frame early out
 	// if not, that causes next render frame to have a bunch of spurious primitive draws ( r_showPrimitives )
 	// ( we suspect this is because TH_UPDATEVISUALS doesn't get cleared? )
-	// jmarshall: SP presents every catch-up frame; MP keeps the retail early out.
+	// openQ4: SP presents every catch-up frame; MP keeps the retail early out.
 	if ( gameLocal.isMultiplayer && !gameLocal.isLastPredictFrame && modelDefHandle != -1 ) {
 		return;
 	}
@@ -7904,61 +7904,3 @@ void idAnimatedEntity::Event_CollapseJoints ( const char* jointnames, const char
 	animator.CollapseJoints ( jointnames, collapseToJoint );	
 }
 // RAVEN END
-
-
-/*
-==============
-idEntity::GetKey
-==============
-*/
-// jmarshall
-const char* idEntity::GetKey(const char* key)
-{
-	const char* value;
-
-	spawnArgs.GetString(key, "", &value);
-
-	return value;
-}
-
-/*
-==============
-idEntity::GetFloat
-==============
-*/
-
-float idEntity::GetFloat(const char* key)
-{
-	return spawnArgs.GetFloat(key, "0");
-}
-
-/*
-==============
-idEntity::GetInt
-==============
-*/
-int idEntity::GetInt(const char* key)
-{
-	return spawnArgs.GetInt(key, "0");
-}
-
-/*
-==============
-idEntity::GetBool
-==============
-*/
-bool idEntity::GetBool(const char* key)
-{
-	return spawnArgs.GetBool(key, "0");
-}
-
-/*
-================
-idEntity::GetOrigin
-================
-*/
-idVec3 idEntity::GetOrigin(void)
-{
-	return GetLocalCoordinates(GetPhysics()->GetOrigin());
-}
-// jmarshall end

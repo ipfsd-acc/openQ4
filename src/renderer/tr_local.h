@@ -1180,12 +1180,10 @@ public:
 
 
 	virtual idImage*		CreateImage(const char* name, idImageOpts* opts, textureFilter_t textureFilter);
-	virtual idImage*		FindImage(const char* name);
 	virtual bool			ValidateMaterialArbPrograms( const idMaterial* material );
 	virtual bool			ValidateSMAALookupTextures( void );
 	virtual idRenderTexture* CreateRenderTexture(idImage* albedoImage, idImage* depthImage, idImage* albedoImage2 = nullptr, idImage* albedoImage3 = nullptr);
 	virtual void			DestroyRenderTexture(idRenderTexture* renderTexture);
-	virtual void			ResizeImage(idImage* image, int width, int height);
 	virtual bool			ResizeRenderTexture(idRenderTexture*& renderTexture, int width, int height);
 	virtual void			GetRenderTextureSize(idRenderTexture* renderTexture, int& renderTextureWidth, int& renderTextureHeight);
 	virtual void			SetRenderTextureDebugName(idRenderTexture* renderTexture, const char* label);
@@ -2830,8 +2828,6 @@ void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs );
 bool RB_PrepareStageTexturing( const shaderStage_t *pStage, const drawSurf_t *surf, idDrawVert *ac );
 void RB_FinishStageTexturing( const shaderStage_t *pStage, const drawSurf_t *surf, idDrawVert *ac );
 void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters );
-void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *texture, const drawSurf_t *surf );
-void RB_FinishStageTexture( const textureStage_t *texture, const drawSurf_t *surf );
 bool RB_DrawSurfHasSoftParticleStage( const drawSurf_t *surf );
 void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
 // REN-02 step 4: the ARB2 light loop's stencil decision and one shadow chain,
@@ -3177,7 +3173,6 @@ void RB_ShowLights( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_ShowLightCount( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_PolygonClear( void );
 void RB_ScanStencilBuffer( void );
-void RB_ShowDestinationAlpha( void );
 void RB_ShowOverdraw( void );
 void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_ShutdownDebugTools( void );

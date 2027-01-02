@@ -18475,45 +18475,6 @@ spectate follow?
 ==================
 */
 void idPlayer::SmoothenRenderView( bool firstPerson ) {
-// jmarshall - the engine usercmd_t carries no realTime field, so the recorded
-// interval needed for this interpolation is unavailable.
-/*
-	int d1, d2;
-	idAngles angles, anglesDelta, newAngles;
-
-	if ( gameLocal.IsServerDemoPlaying() ) {
-
-		d1 = usercmd.gameTime - demoViewAngleTime;
-		if ( d1 < 0 ) {
-			return;
-		}
-		d2 = usercmd.realTime - demoViewAngleTime;
-		if ( d2 <= 0 ) {
-			return;
-		}
-		if ( d1 >= d2 ) {
-			return;
-		}
-
-		angles = renderView->viewaxis.ToAngles();
-
-		anglesDelta = angles - demoViewAngles;
-		anglesDelta.Normalize180();
-		newAngles = demoViewAngles + ( (float) d1 / d2 ) * anglesDelta;
-		renderView->viewaxis = newAngles.ToMat3();
-
-		if ( usercmd.gameTime + gameLocal.msec > usercmd.realTime ) {
-			demoViewAngleTime = usercmd.realTime;
-			demoViewAngles = angles;
-		}
-
-		if ( firstPerson ) {
-			// make sure the view weapon moves smoothly
-			firstPersonViewAxis = renderView->viewaxis;
-		}
-	}
-*/
-// jmarshall end
 }
 
 /*
@@ -20027,10 +19988,6 @@ void idPlayer::PredictionErrorDecay( void ) {
 				}
 			}
 
-			if ( net_showPredictionError.GetInteger() == entityNumber ) {
-				//renderSystem->DebugGraph( predictionOriginError.Length(), 0.0f, 100.0f, colorGreen );
-				//renderSystem->DebugGraph( predictionAnglesError.Length(), 0.0f, 180.0f, colorBlue );
-			}
 		}
 
 		int t = gameLocal.time - predictionErrorTime;
@@ -22860,52 +22817,6 @@ int idPlayer::CanSelectWeapon(const char* weaponName)
 }
 
 // RITUAL END
-
-// jmarshall
-const char* idPlayer::GetNetName(void) {
-	if (!gameLocal.IsMultiplayer()) {
-		gameLocal.Error("Can't get net name in singleplayer!");
-		return NULL;
-	}
-
-	return gameLocal.userInfo[entityNumber].GetString("ui_name");
-}
-
-/*
-===============
-idPlayer::IsShooting
-==============
-*/
-bool idPlayer::IsShooting(void)
-{
-	return pfl.attackHeld;
-}
-
-/*
-===============
-idPlayer::GetViewHeight
-==============
-*/
-float idPlayer::GetViewHeight(void) {
-	float newEyeOffset = 0.0f;
-	if (spectating) {
-		newEyeOffset = 0.0f;
-	}
-	else if (health <= 0) {
-		newEyeOffset = pm_deadviewheight.GetFloat();
-	}
-	else if (physicsObj.IsCrouching()) {
-		newEyeOffset = pm_crouchviewheight.GetFloat();
-	}
-	else if (IsInVehicle()) {
-		newEyeOffset = 0.0f;
-	}
-	else {
-		newEyeOffset = pm_normalviewheight.GetFloat();
-	}
-	return newEyeOffset;
-}
-// jmarshall end
 
 bool idPlayer::IsSpectatedClient( void ) const {
 	if ( gameLocal.activeSplitClientNum >= 0 ) {

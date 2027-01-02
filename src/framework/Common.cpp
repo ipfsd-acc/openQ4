@@ -39,7 +39,6 @@ If you have questions concerning this license or the applicable additional terms
 #if defined( __APPLE__ ) && TARGET_OS_IPHONE
 #include "../sys/posix/posix_public.h"	// Posix_AdoptMainThread
 #endif
-//#include "../renderer/Image.h"
 #include "../bse/BSE_API.h"
 #include "../imagetools/ImageTools.h"
 #include "../rendergeo/RenderGeometry.h"
@@ -1873,9 +1872,6 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 	// echo to console buffer
 	console->Print( msg );
 
-	// remove any color codes
-	//idStr::RemoveColors( msg );
-
 	// echo to dedicated console and early console
 	Sys_Printf( "%s", msg );
 
@@ -2647,7 +2643,6 @@ void idCommonLocal::DumpWarnings( void ) {
 		warningFile->Printf( "\n\n-------------- Errors ---------------\n\n" );
 		errorList.Sort();
 		for ( i = 0; i < errorList.Num(); i++ ) {
-			//errorList[i].RemoveColors();
 			warningFile->Printf( "ERROR: %s", errorList[i].c_str() );
 		}
 
@@ -8046,7 +8041,6 @@ Com_StartBuild_f
 =================
 */
 void Com_StartBuild_f( const idCmdArgs &args ) {
-	//globalImages->StartBuild();
 }
 
 /*
@@ -8840,12 +8834,6 @@ void idCommonLocal::Frame( void ) {
 		// set idLib frame number for frame based memory dumps
 		idLib::frameNumber = com_frameNumber;
 		Common_EndFrameWork(com_frameNumber-1);
-
-		// the FPU stack better be empty at this point or some bad code or compiler bug left values on the stack
-		//if ( !Sys_FPU_StackIsEmpty() ) {
-		//	Printf( Sys_FPU_GetState() );
-		//	FatalError( "idCommon::Frame: the FPU stack is not empty at the end of the frame\n" );
-		//}
 	}
 
 	catch( idException & ) {
@@ -8997,16 +8985,6 @@ void idCommonLocal::SingleAsyncTic( void ) {
 	if ( usercmdGen && com_asyncInput.GetBool() ) {
 		usercmdGen->UsercmdInterrupt();
 	}
-// jmarshall
-	//switch ( com_asyncSound.GetInteger() ) {
-	//	case 1:
-	//		soundSystem->AsyncUpdate( stat->milliseconds );
-	//		break;
-	//	case 3:
-	//		soundSystem->AsyncUpdateWrite( stat->milliseconds );
-	//		break;
-	//}
-// jmarshall end
 
 	// we update com_ticNumber after all the background tasks
 	// have completed their work for this tic
@@ -10493,13 +10471,6 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 	// race the async thread or mutate game-owned state.
 	openQ4_singleplayerGameModuleReady.store( false, std::memory_order_release );
 	SetGameTimeScale( 1.0f );
-
-	// kill sound first
-	//idSoundWorld *sw = soundSystem->GetPlayingSoundWorld();
-	//if ( sw ) {
-	//	sw->StopAllSounds();
-	//}
-	//soundSystem->ClearBuffer();
 
 	// shutdown the script debugger
 	// DebuggerServerShutdown();

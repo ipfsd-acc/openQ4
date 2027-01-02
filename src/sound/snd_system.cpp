@@ -725,7 +725,6 @@ idSoundSystemLocal::InitStreamBuffers
 */
 void idSoundSystemLocal::InitStreamBuffers()
 {
-//	streamBufferMutex.Lock();
 	const bool empty = ( bufferContexts.Num() == 0 );
 	if( empty )
 	{
@@ -746,7 +745,6 @@ void idSoundSystemLocal::InitStreamBuffers()
 	assert( bufferContexts.Num() == MAX_SOUND_BUFFERS );
 	assert( freeStreamBufferContexts.Num() == MAX_SOUND_BUFFERS );
 	assert( activeStreamBufferContexts.Num() == 0 );
-//	streamBufferMutex.Unlock();
 }
 
 /*
@@ -756,11 +754,9 @@ idSoundSystemLocal::FreeStreamBuffers
 */
 void idSoundSystemLocal::FreeStreamBuffers()
 {
-//	streamBufferMutex.Lock();
 	bufferContexts.Clear();
 	freeStreamBufferContexts.Clear();
 	activeStreamBufferContexts.Clear();
-//	streamBufferMutex.Unlock();
 }
 
 static void Sound_AbortCaptureForShutdown();
@@ -869,14 +865,12 @@ Get a stream buffer from the free pool, returns NULL if none are available
 idSoundSystemLocal::bufferContext_t* idSoundSystemLocal::ObtainStreamBufferContext()
 {
 	bufferContext_t* bufferContext = NULL;
-//	streamBufferMutex.Lock();
 	if( freeStreamBufferContexts.Num() != 0 )
 	{
 		bufferContext = freeStreamBufferContexts[ freeStreamBufferContexts.Num() - 1 ];
 		freeStreamBufferContexts.SetNum( freeStreamBufferContexts.Num() - 1 );
 		activeStreamBufferContexts.Append( bufferContext );
 	}
-//	streamBufferMutex.Unlock();
 	return bufferContext;
 }
 
@@ -889,12 +883,10 @@ Releases a stream buffer back to the free pool
 */
 void idSoundSystemLocal::ReleaseStreamBufferContext( bufferContext_t* bufferContext )
 {
-//	streamBufferMutex.Lock();
 	if( activeStreamBufferContexts.Remove( bufferContext ) )
 	{
 		freeStreamBufferContexts.Append( bufferContext );
 	}
-//	streamBufferMutex.Unlock();
 }
 
 /*
@@ -1000,7 +992,6 @@ void idSoundSystemLocal::Render()
 		Restart();
 	}
 
-//	SCOPED_PROFILE_EVENT( "SoundSystem::Render" );
 	SoundSettingsNormalUpdateScope settingsUpdate;
 
 	if( currentSoundWorld != NULL )
@@ -1533,11 +1524,6 @@ idSoundSample* idSoundSystemLocal::LoadSample( const char* name )
 			decodingSamples.Append( sample );
 		}
 	}
-	if( cvarSystem->GetCVarBool( "fs_buildgame" ) )
-	{
-//		fileSystem->AddSamplePreload( canonical );
-	}
-
 	return sample;
 }
 
@@ -2030,45 +2016,30 @@ bool idSoundSystemLocal::SetReverb( int area, const char* reverbName, const char
 	return reverb.SetReverb( area, reverbName, fileName );
 }
 
-// jmarshall: Quake 4 specific code
+// Quake 4 multi-world sound system routing
 idSoundWorld* idSoundSystemLocal::GetSoundWorldFromId(int worldId) {
 	if ( session == NULL ) {
 		return NULL;
 	}
-	switch (worldId)
-	{
-	case SOUNDWORLD_GAME:
-	case SOUNDWORLD_ANY:
-		return session->sw;
-	case SOUNDWORLD_MENU:
+	if ( worldId == SOUNDWORLD_MENU ) {
 		return session->menuSoundWorld;
-
-	default:
-		return session->sw;
 	}
+	return session->sw;
 }
 
-void idSoundSystemLocal::FreeSoundEmitter(int worldId, int handle, bool immediate)
-{
-	if( handle <= 0 )
-	{
+void idSoundSystemLocal::FreeSoundEmitter(int worldId, int handle, bool immediate) {
+	if ( handle <= 0 ) {
 		return;
 	}
-
-	idSoundWorldLocal* soundWorld = static_cast<idSoundWorldLocal*>( GetSoundWorldFromId( worldId ) );
-	if( soundWorld == NULL )
-	{
+	idSoundWorldLocal *soundWorld = static_cast<idSoundWorldLocal *>( GetSoundWorldFromId( worldId ) );
+	if( soundWorld == NULL ) {
 		return;
 	}
-	idSoundEmitterLocal* emitter = static_cast<idSoundEmitterLocal*>( soundWorld->EmitterForIndex( handle ) );
-	if( emitter == NULL )
-	{
-		return;
+	idSoundEmitterLocal *emitter = static_cast<idSoundEmitterLocal *>( soundWorld->EmitterForIndex( handle ) );
+	if ( emitter != NULL ) {
+		emitter->Free( immediate );
 	}
-
-	emitter->Free( immediate );
 }
-// jmarshall
 
 /*
 ===============================================================================

@@ -378,17 +378,6 @@ void RB_PolygonClear( void ) {
 }
 
 /*
-====================
-RB_ShowDestinationAlpha
-====================
-*/
-void RB_ShowDestinationAlpha( void ) {
-	GL_State( GLS_SRCBLEND_DST_ALPHA | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK | GLS_DEPTHFUNC_ALWAYS );
-	glColor3f( 1, 1, 1 );
-	RB_PolygonClear();
-}
-
-/*
 ===============================================================================
 
 	Framebuffer readback for the stencil counts, r_showIntensity and r_showDepth

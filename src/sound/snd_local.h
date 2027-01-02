@@ -816,7 +816,6 @@ public:
 	bufferContext_t* 			ObtainStreamBufferContext();
 	void						ReleaseStreamBufferContext( bufferContext_t* p );
 
-//	idSysMutex					streamBufferMutex;
 	idStaticList< bufferContext_t*, MAX_SOUND_BUFFERS > freeStreamBufferContexts;
 	idStaticList< bufferContext_t*, MAX_SOUND_BUFFERS > activeStreamBufferContexts;
 	idStaticList< bufferContext_t, MAX_SOUND_BUFFERS > bufferContexts;

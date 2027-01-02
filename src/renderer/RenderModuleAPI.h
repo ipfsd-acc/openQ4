@@ -155,7 +155,12 @@
 // 49 - idRenderSystem appends TakeFrameStalls: what the renderer made a frame
 //      wait for, for the hitch log (com_hitchLog). BeginLowLatencyFrame takes
 //      the frame rate cap and says whether it held the frame and kept the cap.
-#define RENDER_API_VERSION			49
+// 50 - CORE-21 retires five unused Quake4Doom-era virtuals shared with
+//      renderer modules (idCollisionModelManager::GetNumInlinedProcClipModels,
+//      idCollisionModelManager::GetCollisionModel( int ),
+//      idCollisionModelManager::PointContents, idRenderSystem::FindImage,
+//      and idRenderSystem::ResizeImage).
+#define RENDER_API_VERSION			50
 #define RENDER_API_ENTRY_POINT		"GetRenderAPI"
 
 class idSys;

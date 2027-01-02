@@ -510,7 +510,6 @@ public:
 		if (guiDict && name && *name) {
 			data = guiDict->GetString(GetName());
 		}
-		//data.RemoveColors();
 	}
 	virtual const char *c_str() const {
 		return data.c_str();
@@ -657,8 +656,6 @@ public:
 	virtual void SanitizeNonFinite() {
 		if ( !std::isfinite( data ) ) { data = 0.0f; }
 	}
-	friend class idWinFloatPtr;
-
 	idWinFloat() : idWinVar(), data( 0.0f ) {};
 	~idWinFloat() {};
 	virtual void Init(const char *_name, idWindow *win) {
@@ -790,7 +787,7 @@ public:
 		return ret;
 	}
 	virtual void Set(const char *val) {
-		if ( val == NULL ) {
+		if ( !val ) {
 			data.x = data.y = data.w = data.h = 0.0f;
 		} else if ( strchr ( val, ',' ) ) {
 			sscanf( val, "%f,%f,%f,%f", &data.x, &data.y, &data.w, &data.h );
@@ -874,7 +871,7 @@ public:
 		return data.y;
 	}
 	virtual void Set(const char *val) {
-		if ( val == NULL ) {
+		if ( !val ) {
 			data.Zero();
 		} else if ( strchr ( val, ',' ) ) {
 			sscanf( val, "%f,%f", &data.x, &data.y );
@@ -917,9 +914,10 @@ protected:
 };
 
 class idWinVec4 : public idWinVar {
-	friend class idWinFloatPtr;
-
 public:	
+	float *ComponentPtr( int channel ) {
+		return ( channel >= 0 && channel < 4 ) ? &data[channel] : NULL;
+	}
 	virtual bool IsFinite() const { return std::isfinite( data.x ) && std::isfinite( data.y ) && std::isfinite( data.z ) && std::isfinite( data.w ); }
 	virtual void SanitizeNonFinite() {
 		if ( !std::isfinite( data.x ) ) { data.x = 0.0f; }
@@ -970,7 +968,7 @@ public:
 		return data.w;
 	}
 	virtual void Set(const char *val) {
-		if ( val == NULL ) {
+		if ( !val ) {
 			data.Zero();
 		} else if ( strchr ( val, ',' ) ) {
 			sscanf( val, "%f,%f,%f,%f", &data.x, &data.y, &data.z, &data.w );
@@ -1069,7 +1067,7 @@ public:
 	}
 
 	virtual void Set(const char *val) {
-		if ( val == NULL ) {
+		if ( !val ) {
 			data.Zero();
 		} else {
 			sscanf( val, "%f %f %f", &data.x, &data.y, &data.z);
@@ -1308,74 +1306,91 @@ public:
 
 class idWinFloatPtr : public idWinVar {
 public:
-	idWinFloatPtr() : idWinVar(), data(NULL), ownerVec4(NULL) {};
-	~idWinFloatPtr() {};
-	virtual void Init(const char* _name, idWindow* win) {
+	idWinFloatPtr() : idWinVar(), data( NULL ), ownerVec4( NULL ) {}
+	virtual ~idWinFloatPtr() {}
 
+	virtual void Init( const char *_name, idWindow *win ) override {
+		(void)_name;
+		(void)win;
 	}
 
-	float& operator=(const float& other) {
-		if (!data) {
-			static float fallback = 0.0f;
-			fallback = other;
-			return fallback;
+	void Bind( idWinVec4 &vec, int channel ) {
+		ownerVec4 = &vec;
+		data = vec.ComponentPtr( channel );
+	}
+
+	idWinVec4 *GetOwnerVec4() const {
+		return ownerVec4;
+	}
+
+	virtual bool IsFloatPtr( void ) const override {
+		return true;
+	}
+
+	virtual bool IsFinite() const override {
+		return ( data == NULL ) || std::isfinite( *data );
+	}
+
+	virtual void SanitizeNonFinite() override {
+		if ( data != NULL && !std::isfinite( *data ) ) {
+			*data = 0.0f;
 		}
-		*data = other;
-		if (guiDict) {
-			guiDict->SetFloat(GetName(), *data);
+	}
+
+	float &operator=( const float &value ) {
+		if ( data == NULL ) {
+			static float unboundSlot = 0.0f;
+			unboundSlot = value;
+			return unboundSlot;
+		}
+		*data = value;
+		if ( guiDict != NULL ) {
+			guiDict->SetFloat( GetName(), value );
 		}
 		return *data;
 	}
 
-	void Bind(idWinVec4& ptr, int component)
-	{
-		ownerVec4 = &ptr;
-		switch (component)
-		{
-		case 0:
-			data = &ptr.data[0];
-			break;
-		case 1:
-			data = &ptr.data[1];
-			break;
-		case 2:
-			data = &ptr.data[2];
-			break;
-		case 3:
-			data = &ptr.data[3];
-			break;
-		}
-	}
-
-	idWinVec4* GetOwnerVec4() const {
-		return ownerVec4;
-	}
-	virtual bool IsFloatPtr( void ) const { return true; }
-
-	virtual void Set(const char* val) {
-		if (!data) {
+	virtual void Set( const char *val ) override {
+		if ( data == NULL ) {
 			return;
 		}
-		*data = val ? atof(val) : 0.0f;
-		if (guiDict) {
-			guiDict->SetFloat(GetName(), *data);
+		const float parsed = static_cast<float>( val != NULL ? atof( val ) : 0.0 );
+		*data = parsed;
+		if ( guiDict != NULL ) {
+			guiDict->SetFloat( GetName(), parsed );
 		}
 	}
-	virtual void Update() {
-		const char* s = GetName();
-		if (data && guiDict && s[0] != '\0') {
-			*data = guiDict->GetFloat(s);
+
+	virtual void Update() override {
+		if ( data == NULL || guiDict == NULL ) {
+			return;
+		}
+		const char *key = GetName();
+		if ( key[0] != '\0' ) {
+			*data = guiDict->GetFloat( key );
 		}
 	}
-	virtual const char* c_str() const {
-		return va("%f", data ? *data : 0.0f);
+
+	virtual const char *c_str() const override {
+		return va( "%f", x() );
 	}
-	virtual void WriteToSaveGame(idFile* savefile) { }
-	virtual void ReadFromSaveGame(idFile* savefile) { }
-	virtual float x(void) const { return data ? *data : 0.0f; };
+
+	// Channel aliases point into an owning idWinVec4, which handles save/restore.
+	virtual void WriteToSaveGame( idFile *savefile ) override {
+		(void)savefile;
+	}
+
+	virtual void ReadFromSaveGame( idFile *savefile ) override {
+		(void)savefile;
+	}
+
+	virtual float x( void ) const override {
+		return ( data != NULL ) ? *data : 0.0f;
+	}
+
 protected:
 	float* data;
-	idWinVec4* ownerVec4;
+	idWinVec4 *ownerVec4;
 };
 
 #endif /* !__WINVAR_H__ */

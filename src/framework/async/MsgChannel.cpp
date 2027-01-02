@@ -864,10 +864,9 @@ idMsgChannel::SendReliableMessage
 bool idMsgChannel::SendReliableMessage( const idBitMsg &msg ) {
 	bool result;
 
-// jmarshall
-	if (remoteAddress.type == NA_BOT)
+	if ( remoteAddress.type == NA_BOT ) {
 		return false;
-// jmarshall end
+	}
 
 	assert( remoteAddress.type != NA_BAD );
 	if ( remoteAddress.type == NA_BAD ) {
@@ -893,9 +892,7 @@ idMsgChannel::GetReliableMessage
 bool idMsgChannel::GetReliableMessage( idBitMsg &msg ) {
 	int size;
 	bool result;
-// jmarshall
 	result = reliableReceive.Get( msg.GetData(), msg.GetMaxSize(), size, false );
-// jmarshall end
 	msg.SetSize( size );
 	msg.BeginReading();
 	return result;

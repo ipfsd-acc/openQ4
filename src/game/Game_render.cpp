@@ -174,7 +174,7 @@ static idVec4 PostAASMAAQualityVector( const openq4PostAAMode_t mode ) {
 	return PostAASMAAQualityPreset( mode ).shaderParams;
 }
 
-static openq4SMAAResources_t BuildSMAAResources( rvmGameRender_t& gameRender ) {
+static openq4SMAAResources_t BuildSMAAResources( openq4GameRenderState_t& gameRender ) {
 	openq4SMAAResources_t resources;
 	resources.sceneSource = gameRender.postProcessRT[2];
 	resources.weights = gameRender.postProcessRT[1];
@@ -248,7 +248,7 @@ static void SetPostAAScheduleSize( openq4PostAASchedule_t& schedule, idRenderTex
 	QueryRenderTextureSize( outputRT, schedule.outputWidth, schedule.outputHeight );
 }
 
-static bool ValidateSMAARenderTargetSizes( rvmGameRender_t& gameRender ) {
+static bool ValidateSMAARenderTargetSizes( openq4GameRenderState_t& gameRender ) {
 	const openq4SMAAResources_t resources = BuildSMAAResources( gameRender );
 	if ( !ValidateSMAAResourceOwnership( resources ) ) {
 		return false;
@@ -367,7 +367,7 @@ static bool ValidateSMAAPassSize( const openq4SMAAPass_t& pass ) {
 	return true;
 }
 
-static void LogSMAARenderTargetSizes( rvmGameRender_t& gameRender ) {
+static void LogSMAARenderTargetSizes( openq4GameRenderState_t& gameRender ) {
 	int width0, height0;
 	int width1, height1;
 	int width2, height2;
@@ -507,7 +507,7 @@ static bool ValidateSMAAMaterial( const idMaterial* material, const char* materi
 	return true;
 }
 
-static bool EvaluateSMAAAvailability( rvmGameRender_t& gameRender ) {
+static bool EvaluateSMAAAvailability( openq4GameRenderState_t& gameRender ) {
 	// Let the backend reject unsupported SMAA before compiling its shaders.
 	return renderSystem->ValidateSMAALookupTextures() && ValidateSMAAMaterial(
 		gameRender.smaaEdgePostProcessMaterial,
@@ -525,7 +525,7 @@ static bool EvaluateSMAAAvailability( rvmGameRender_t& gameRender ) {
 		IsUsablePostProcessMaterial( gameRender.copyPostProcess1Material );
 }
 
-static openq4PostAASchedule_t BuildPostAAPasses( rvmGameRender_t& gameRender, const bool postLightingStackEnabled ) {
+static openq4PostAASchedule_t BuildPostAAPasses( openq4GameRenderState_t& gameRender, const bool postLightingStackEnabled ) {
 	openq4PostAASchedule_t schedule;
 	schedule.requestedCvarValue = cvarSystem->GetCVarInteger( "r_postAA" );
 	schedule.requestedMode = TranslatePostAASettings( schedule.requestedCvarValue );
@@ -669,7 +669,7 @@ static bool openQ4_BuildPortalSkyCaptureView( const renderView_t *view, renderVi
 	return gameLocal.BuildPortalSkyRenderView( view, portalSkyView, gameRenderWorld );
 }
 
-static void UpdatePostAAWarningState( rvmGameRender_t& gameRender, int warningState ) {
+static void UpdatePostAAWarningState( openq4GameRenderState_t& gameRender, int warningState ) {
 	if ( gameRender.postAAWarningState == warningState ) {
 		return;
 	}
@@ -717,9 +717,30 @@ static const idMaterial* FindPostProcessMaterial( const char* primaryName, const
 	return NULL;
 }
 
-static void openQ4_RenderSceneDirect( const renderView_t *view, idRenderWorld *renderWorld, idCamera *portalSky, int renderFlags ) {
-	renderSystem->BindRenderTexture( nullptr, nullptr );
+static void openQ4_BindBackBuffer( void ) {
+	renderSystem->BindRenderTexture( NULL, NULL );
+}
+
+static void openQ4_ClearColorDepth( void ) {
 	renderSystem->ClearRenderTarget( true, true, 1.0f, 0.0f, 0.0f, 0.0f );
+}
+
+static idImageOpts openQ4_MakePersistent2DImageOpts( int width, int height, textureFormat_t format, int msaaSamples = 0 ) {
+	idImageOpts opts;
+	opts.format = format;
+	opts.colorFormat = CFM_DEFAULT;
+	opts.numLevels = 1;
+	opts.textureType = TT_2D;
+	opts.isPersistant = true;
+	opts.width = width;
+	opts.height = height;
+	opts.numMSAASamples = msaaSamples;
+	return opts;
+}
+
+static void openQ4_RenderSceneDirect( const renderView_t *view, idRenderWorld *renderWorld, idCamera *portalSky, int renderFlags ) {
+	openQ4_BindBackBuffer();
+	openQ4_ClearColorDepth();
 
 	idPresentationRendererScope rendererScope;
 	if ( portalSky ) {
@@ -779,7 +800,7 @@ static bool openQ4_PresentScaledScene( const renderPresentationState_t &presenta
 		&& renderSystem->PresentScaledScene( sceneColorTarget );
 }
 
-static void openQ4_LabelGameRenderTargets( rvmGameRender_t& gameRender ) {
+static void openQ4_LabelGameRenderTargets( openq4GameRenderState_t& gameRender ) {
 	renderSystem->SetRenderTextureDebugName( gameRender.forwardRenderPassRT, "openQ4 forward scene MSAA" );
 	renderSystem->SetRenderTextureDebugName( gameRender.forwardRenderPassResolvedRT, "openQ4 forward scene resolved" );
 	renderSystem->SetRenderTextureDebugName( gameRender.postProcessRT[2], "openQ4 PostAA SMAA scene source" );
@@ -819,7 +840,7 @@ static bool openQ4_ExecuteSMAAPass( const openq4SMAAPass_t& pass ) {
 	return true;
 }
 
-static bool openQ4_ApplySMAA( rvmGameRender_t& gameRender, const openq4PostAASourceColorSpace_t sourceColorSpace, const openq4PostAAMode_t mode, bool present = false ) {
+static bool openQ4_ApplySMAA( openq4GameRenderState_t& gameRender, const openq4PostAASourceColorSpace_t sourceColorSpace, const openq4PostAAMode_t mode, bool present = false ) {
 	if ( !ValidateSMAARenderTargetSizes( gameRender ) ) {
 		common->Warning( "PostAA SMAA render target sizes changed unexpectedly; falling back to no post AA." );
 		return false;
@@ -880,7 +901,7 @@ static bool openQ4_ApplySMAA( rvmGameRender_t& gameRender, const openq4PostAASou
 	return true;
 }
 
-static const idMaterial* openQ4_SelectFinalPostProcessMaterial( rvmGameRender_t& gameRender, bool blurEnabled ) {
+static const idMaterial* openQ4_SelectFinalPostProcessMaterial( openq4GameRenderState_t& gameRender, bool blurEnabled ) {
 	if ( blurEnabled ) {
 		return gameRender.blurPostProcessMaterial;
 	}
@@ -912,7 +933,7 @@ void idGameLocal::ShutdownGameRenderSystem( void ) {
 			gameRender.temporalHistoryRT[i] = NULL;
 		}
 	}
-	for ( int s = 0; s < rvmGameRender_t::MAX_TEMPORAL_HISTORY_SLOTS; ++s ) {
+	for ( int s = 0; s < openq4GameRenderState_t::MAX_TEMPORAL_HISTORY_SLOTS; ++s ) {
 		for ( int i = 0; i < 2; ++i ) {
 			if ( gameRender.storedTemporalHistorySlots[s].rt[i] != NULL ) {
 				renderSystem->DestroyRenderTexture( gameRender.storedTemporalHistorySlots[s].rt[i] );
@@ -961,17 +982,9 @@ void idGameLocal::ShutdownGameRenderSystem( void ) {
 	gameRender.postAAWarningState = OPENQ4_POST_AA_WARNING_NONE;
 }
 
-/*
-=======================================
-
-Game Render
-
-The engine renderer is designed to do two things, generate the geometry pass, and the shadow passes. The pipeline,
-including post process, is now handled in the game code. This allows more granular control over how the final pixels,
-are presented on screen based on whatever is going on in game.
-
-=======================================
-*/
+// openQ4 game-side scene presentation pipeline: allocates and resizes the
+// forward, MSAA/HDR resolve, post-process, and per-slot temporal history
+// targets, and drives direct or offscreen presentation per view.
 
 static int openQ4_NextLowerMSAASampleCount( int samples ) {
 	if ( samples > 8 ) {
@@ -1034,15 +1047,7 @@ static idRenderTexture* openQ4_CreateTemporalHistoryRenderTarget(
 		return NULL;
 	}
 
-	idImageOpts opts;
-	opts.format = FMT_RGBA8;
-	opts.colorFormat = CFM_DEFAULT;
-	opts.numLevels = 1;
-	opts.textureType = TT_2D;
-	opts.isPersistant = true;
-	opts.width = targetWidth;
-	opts.height = targetHeight;
-	opts.numMSAASamples = 0;
+	idImageOpts opts = openQ4_MakePersistent2DImageOpts( targetWidth, targetHeight, FMT_RGBA8 );
 
 	idImage *historyImage = renderSystem->CreateImage(
 		va( "_temporalHistoryAlbedo%d", historyIndex ), &opts, TF_LINEAR );
@@ -1060,14 +1065,14 @@ static idRenderTexture* openQ4_CreateTemporalHistoryRenderTarget(
 }
 
 static void openQ4_ResetTemporalHistoryOwnership(
-		rvmGameRender_t& gameRender, unsigned int historyGeneration ) {
+		openq4GameRenderState_t& gameRender, unsigned int historyGeneration ) {
 	gameRender.temporalHistoryReadIndex = 0;
 	gameRender.temporalHistoryGeneration = historyGeneration;
 	gameRender.temporalHistoryValid = false;
 }
 
 static bool openQ4_SynchronizeTemporalHistory(
-		rvmGameRender_t& gameRender,
+		openq4GameRenderState_t& gameRender,
 		const renderPresentationState_t& presentation ) {
 	if ( gameRender.temporalHistoryGeneration != presentation.historyGeneration ) {
 		openQ4_ResetTemporalHistoryOwnership(
@@ -1128,7 +1133,7 @@ static bool openQ4_SynchronizeTemporalHistory(
 }
 
 static bool openQ4_ResolveTemporalPresentation(
-		rvmGameRender_t& gameRender,
+		openq4GameRenderState_t& gameRender,
 		idRenderTexture *sceneColorTarget,
 		idRenderTexture *sceneDepthTarget,
 		const renderPresentationState_t *presentationOverride = NULL ) {
@@ -1195,23 +1200,15 @@ static idRenderTexture* openQ4_CreateForwardRenderTarget( int requestedSamples,
 	int attemptSamples = Max( 0, requestedSamples );
 
 	for ( ;; ) {
-		idImageOpts albedoOpts;
 		// Preserve stock blend clamping unless HDR tone mapping was explicitly
 		// requested. Post-AA targets stay LDR after the engine tone-map pass.
-		albedoOpts.format = hdrScene ? FMT_RGBA16F : FMT_RGBA8;
-		albedoOpts.colorFormat = CFM_DEFAULT;
-		albedoOpts.numLevels = 1;
-		albedoOpts.textureType = TT_2D;
-		albedoOpts.isPersistant = true;
-		albedoOpts.width = targetWidth;
-		albedoOpts.height = targetHeight;
-		albedoOpts.numMSAASamples = attemptSamples;
+		idImageOpts albedoOpts = openQ4_MakePersistent2DImageOpts(
+			targetWidth, targetHeight, hdrScene ? FMT_RGBA16F : FMT_RGBA8, attemptSamples );
 
 		idImage* albedoImage = renderSystem->CreateImage( "_forwardRenderAlbedo", &albedoOpts, TF_LINEAR );
 
-		idImageOpts depthOpts = albedoOpts;
-		depthOpts.format = FMT_DEPTH_STENCIL;
-		depthOpts.numMSAASamples = attemptSamples;
+		idImageOpts depthOpts = openQ4_MakePersistent2DImageOpts(
+			targetWidth, targetHeight, FMT_DEPTH_STENCIL, attemptSamples );
 		idImage* depthImage = renderSystem->CreateImage( "_forwardRenderDepth", &depthOpts, TF_LINEAR );
 
 		if ( albedoImage == NULL || depthImage == NULL ) {
@@ -1262,10 +1259,10 @@ static idRenderTexture* openQ4_CreateForwardRenderTarget( int requestedSamples,
 
 /*
 ========================
-idGameLocal::InitGameRenderSystem
+idGameLocal::InitGameRenderPipeline
 ========================
 */
-void idGameLocal::InitGameRenderSystem(void) {
+void idGameLocal::InitGameRenderPipeline( void ) {
 	ShutdownGameRenderSystem();
 
 	// Record the request before any early return, so RenderScene's check for a
@@ -1291,44 +1288,25 @@ void idGameLocal::InitGameRenderSystem(void) {
 		gameRender.hdrSceneTarget,
 		gameRender.forwardRenderSamples );
 
-	for(int i = 0; i < 3; i++)
-	{
-		idImageOpts opts;
-		opts.format = FMT_RGBA8;
-		opts.colorFormat = CFM_DEFAULT;
-		opts.numLevels = 1;
-		opts.textureType = TT_2D;
-		opts.isPersistant = true;
-		opts.width = targetWidth;
-		opts.height = targetHeight;
-		opts.numMSAASamples = 0;
-
+	const idImageOpts postColorOpts = openQ4_MakePersistent2DImageOpts( targetWidth, targetHeight, FMT_RGBA8 );
+	for ( int i = 0; i < 3; ++i ) {
 		// Every pass into these covers them with one full-screen draw, and depth
 		// tests pass without a depth attachment, so they carry none.
-		idImage* albedoImage = renderSystem->CreateImage(va("_postProcessAlbedo%d", i), &opts, TF_LINEAR);
-
+		idImageOpts passOpts = postColorOpts;
+		idImage *albedoImage = renderSystem->CreateImage( va( "_postProcessAlbedo%d", i ), &passOpts, TF_LINEAR );
 		gameRender.postProcessRT[i] = renderSystem->CreateRenderTexture(albedoImage, NULL, NULL);
 	}
 
 	{
-		idImageOpts opts;
-		opts.format = FMT_RGBA8;
-		opts.colorFormat = CFM_DEFAULT;
-		opts.numLevels = 1;
-		opts.textureType = TT_2D;
-		opts.isPersistant = true;
-		opts.width = targetWidth;
-		opts.height = targetHeight;
-		opts.numMSAASamples = 0;
-
-		opts.format = gameRender.hdrSceneTarget ? FMT_RGBA16F : FMT_RGBA8;
-		idImage *albedoImage = renderSystem->CreateImage("_forwardRenderResolvedAlbedo", &opts, TF_LINEAR);
+		idImageOpts resolvedColorOpts = openQ4_MakePersistent2DImageOpts(
+			targetWidth, targetHeight, gameRender.hdrSceneTarget ? FMT_RGBA16F : FMT_RGBA8 );
+		idImage *resolvedAlbedo = renderSystem->CreateImage( "_forwardRenderResolvedAlbedo", &resolvedColorOpts, TF_LINEAR );
 		// Match the forward pass depth attachment format so depth resolves/blits are valid
 		// on drivers that reject DEPTH_STENCIL -> DEPTH-only copies.
-		opts.format = FMT_DEPTH_STENCIL;
-		idImage *depthImage = renderSystem->CreateImage("_forwardRenderResolvedDepth", &opts, TF_LINEAR);
+		idImageOpts resolvedDepthOpts = openQ4_MakePersistent2DImageOpts( targetWidth, targetHeight, FMT_DEPTH_STENCIL );
+		idImage *resolvedDepth = renderSystem->CreateImage( "_forwardRenderResolvedDepth", &resolvedDepthOpts, TF_LINEAR );
 
-		gameRender.forwardRenderPassResolvedRT = renderSystem->CreateRenderTexture(albedoImage, depthImage);
+		gameRender.forwardRenderPassResolvedRT = renderSystem->CreateRenderTexture( resolvedAlbedo, resolvedDepth );
 	}
 
 	// Histories are intentionally lazy: the default-off feature carries no
@@ -1375,11 +1353,10 @@ void idGameLocal::InitGameRenderSystem(void) {
 
 /*
 ========================
-idGameLocal::ResizeRenderTextures
+idGameLocal::ResizeGameRenderTargets
 ========================
 */
-void idGameLocal::ResizeRenderTextures(int width, int height) {
-	// Resize all of the different render textures.
+void idGameLocal::ResizeGameRenderTargets( int width, int height ) {
 	bool resizeSucceeded = true;
 	if ( gameRender.forwardRenderPassRT != NULL ) {
 		resizeSucceeded = renderSystem->ResizeRenderTexture( gameRender.forwardRenderPassRT, width, height ) && resizeSucceeded;
@@ -1387,14 +1364,14 @@ void idGameLocal::ResizeRenderTextures(int width, int height) {
 	if ( gameRender.forwardRenderPassResolvedRT != NULL ) {
 		resizeSucceeded = renderSystem->ResizeRenderTexture( gameRender.forwardRenderPassResolvedRT, width, height ) && resizeSucceeded;
 	}
-	for ( int i = 0; i < 3; i++ ) {
+	for ( int i = 0; i < 3; ++i ) {
 		if ( gameRender.postProcessRT[i] != NULL ) {
 			resizeSucceeded = renderSystem->ResizeRenderTexture( gameRender.postProcessRT[i], width, height ) && resizeSucceeded;
 		}
 	}
 	if ( !resizeSucceeded ) {
 		common->Warning( "A resized game render target became unavailable; rebuilding the pipeline with fallbacks." );
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 		return;
 	}
 
@@ -1413,11 +1390,11 @@ other slot's waits in its stored fields, and the two trade places here.
 ====================
 */
 void idGameLocal::SelectTemporalHistorySlot( int slot ) {
-	slot = idMath::ClampInt( 0, rvmGameRender_t::MAX_TEMPORAL_HISTORY_SLOTS - 1, slot );
+	slot = idMath::ClampInt( 0, openq4GameRenderState_t::MAX_TEMPORAL_HISTORY_SLOTS - 1, slot );
 	if ( slot == gameRender.temporalHistorySlot ) {
 		return;
 	}
-	rvmGameRender_t::temporalHistorySlot_t &cur =
+	openq4GameRenderState_t::temporalHistorySlot_t &cur =
 		gameRender.storedTemporalHistorySlots[gameRender.temporalHistorySlot];
 	for ( int i = 0; i < 2; ++i ) {
 		cur.rt[i] = gameRender.temporalHistoryRT[i];
@@ -1428,7 +1405,7 @@ void idGameLocal::SelectTemporalHistorySlot( int slot ) {
 	cur.generation = gameRender.temporalHistoryGeneration;
 	cur.valid = gameRender.temporalHistoryValid;
 
-	rvmGameRender_t::temporalHistorySlot_t &next =
+	openq4GameRenderState_t::temporalHistorySlot_t &next =
 		gameRender.storedTemporalHistorySlots[slot];
 	for ( int i = 0; i < 2; ++i ) {
 		gameRender.temporalHistoryRT[i] = next.rt[i];
@@ -1459,12 +1436,12 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 	if ( gameRender.videoRestartCount != currentVideoRestartCount ) {
 		common->Printf( "Reinitializing game render targets after vid_restart (%d -> %d)\n",
 			gameRender.videoRestartCount, currentVideoRestartCount );
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
 	if ( gameRender.hdrSceneTarget != openQ4_HDRSceneTargetRequested() ) {
 		common->Printf( "Reinitializing game scene targets for %s rendering\n",
 			openQ4_HDRSceneTargetRequested() ? "HDR" : "LDR" );
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
 	// The forward target is built at r_multiSamples. A change used to wait for
 	// a renderer restart or the next map; rebuild the targets for it here, as
@@ -1475,7 +1452,7 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 	if ( gameRender.forwardRenderRequestedSamples != requestedMsaaSamples ) {
 		common->Printf( "Reinitializing game scene targets for MSAA %d (was %d)\n",
 			requestedMsaaSamples, gameRender.forwardRenderRequestedSamples );
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
 
 	if ( activeSplitViewValid ) {
@@ -1536,7 +1513,7 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 			screenWidth,
 			screenHeight,
 			presentation.effectiveScalePercent );
-		ResizeRenderTextures( sceneWidth, sceneHeight );
+		ResizeGameRenderTargets( sceneWidth, sceneHeight );
 	}
 	// History remains native-resolution while dynamic resolution only resizes
 	// the scene/post chain. Keep it entirely lazy while temporal AA is off.
@@ -1563,23 +1540,6 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 	renderSystem->SetPostProcessSourceSize(
 		gameRender.renderTargetWidth,
 		gameRender.renderTargetHeight );
-	// Minimum render is used for screen captures(such as envcapture) calls, caller is responsible for all rendertarget setup.
-	//if (view->minimumRender)
-	//{
-	//	RenderSky(view);
-	//	if (view->cubeMapTargetImage)
-	//	{
-	//		renderView_t worldRefDef = *view;
-	//		worldRefDef.cubeMapClearBuffer = false;
-	//		renderWorld->RenderScene(&worldRefDef);
-	//	}
-	//	else
-	//	{
-	//		renderWorld->RenderScene(view);
-	//	}
-	//
-	//	return;
-	//}
 
 	const bool blurEnabled = IsSpecialEffectEnabled( SPECIAL_EFFECT_BLUR ) &&
 		( gameRender.blurPostProcessMaterial != NULL );
@@ -1630,9 +1590,9 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 		}
 
 		openQ4_BindSceneRenderTexture( gameRender.forwardRenderPassResolvedRT );
-		renderSystem->ClearRenderTarget( true, true, 1.0f, 0.0f, 0.0f, 0.0f );
+		openQ4_ClearColorDepth();
 		openQ4_RenderSceneWorld( view, renderWorld, portalSky, renderFlags );
-		renderSystem->BindRenderTexture( nullptr, nullptr );
+		openQ4_BindBackBuffer();
 
 		// The no-post path previously copied _forwardRenderResolvedAlbedo through
 		// _postProcessAlbedo0 before presenting it. Presenting the resolved scene
@@ -1665,13 +1625,9 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 	openQ4_BindSceneRenderTexture( directSingleSampleForward
 		? gameRender.forwardRenderPassResolvedRT
 		: gameRender.forwardRenderPassRT );
-	{
-		// Clear the color/depth buffers
-		renderSystem->ClearRenderTarget(true, true, 1.0f, 0.0f, 0.0f, 0.0f);
-	
-		openQ4_RenderSceneWorld( view, renderWorld, portalSky, renderFlags );
-	}
-	renderSystem->BindRenderTexture(nullptr, nullptr);
+	openQ4_ClearColorDepth();
+	openQ4_RenderSceneWorld( view, renderWorld, portalSky, renderFlags );
+	openQ4_BindBackBuffer();
 
 	if ( !directSingleSampleForward ) {
 		// Resolve our MSAA buffer.
@@ -1688,10 +1644,10 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 		&& temporalHistoryReady
 		? gameRender.postProcessRT[0]
 		: postAASchedule.resolveTarget;
-	renderSystem->BindRenderTexture(initialResolveTarget, nullptr);
-		renderSystem->ClearRenderTarget( true, false, 1.0f, 0.0f, 0.0f, 0.0f );
-		openQ4_DrawFullScreenMaterial( gameRender.resolvePostProcessMaterial );
-	renderSystem->BindRenderTexture( nullptr, nullptr );
+	renderSystem->BindRenderTexture( initialResolveTarget, NULL );
+	renderSystem->ClearRenderTarget( true, false, 1.0f, 0.0f, 0.0f, 0.0f );
+	openQ4_DrawFullScreenMaterial( gameRender.resolvePostProcessMaterial );
+	openQ4_BindBackBuffer();
 	if ( useSMAA && ( !temporalResolveCandidate || !temporalHistoryReady ) ) {
 		// The last SMAA pass is the whole picture when nothing scales, splits,
 		// filters or resolves it afterwards. The final draw would only copy it.
@@ -1700,10 +1656,10 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 			&& gameRender.renderTargetWidth == screenWidth && gameRender.renderTargetHeight == screenHeight
 			&& openQ4_SelectFinalPostProcessMaterial( gameRender, blurEnabled ) == gameRender.noPostProcessMaterial;
 		if ( !openQ4_ApplySMAA( gameRender, postAASchedule.sourceColorSpace, postAASchedule.effectiveMode, present ) ) {
-			renderSystem->BindRenderTexture( gameRender.postProcessRT[0], nullptr );
+			renderSystem->BindRenderTexture( gameRender.postProcessRT[0], NULL );
 			renderSystem->ClearRenderTarget( true, false, 1.0f, 0.0f, 0.0f, 0.0f );
 			openQ4_DrawFullScreenMaterial( gameRender.resolvePostProcessMaterial );
-			renderSystem->BindRenderTexture( nullptr, nullptr );
+			openQ4_BindBackBuffer();
 		} else if ( present ) {
 			if ( g_renderCaptureCurrentRender.GetBool() ) {
 				renderSystem->CaptureRenderToImage( "_currentRender" );

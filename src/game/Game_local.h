@@ -52,9 +52,6 @@ class idTestModel;
 class idAAS;
 class idAI;
 class idRenderTexture;
-// jmarshall
-class rvmBot;
-// jmarshall end
 // RAVEN BEGIN
 // bdube: not using id effects
 //class idSmokeParticles;
@@ -186,13 +183,12 @@ class idServerReliableMessageSender : public idMessageSender {
 public:
 	virtual channelDestType_t GetChannelType( void ) const { return CHANNEL_DEST_RELIABLE_SERVER; }
 	virtual void Send( const idBitMsg &msg ) const {
-// jmarshall - engine reliable sends no longer take an inhibitRepeater flag
+		// openQ4: engine reliable sends no longer take an inhibitRepeater flag.
 		if ( excludeClient != -1 ) {
 			networkSystem->ServerSendReliableMessageExcluding( excludeClient, msg );
 		} else {
 			networkSystem->ServerSendReliableMessage( clientNum, msg );
 		}
-// jmarshall end
 	};
 	const idMessageSender &To( int _clientNum, bool _inhibitRepeater = false ) {
 		clientNum = _clientNum;
@@ -217,13 +213,6 @@ class idRepeaterReliableMessageSender : public idMessageSender {
 public:
 	virtual channelDestType_t GetChannelType( void ) const { return CHANNEL_DEST_RELIABLE_REPEATER; }
 	virtual void Send( const idBitMsg &msg ) const {
-// jmarshall - engine has no repeater reliable channel
-		//if ( excludeClient != -1 ) {
-		//	networkSystem->RepeaterSendReliableMessageExcluding( excludeClient, msg, inhibitHeader, repeaterClient );
-		//} else {
-		//	networkSystem->RepeaterSendReliableMessage( repeaterClient, msg, inhibitHeader, clientNum );
-		//}
-// jmarshall end
 	};
 	const idMessageSender &To( int _clientNum, int asClient = -1, bool _inhibitHeader = false ) {
 		repeaterClient = _clientNum;
@@ -611,21 +600,22 @@ private:
 class rvGravityArea;
 // RAVEN END
 
-// jmarshall
-struct rvmGameRender_t {
-	idRenderTexture* forwardRenderPassRT;
-	idRenderTexture* postProcessRT[3];
-	idRenderTexture* forwardRenderPassResolvedRT;
-	idRenderTexture* temporalHistoryRT[2];
-	const idMaterial* noPostProcessMaterial;
-	const idMaterial* casPostProcessMaterial;
-	const idMaterial* blurPostProcessMaterial;
-	const idMaterial* blackPostProcessMaterial;
-	const idMaterial* resolvePostProcessMaterial;
-	const idMaterial* copyPostProcess1Material;
-	const idMaterial* smaaEdgePostProcessMaterial;
-	const idMaterial* smaaWeightsPostProcessMaterial;
-	const idMaterial* smaaBlendPostProcessMaterial;
+// openQ4: game-owned scene and post-process render targets, materials, and
+// per-slot temporal history state.
+struct openq4GameRenderState_t {
+	idRenderTexture *forwardRenderPassRT;
+	idRenderTexture *postProcessRT[3];
+	idRenderTexture *forwardRenderPassResolvedRT;
+	idRenderTexture *temporalHistoryRT[2];
+	const idMaterial *noPostProcessMaterial;
+	const idMaterial *casPostProcessMaterial;
+	const idMaterial *blurPostProcessMaterial;
+	const idMaterial *blackPostProcessMaterial;
+	const idMaterial *resolvePostProcessMaterial;
+	const idMaterial *copyPostProcess1Material;
+	const idMaterial *smaaEdgePostProcessMaterial;
+	const idMaterial *smaaWeightsPostProcessMaterial;
+	const idMaterial *smaaBlendPostProcessMaterial;
 	bool postProcessAvailable;
 	bool smaaAvailable;
 	int forwardRenderSamples;
@@ -646,7 +636,7 @@ struct rvmGameRender_t {
 	// The active slot lives in temporalHistory* fields above; inactive slots wait here.
 	static const int MAX_TEMPORAL_HISTORY_SLOTS = 8;
 	struct temporalHistorySlot_t {
-		idRenderTexture* rt[2];
+		idRenderTexture *rt[2];
 		int width;
 		int height;
 		int readIndex;
@@ -656,7 +646,6 @@ struct rvmGameRender_t {
 	int temporalHistorySlot;
 	temporalHistorySlot_t storedTemporalHistorySlots[MAX_TEMPORAL_HISTORY_SLOTS];
 };
-// jmarshall end
 
 //============================================================================
 // ddynerman: moved MultiplayerGame.h down here, so it can use more stuff in Game_local (idEntityPtr)
@@ -909,7 +898,6 @@ public:
 	virtual allowReply_t	ServerAllowClient( int clientId, int numClients, const char *IP, const char *guid, const char *password, const char *privatePassword, char reason[MAX_STRING_CHARS] );
 	virtual void			ServerClientConnect( int clientNum, const char *guid );
 	virtual void			ServerClientBegin( int clientNum, bool isBot = false, const char* botName = "" );
-	virtual void			GetRandomBotName( int clientNum, idStr& name );
 	virtual void			ServerClientDisconnect( int clientNum );
 	virtual void			ServerWriteInitialReliableMessages( int clientNum );
 	virtual allowReply_t	RepeaterAllowClient( int clientId, int numClients, const char *IP, const char *guid, bool repeater, const char *password, const char *privatePassword, char reason[MAX_STRING_CHARS] );
@@ -919,9 +907,6 @@ public:
 	virtual void			RepeaterWriteInitialReliableMessages( int clientNum );
 	virtual void			WriteSnapshot( snapshot_t *&clientSnapshot, entityState_t *entityStates[MAX_GENTITIES], int PVS[ENTITY_PVS_SIZE], idMsgQueue &unreliable, int sequence, idBitMsg &msg, int transmitEntity, int transmitEntity2, int instance, bool doPVS, const idBounds &pvs_bounds, int lastSnapshotFrame, bool pvsExemptAllPlayers = false, int pvsExemptTeam = TEAM_NONE, bool writeEntityInstances = false, uint32_t transmitPlayerStateMask = 0, const idBounds *extraPvsBounds = NULL, int numExtraPvsBounds = 0 );
 	bool					SnapshotExemptFromPVS( const idEntity *ent, bool exemptAllPlayers, int exemptTeam ) const;
-
-// jmarshall: what SP Item.cpp reads an item's modelindex from (bot_itemtable)
-	virtual int				GetBotItemEntry(const char* name);
 
 	virtual void			ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &msg, dword *clientInPVS, int numPVSClients, int lastSnapshotFrame );
 	virtual bool			ServerApplySnapshot( int clientNum, int sequence );
@@ -1618,9 +1603,7 @@ private:
 	bool					moduleClassInitStarted;
 	bool					moduleProgramInitStarted;
 
-// jmarshall
-	rvmGameRender_t			gameRender;
-// jmarshall end
+	openq4GameRenderState_t	gameRender;
 
 	idMsgQueue				unreliableMessages[ MAX_CLIENTS+1 ];	// MAX_CLIENTS slot for server demo recording
 
@@ -1876,17 +1859,15 @@ public:
 		return RetailSnapshotFormat() ? networkSystem->RetailDemoDeclCount( type ) : declManager->GetNumDecls( type );
 	}
 
-// jmarshall
 	void					RenderScene(const renderView_t* view, idRenderWorld* renderWorld, idCamera* portalSky, int renderFlags = RF_NORMAL);
 	// openQ4 VR-05: the temporal history the next scene renders with: 0, or 1
 	// for a VR frame's right eye
 	void					SelectTemporalHistorySlot( int slot );
 	bool					BuildPortalSkyRenderView( const renderView_t *view, renderView_t *portalSkyView, idRenderWorld *renderWorld = NULL ) const;
-private:	
-	void					ResizeRenderTextures(int width, int height);
-	void					InitGameRenderSystem(void);
-	void					ShutdownGameRenderSystem(void);
-// jmarshall end
+private:
+	void					ResizeGameRenderTargets( int width, int height );
+	void					InitGameRenderPipeline( void );
+	void					ShutdownGameRenderSystem( void );
 private:
 	char					clientGuids[ MAX_CLIENTS ][ CLIENT_GUID_LENGTH ];
 	mpModBanList_t *		modBans;				// NULL until the list is first needed
@@ -1913,9 +1894,6 @@ private:
 	int						modShutdownStopTime;	// game time the stop command runs, once the goodbye is sent
 	idStr					modShutdownReason;
 // RAVEN END
-
-// jmarshall: the bot_itemtable GetBotItemEntry reads (NULL: nothing loads it now)
-	const idDeclEntityDef* botItemTable;
 };
 
 //============================================================================

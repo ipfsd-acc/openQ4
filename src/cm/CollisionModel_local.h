@@ -691,12 +691,6 @@ public:
 
 	virtual void	DrawModel(idCollisionModel* model, const idVec3& modelOrigin, const idMat3& modelAxis, const idVec3& viewOrigin, const idMat3& viewAxis, const float radius);
 
-	virtual idCollisionModel* GetCollisionModel(int index) { return ( models != NULL && index >= 0 && index <= maxModels ) ? models[index] : NULL; }
-
-	virtual int     GetNumInlinedProcClipModels(void) { return numInlinedProcClipModels; }
-
-	virtual int		PointContents(const idVec3 p, idCollisionModel* model);
-
 	void			DrawNodePolygons(idCollisionModelLocal* model, cm_node_t* node, const idVec3& origin, const idMat3& axis, const idVec3& viewOrigin, const float radius);
 	void			SpeedTest( const idVec3 &origin );
 	void			DebugTranslationFailure( const idVec3 &viewOrigin, const idMat3 &viewAxis );
@@ -760,7 +754,6 @@ private:			// CollisionMap_contents.cpp
 	bool			TestTrmVertsInBrush( cm_traceWork_t *tw, cm_brush_t *b );
 	bool			TestTrmInPolygon( cm_traceWork_t *tw, cm_polygon_t *p );
 	cm_node_t *		PointNode( const idVec3 &p, idCollisionModelLocal *model );
-	int				TransformedPointContents( const idVec3 &p, idCollisionModel* model, const idVec3 &origin, const idMat3 &modelAxis );
 	int				ContentsTrm( trace_t *results, const idVec3 &start,
 									const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 									idCollisionModelLocal *model, const idVec3 &modelOrigin, const idMat3 &modelAxis );

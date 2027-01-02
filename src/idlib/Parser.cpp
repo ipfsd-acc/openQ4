@@ -3109,29 +3109,20 @@ float idParser::ParseFloat( void ) {
 idParser::Parse1DMatrix
 ================
 */
-int idParser::Parse1DMatrix( int x, float *m, bool ravenMatrix) {
-	int i;
+int idParser::Parse1DMatrix( int x, float *m, bool ravenMatrix ) {
+	if ( !ravenMatrix && !ExpectTokenString( "(" ) ) {
+		return false;
+	}
 
-	if (!ravenMatrix)
-	{
-		if (!idParser::ExpectTokenString("(")) {
-			return false;
+	for ( int i = 0; i < x; ++i ) {
+		m[i] = ParseFloat();
+		if ( ravenMatrix && i + 1 < x ) {
+			ExpectTokenString( "," );
 		}
 	}
 
-	for ( i = 0; i < x; i++ ) {
-		m[i] = idParser::ParseFloat();
-
-		if (ravenMatrix && i < x - 1) {
-			idParser::ExpectTokenString(",");
-		}
-	}
-
-	if (!ravenMatrix)
-	{
-		if (!idParser::ExpectTokenString(")")) {
-			return false;
-		}
+	if ( !ravenMatrix && !ExpectTokenString( ")" ) ) {
+		return false;
 	}
 	return true;
 }
@@ -3558,40 +3549,3 @@ idParser::~idParser
 idParser::~idParser( void ) {
 	idParser::FreeSource( false );
 }
-
-/*
-================
-idParser::Parse1DMatrixLegacy
-================
-*/
-// jmarshall
-int idParser::Parse1DMatrixLegacy(int x, float* m)
-{
-	int i;
-
-	if (!idParser::ExpectTokenString("{"))
-	{
-		return false;
-	}
-
-	for (i = 0; i < x; i++)
-	{
-		m[i] = idParser::ParseFloat();
-
-		if (i < x - 1)
-		{
-			if (!idParser::ExpectTokenString(","))
-			{
-				return false;
-			}
-		}
-	}
-
-	if (!idParser::ExpectTokenString("}"))
-	{
-		return false;
-	}
-	return true;
-}
-// jmarshall end
-

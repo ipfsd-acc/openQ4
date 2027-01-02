@@ -597,9 +597,11 @@ void idCollisionModelManagerLocal::SpeedTest( const idVec3 &origin ) {
 		return;
 	}
 
-	idCollisionModel* cm = collisionModelManager->GetCollisionModel(cm_testModel.GetInteger());
-	if (cm == NULL)
+	const int testModelIndex = cm_testModel.GetInteger();
+	idCollisionModel *cm = ( models != NULL && testModelIndex >= 0 && testModelIndex < maxModels ) ? models[testModelIndex] : NULL;
+	if ( cm == NULL ) {
 		return;
+	}
 
 	testend = (idVec3 *) Mem_Alloc( cm_testTimes.GetInteger() * sizeof(idVec3) );
 

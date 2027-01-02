@@ -72,7 +72,6 @@ enum
    
 typedef void ( *TSpawnFunc )( float *, const class rvParticleParms &, idVec3 *, const idVec3 * );
 
-#define	PPFLAG_SURFACE			( 1 << 0 )
 #define	PPFLAG_USEENDORIGIN		( 1 << 1 )
 #define	PPFLAG_CONE				( 1 << 2 )
 #define	PPFLAG_RELATIVE			( 1 << 3 )
@@ -148,8 +147,6 @@ public:
 	void		GetMinsMaxs( idVec3 &mins, idVec3 &maxs );
 
 	ID_INLINE int GetFlags( void ) const { return mFlags; }
-	ID_INLINE const idVec3 & GetMins( void ) const { return mMins; }
-	ID_INLINE const idVec3 & GetMaxs( void ) const { return mMaxs; }
 
 //private:
 	byte		mSpawnType;				// Type of spawn domain (eg. box, spiral)

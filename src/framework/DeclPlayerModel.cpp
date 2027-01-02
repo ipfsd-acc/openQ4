@@ -1,40 +1,61 @@
-// DeclPlayerModel.cpp
-//
+/*
+===========================================================================
 
+openQ4
+Copyright (C) 2026 DarkMatter Productions
 
+This file is part of openQ4, licensed under the GNU General Public License
+version 3 or later.
+
+===========================================================================
+*/
+
+namespace {
+
+constexpr const char *kDefaultPlayerModelDef =
+	"{\n"
+	"\t\"model\"\t\"model_player_marine\"\n"
+	"\t\"def_head\"\t\"char_marinehead_kane2_client\"\n"
+	"}";
+
+int g_playerModelPrecacheSuppressCount = 0;
+
+void CacheMediaForPlayerModel( const rvDeclPlayerModel *decl ) {
+	if ( decl == NULL || game == NULL ) {
+		return;
+	}
+
+	idDict media;
+	media.Set( "model", decl->model.c_str() );
+	media.Set( "def_head", decl->head.c_str() );
+	media.Set( "def_head_ui", decl->uiHead.c_str() );
+	media.Set( "skin", decl->skin.c_str() );
+	media.SetDefaults( &decl->sounds );
+	game->CacheDictionaryMedia( &media );
+}
+
+} // namespace
+
+idSuppressPlayerModelMediaCaching::idSuppressPlayerModelMediaCaching() {
+	++g_playerModelPrecacheSuppressCount;
+}
+
+idSuppressPlayerModelMediaCaching::~idSuppressPlayerModelMediaCaching() {
+	if ( g_playerModelPrecacheSuppressCount > 0 ) {
+		--g_playerModelPrecacheSuppressCount;
+	}
+}
+
+void DeclPlayerModel_CacheMediaForDecl( const rvDeclPlayerModel *decl ) {
+	CacheMediaForPlayerModel( decl );
+}
 
 rvDeclPlayerModel::rvDeclPlayerModel() {
 	FreeData();
 }
 
-static int declPlayerModelMediaCachingSuppressed = 0;
-
-idSuppressPlayerModelMediaCaching::idSuppressPlayerModelMediaCaching() {
-	declPlayerModelMediaCachingSuppressed++;
-}
-
-idSuppressPlayerModelMediaCaching::~idSuppressPlayerModelMediaCaching() {
-	declPlayerModelMediaCachingSuppressed--;
-}
-
-static void DeclPlayerModel_CacheMedia(const rvDeclPlayerModel* decl) {
-	idDict media;
-
-	media.Set("model", decl->model.c_str());
-	media.Set("def_head", decl->head.c_str());
-	media.Set("def_head_ui", decl->uiHead.c_str());
-	media.Set("skin", decl->skin.c_str());
-	media.SetDefaults(&decl->sounds);
-	game->CacheDictionaryMedia(&media);
-}
-
-/*
-===================
-rvDeclPlayerModel::Size
-===================
-*/
-size_t rvDeclPlayerModel::Size(void) const {
-	return sizeof(rvDeclPlayerModel)
+size_t rvDeclPlayerModel::Size( void ) const {
+	return sizeof( rvDeclPlayerModel )
 		+ model.Allocated()
 		+ head.Allocated()
 		+ uiHead.Allocated()
@@ -44,122 +65,90 @@ size_t rvDeclPlayerModel::Size(void) const {
 		+ sounds.Allocated();
 }
 
-/*
-===================
-rvDeclPlayerModel::DefaultDefinition
-===================
-*/
-const char* rvDeclPlayerModel::DefaultDefinition() const {
-	return "{\n\t\"model\"\t\"model_player_marine\"\n\t\"def_head\"\t\"char_marinehead_kane2_client\"\n}";
+const char *rvDeclPlayerModel::DefaultDefinition( void ) const {
+	return kDefaultPlayerModelDef;
 }
 
-/*
-===================
-rvDeclPlayerModel::Parse
-===================
-*/
-bool rvDeclPlayerModel::Parse(const char* text, const int textLength) {
-	return Parse(text, textLength, false);
+bool rvDeclPlayerModel::Parse( const char *text, const int textLength ) {
+	return Parse( text, textLength, false );
 }
 
-/*
-===================
-rvDeclPlayerModel::Parse
-===================
-*/
-bool rvDeclPlayerModel::Parse(const char* text, const int textLength, bool noCaching) {
-	idLexer src;
-	idToken	token;
-	idToken	value;
-	bool parsed = true;
-
+bool rvDeclPlayerModel::Parse( const char *text, const int textLength, bool noCaching ) {
 	FreeData();
 
-	src.LoadMemory(text, textLength, GetFileName(), GetLineNum());
-	src.SetFlags(DECL_LEXER_FLAGS);
-	src.SkipUntilString("{");
+	const char *fileName = ( base != NULL ) ? GetFileName() : "<memory>";
+	const int lineNum = ( base != NULL ) ? GetLineNum() : 1;
+	const char *declName = ( base != NULL ) ? GetName() : "<unnamed>";
 
-	while (1) {
-		if (!src.ReadToken(&token)) {
-			break;
-		}
-
-		if ( !token.Icmp( "}" ) ) {
-			break;
-		}
-
-		if ( token.type != TT_STRING ) {
-			src.Warning( "Expected quoted string, but found '%s'", token.c_str() );
+	idLexer src( DECL_LEXER_FLAGS );
+	src.LoadMemory( text, textLength, fileName, lineNum );
+	if ( !src.SkipUntilString( "{" ) ) {
+		if ( base != NULL ) {
 			MakeDefault();
-			parsed = false;
+		}
+		return false;
+	}
+
+	idToken key;
+	idToken value;
+	while ( src.ReadToken( &key ) ) {
+		if ( key == "}" ) {
 			break;
 		}
 
-		if ( !token.Icmp( "head_offset" ) ) {
+		if ( key.type != TT_STRING ) {
+			src.Warning( "Expected quoted string, but found '%s'", key.c_str() );
+			if ( base != NULL ) {
+				MakeDefault();
+			}
+			return false;
+		}
+
+		if ( key.Icmp( "head_offset" ) == 0 ) {
 			src.Parse1DMatrix( 3, headOffset.ToFloatPtr() );
 			continue;
 		}
 
 		if ( !src.ReadToken( &value ) ) {
 			src.Warning( "Unexpected end of file" );
-			MakeDefault();
-			parsed = false;
-			break;
+			if ( base != NULL ) {
+				MakeDefault();
+			}
+			return false;
 		}
 
-		if ( !token.Icmp( "model" ) ) {
+		if ( key.Icmp( "model" ) == 0 ) {
 			model = value;
-		} else if ( !token.Icmp( "def_head" ) ) {
+		} else if ( key.Icmp( "def_head" ) == 0 ) {
 			head = value;
-		} else if ( !token.Icmp( "def_head_ui" ) ) {
+		} else if ( key.Icmp( "def_head_ui" ) == 0 ) {
 			uiHead = value;
-		} else if ( !token.Icmp( "skin" ) ) {
+		} else if ( key.Icmp( "skin" ) == 0 ) {
 			skin = value;
-		} else if ( !token.Icmp( "team" ) ) {
+		} else if ( key.Icmp( "team" ) == 0 ) {
 			team = value;
-		} else if ( !token.Icmp( "description" ) ) {
+		} else if ( key.Icmp( "description" ) == 0 ) {
 			description = value;
-		} else if ( !idStr::Cmpn( token.c_str(), "snd_", 4 ) ) {
-			sounds.Set( token.c_str(), value.c_str() );
+		} else if ( key.Icmpn( "snd_", 4 ) == 0 ) {
+			sounds.Set( key.c_str(), value.c_str() );
 		}
 	}
 
-	if ( !parsed ) {
-		return false;
+	if ( model.IsEmpty() ) {
+		src.Warning( "playerModel decl '%s' without model declaration", declName );
+		if ( base != NULL ) {
+			MakeDefault();
+		}
 	}
 
-	if ( model.Length() <= 0 ) {
-		src.Warning( "playerModel decl '%s' without model declaration", GetName() );
-		MakeDefault();
+	if ( !noCaching && g_playerModelPrecacheSuppressCount == 0 ) {
+		CacheMediaForPlayerModel( this );
 	}
 
-	if ( !noCaching && declPlayerModelMediaCachingSuppressed == 0 ) {
-		DeclPlayerModel_CacheMedia(this);
-	}
-
-	return parsed;
+	return true;
 }
 
-/*
-===================
-DeclPlayerModel_CacheMediaForDecl
-
-Precache a decl that was parsed while caching was suppressed.
-===================
-*/
-void DeclPlayerModel_CacheMediaForDecl( const rvDeclPlayerModel *decl ) {
-	if ( decl == NULL ) {
-		return;
-	}
-	DeclPlayerModel_CacheMedia( decl );
-}
-
-/*
-===================
-rvDeclPlayerModel::FreeData
-===================
-*/
-void rvDeclPlayerModel::FreeData(void) {
+void rvDeclPlayerModel::FreeData( void ) {
 	model.Clear();
 	head.Clear();
 	headOffset.Zero();
@@ -170,27 +159,16 @@ void rvDeclPlayerModel::FreeData(void) {
 	sounds.Clear();
 }
 
-/*
-===================
-rvDeclPlayerModel::DefaultDefinition
-===================
-*/
-void rvDeclPlayerModel::Print(void) const {
-	common->Printf("model = %s\n", model.c_str());
-	common->Printf("head = %s\n", head.c_str());
-	common->Printf("ui head = %s\n", uiHead.c_str());
-	common->Printf("skin = %s\n", skin.c_str());
-	common->Printf("team = %s\n", team.c_str());
-	common->Printf("description = %s\n", description.c_str());
-	common->Printf("sounds (count) = %d\n", sounds.GetNumKeyVals());
-	sounds.Print();
+void rvDeclPlayerModel::Print( void ) const {
+	common->Printf( "model = %s\n", model.c_str() );
+	common->Printf( "head = %s\n", head.c_str() );
+	common->Printf( "ui head = %s\n", uiHead.c_str() );
+	common->Printf( "skin = %s\n", skin.c_str() );
+	common->Printf( "team = %s\n", team.c_str() );
+	common->Printf( "description = %s\n", description.c_str() );
+	common->Printf( "sounds (count) = %d\n", sounds.GetNumKeyVals() );
 }
 
-/*
-===================
-rvDeclPlayerModel::Validate
-===================
-*/
 bool rvDeclPlayerModel::Validate( const char *psText, int iTextLength, idStr &strReportTo ) const {
 	(void)strReportTo;
 

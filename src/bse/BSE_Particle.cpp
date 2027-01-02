@@ -193,36 +193,6 @@ ID_INLINE void BSETraceRenderDrop(const char* typeName, const rvParticle* partic
 // ---------------------------------------------------------------------------
 //  attenuation helpers
 // ---------------------------------------------------------------------------
-void rvParticle::Attenuate(float atten, rvParticleParms& parms, rvEnvParms1& result) {
-	if ((parms.mFlags & PPFLAG_ATTENUATE) == 0) {
-		return;
-	}
-	if (parms.mFlags & PPFLAG_INV_ATTENUATE) {
-		atten = 1.0f - atten;
-	}
-	result.Scale(atten);
-}
-
-void rvParticle::Attenuate(float atten, rvParticleParms& parms, rvEnvParms2& result) {
-	if ((parms.mFlags & PPFLAG_ATTENUATE) == 0) {
-		return;
-	}
-	if (parms.mFlags & PPFLAG_INV_ATTENUATE) {
-		atten = 1.0f - atten;
-	}
-	result.Scale(atten);
-}
-
-void rvParticle::Attenuate(float atten, rvParticleParms& parms, rvEnvParms3& result) {
-	if ((parms.mFlags & PPFLAG_ATTENUATE) == 0) {
-		return;
-	}
-	if (parms.mFlags & PPFLAG_INV_ATTENUATE) {
-		atten = 1.0f - atten;
-	}
-	result.Scale(atten);
-}
-
 void rvParticle::Attenuate(float atten, rvParticleParms& parms, rvEnvParms1Particle& result) {
 	if ((parms.mFlags & PPFLAG_ATTENUATE) == 0) {
 		return;

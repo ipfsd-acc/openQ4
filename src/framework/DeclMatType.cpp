@@ -1,5 +1,14 @@
-// DeclMatType.cpp
-//
+/*
+===========================================================================
+
+openQ4
+Copyright (C) 2026 DarkMatter Productions
+
+This file is part of openQ4, licensed under the GNU General Public License
+version 3 or later.
+
+===========================================================================
+*/
 
 #include "../imagetools/ImageTools.h"
 
@@ -8,233 +17,254 @@
 static idCVar mat_useHitMaterials( "mat_useHitMaterials", "1", CVAR_SYSTEM | CVAR_BOOL, "use cached .hit material type maps when available" );
 static idCVar mat_writeHitMaterials( "mat_writeHitMaterials", "0", CVAR_SYSTEM | CVAR_BOOL, "write generated .hit material type maps to fs_savepath" );
 
-static int MT_PackTint( const byte *tint ) {
-	return static_cast<int>(
-		static_cast<unsigned int>( tint[0] ) |
-		( static_cast<unsigned int>( tint[1] ) << 8 ) |
-		( static_cast<unsigned int>( tint[2] ) << 16 ) |
-		( static_cast<unsigned int>( tint[3] ) << 24 ) );
+namespace {
+
+constexpr const char *kDefaultMatTypeDef = "{ description \"<DEFAULTED>\" rgb 0,0,0 }";
+constexpr const char *kHitCacheExtension = ".hit";
+constexpr byte kOpaqueAlpha = 255;
+
+uint32_t PackTintRGBA( const byte rgba[4] ) {
+	return static_cast<uint32_t>( rgba[0] )
+		| ( static_cast<uint32_t>( rgba[1] ) << 8 )
+		| ( static_cast<uint32_t>( rgba[2] ) << 16 )
+		| ( static_cast<uint32_t>( rgba[3] ) << 24 );
 }
 
-static const rvDeclMatType* MT_FindMaterialTypeByTint( const byte *tint ) {
-	const int count = declManager->GetNumDecls( DECL_MATERIALTYPE );
-	const int tintPacked = MT_PackTint( tint );
+uint32_t ReadDeclTint( const rvDeclMatType *matType ) {
+	return static_cast<uint32_t>( matType->GetTint() );
+}
 
-	for ( int i = 0; i < count; ++i ) {
-		const rvDeclMatType *materialType = declManager->MaterialTypeByIndex( i, true );
-		if ( materialType == NULL ) {
+int SquaredRgbDistance( uint32_t lhs, uint32_t rhs ) {
+	const int dr = static_cast<int>( lhs & 0xFFu ) - static_cast<int>( rhs & 0xFFu );
+	const int dg = static_cast<int>( ( lhs >> 8 ) & 0xFFu ) - static_cast<int>( ( rhs >> 8 ) & 0xFFu );
+	const int db = static_cast<int>( ( lhs >> 16 ) & 0xFFu ) - static_cast<int>( ( rhs >> 16 ) & 0xFFu );
+	return dr * dr + dg * dg + db * db;
+}
+
+byte ClampChannel( int channel ) {
+	return static_cast<byte>( idMath::ClampInt( 0, 255, channel ) );
+}
+
+const rvDeclMatType *MatchMaterialTypeByTint( uint32_t packedTint ) {
+	const int declCount = declManager->GetNumDecls( DECL_MATERIALTYPE );
+	const rvDeclMatType *closest = NULL;
+	int closestDist = idMath::INT_MAX;
+
+	for ( int i = 0; i < declCount; ++i ) {
+		const rvDeclMatType *candidate = declManager->MaterialTypeByIndex( i, true );
+		if ( candidate == NULL ) {
 			continue;
 		}
 
-		if ( materialType->GetTint() == tintPacked ) {
-			return materialType;
+		const uint32_t candidateTint = ReadDeclTint( candidate );
+		if ( candidateTint == packedTint ) {
+			return candidate;
+		}
+
+		const int dist = SquaredRgbDistance( packedTint, candidateTint );
+		if ( dist < closestDist ) {
+			closestDist = dist;
+			closest = candidate;
 		}
 	}
 
+	return closest;
+}
+
+byte *LoadHitMaterialCache( const idStr &imagePath, int &outWidth, int &outHeight ) {
+	idStr cachePath = imagePath;
+	cachePath.SetFileExtension( kHitCacheExtension );
+
+	idFile *file = fileSystem->OpenFileRead( cachePath.c_str() );
+	if ( file == NULL ) {
+		return NULL;
+	}
+
+	const int fileLength = file->Length();
+	int cachedHeight = 0;
+	int cachedWidth = 0;
+	const bool readHeader =
+		file->Read( &cachedHeight, sizeof( cachedHeight ) ) == static_cast<int>( sizeof( cachedHeight ) ) &&
+		file->Read( &cachedWidth, sizeof( cachedWidth ) ) == static_cast<int>( sizeof( cachedWidth ) );
+
+	cachedHeight = LittleLong( cachedHeight );
+	cachedWidth = LittleLong( cachedWidth );
+
+	if ( !readHeader || cachedWidth <= 0 || cachedHeight <= 0 || cachedWidth > idMath::INT_MAX / cachedHeight ) {
+		fileSystem->CloseFile( file );
+		return NULL;
+	}
+
+	if ( cachedWidth <= idMath::INT_MAX / cachedHeight ) {
+		const int pixelCount = cachedWidth * cachedHeight;
+		if ( fileLength >= 8 && pixelCount <= fileLength - 8 ) {
+			byte *buffer = static_cast<byte *>( Mem_Alloc( pixelCount ) );
+			const int bytesRead = file->Read( buffer, pixelCount );
+			fileSystem->CloseFile( file );
+
+			if ( bytesRead == pixelCount ) {
+				outWidth = cachedWidth;
+				outHeight = cachedHeight;
+				return buffer;
+			}
+
+			Mem_Free( buffer );
+			return NULL;
+		}
+	}
+
+	fileSystem->CloseFile( file );
 	return NULL;
 }
 
-static const rvDeclMatType* MT_FindMaterialTypeByClosestTint( const byte *tint ) {
-	const int count = declManager->GetNumDecls( DECL_MATERIALTYPE );
-	const rvDeclMatType *bestMaterialType = NULL;
-	int bestDistance = 0x7fffffff;
-
-	for ( int i = 0; i < count; ++i ) {
-		const rvDeclMatType *materialType = declManager->MaterialTypeByIndex( i, true );
-		if ( materialType == NULL ) {
-			continue;
-		}
-
-		const int packedTint = materialType->GetTint();
-		const int deltaRed = tint[0] - ( packedTint & 0xFF );
-		const int deltaGreen = tint[1] - ( ( packedTint >> 8 ) & 0xFF );
-		const int deltaBlue = tint[2] - ( ( packedTint >> 16 ) & 0xFF );
-		const int distance = ( deltaRed * deltaRed ) + ( deltaGreen * deltaGreen ) + ( deltaBlue * deltaBlue );
-		if ( distance < bestDistance ) {
-			bestDistance = distance;
-			bestMaterialType = materialType;
-		}
+void WriteHitMaterialCache( const idStr &imagePath, int width, int height, const byte *array ) {
+	if ( array == NULL || width <= 0 || height <= 0 || width > idMath::INT_MAX / height ) {
+		return;
 	}
 
-	return bestMaterialType;
+	idStr cachePath = imagePath;
+	cachePath.SetFileExtension( kHitCacheExtension );
+
+	idFile *file = fileSystem->OpenFileWrite( cachePath.c_str(), "fs_savepath" );
+	if ( file == NULL ) {
+		return;
+	}
+
+	const int storedHeight = LittleLong( height );
+	const int storedWidth = LittleLong( width );
+	file->Write( &storedHeight, sizeof( storedHeight ) );
+	file->Write( &storedWidth, sizeof( storedWidth ) );
+	file->Write( array, width * height );
+	fileSystem->CloseFile( file );
 }
 
+} // namespace
+
 byte *MT_GetMaterialTypeArray( idStr image, int &width, int &height ) {
-	idStr hitImage = image;
-	hitImage.SetFileExtension( ".hit" );
+	width = 0;
+	height = 0;
+
+	if ( image.IsEmpty() ) {
+		return NULL;
+	}
 
 	if ( mat_useHitMaterials.GetBool() ) {
-		if ( idFile *file = fileSystem->OpenFileRead( hitImage.c_str(), true ) ) {
-			int cachedHeight = 0;
-			int cachedWidth = 0;
-			file->ReadInt( cachedHeight );
-			file->ReadInt( cachedWidth );
-
-			const int fileLength = file->Length();
-			if ( cachedWidth > 0 && cachedHeight > 0 && cachedWidth <= idMath::INT_MAX / cachedHeight ) {
-				const int pixelCount = cachedWidth * cachedHeight;
-				if ( fileLength >= 8 && pixelCount <= fileLength - 8 ) {
-					byte *array = static_cast<byte *>( Mem_Alloc( pixelCount ) );
-					const int bytesRead = file->Read( array, pixelCount );
-					fileSystem->CloseFile( file );
-
-					if ( bytesRead == pixelCount ) {
-						width = cachedWidth;
-						height = cachedHeight;
-						return array;
-					}
-
-					Mem_Free( array );
-				} else {
-					fileSystem->CloseFile( file );
-				}
-			} else {
-				fileSystem->CloseFile( file );
-			}
+		byte *cached = LoadHitMaterialCache( image, width, height );
+		if ( cached != NULL ) {
+			return cached;
 		}
 	}
 
-	image.StripFileExtension();
-
-	byte *pic = NULL;
-	R_LoadImage( image.c_str(), &pic, &width, &height, NULL, false );
-	if ( pic == NULL || width <= 0 || height <= 0 ) {
+	byte *rgbaPixels = NULL;
+	int loadedWidth = 0;
+	int loadedHeight = 0;
+	R_LoadImage( image.c_str(), &rgbaPixels, &loadedWidth, &loadedHeight, NULL, false );
+	if ( rgbaPixels == NULL || loadedWidth <= 0 || loadedHeight <= 0 || loadedWidth > idMath::INT_MAX / loadedHeight ) {
+		if ( rgbaPixels != NULL ) {
+			R_StaticFree( rgbaPixels );
+		}
 		common->Warning( "Failed to load hit material image %s", image.c_str() );
 		return NULL;
 	}
-	if ( width > idMath::INT_MAX / height ) {
-		common->Warning( "Hit material image %s is too large (%dx%d)", image.c_str(), width, height );
-		R_StaticFree( pic );
-		return NULL;
-	}
 
-	const int pixelCount = width * height;
-	byte *array = static_cast<byte *>( Mem_Alloc( pixelCount ) );
-	// The answer depends only on the pixel's tint, and a hit map repeats a
-	// handful of tints: each distinct tint searches the material types once
-	// (a 512x512 map otherwise made millions of declaration lookups).
-	std::unordered_map<int, byte> materialTypeForTint;
+	const int pixelCount = loadedWidth * loadedHeight;
+	byte *indices = static_cast<byte *>( Mem_Alloc( pixelCount ) );
+
+	// Hit maps repeat a small palette of material tints, so memoize lookups per
+	// distinct RGBA value instead of scanning declarations for every pixel.
+	std::unordered_map<uint32_t, byte> resolvedByTint;
 	for ( int i = 0; i < pixelCount; ++i ) {
-		const byte *pixel = pic + ( i * 4 );
-		const int tint = MT_PackTint( pixel );
-		const auto known = materialTypeForTint.find( tint );
-		if ( known != materialTypeForTint.end() ) {
-			array[i] = known->second;
+		const uint32_t tint = PackTintRGBA( rgbaPixels + static_cast<size_t>( i ) * 4u );
+		const auto it = resolvedByTint.find( tint );
+		if ( it != resolvedByTint.end() ) {
+			indices[i] = it->second;
 			continue;
 		}
-		const rvDeclMatType *materialType = MT_FindMaterialTypeByTint( pixel );
-		if ( materialType == NULL ) {
-			materialType = MT_FindMaterialTypeByClosestTint( pixel );
-		}
-		array[i] = materialType != NULL ? static_cast<byte>( materialType->Index() ) : 0;
-		materialTypeForTint.emplace( tint, array[i] );
+
+		const rvDeclMatType *matType = MatchMaterialTypeByTint( tint );
+		const byte typeIndex = ( matType != NULL ) ? static_cast<byte>( matType->Index() ) : 0u;
+		resolvedByTint.emplace( tint, typeIndex );
+		indices[i] = typeIndex;
 	}
 
-	R_StaticFree( pic );
+	R_StaticFree( rgbaPixels );
+
+	width = loadedWidth;
+	height = loadedHeight;
 
 	if ( mat_writeHitMaterials.GetBool() ) {
-		hitImage = image;
-		hitImage.SetFileExtension( ".hit" );
-		if ( idFile *file = fileSystem->OpenFileWrite( hitImage.c_str() ) ) {
-			file->WriteInt( height );
-			file->WriteInt( width );
-			file->Write( array, pixelCount );
-			fileSystem->CloseFile( file );
-		}
+		WriteHitMaterialCache( image, width, height, indices );
 	}
 
-	return array;
+	return indices;
 }
 
-/*
-=======================
-rvDeclMatType::DefaultDefinition
-=======================
-*/
-const char* rvDeclMatType::DefaultDefinition(void) const {
-	return "{ description \"<DEFAULTED>\" rgb 0,0,0 }";
+const char *rvDeclMatType::DefaultDefinition( void ) const {
+	return kDefaultMatTypeDef;
 }
 
-/*
-=======================
-rvDeclMatType::Parse
-=======================
-*/
-bool rvDeclMatType::Parse(const char* text, const int textLength) {
-	return Parse(text, textLength, false);
+bool rvDeclMatType::Parse( const char *text, const int textLength ) {
+	return Parse( text, textLength, false );
 }
 
-/*
-=======================
-rvDeclMatType::Parse
-=======================
-*/
-bool rvDeclMatType::Parse(const char* text, const int textLength, bool noCaching) {
-	idLexer src;
-	idToken	token, token2;
-	bool success = false;
+bool rvDeclMatType::Parse( const char *text, const int textLength, bool noCaching ) {
+	(void)noCaching;
 
-	mDescription.Clear();
-	memset( mTint, 0, sizeof( mTint ) );
-	mTint[3] = 0xFF;
+	FreeData();
 
-	src.LoadMemory(text, textLength, GetFileName(), GetLineNum());
-	src.SetFlags(DECL_LEXER_FLAGS);
-	src.SkipUntilString("{");
+	const char *fileName = ( base != NULL ) ? GetFileName() : "<memory>";
+	const int lineNum = ( base != NULL ) ? GetLineNum() : 1;
 
-	while (1) {
-		if (!src.ReadToken(&token)) {
-			break;
+	idLexer src( DECL_LEXER_FLAGS );
+	src.LoadMemory( text, textLength, fileName, lineNum );
+	if ( !src.SkipUntilString( "{" ) ) {
+		return false;
+	}
+
+	idToken token;
+	while ( src.ReadToken( &token ) ) {
+		if ( token == "}" ) {
+			return true;
 		}
 
-		if (!token.Icmp("}")) {
-			success = true;
-			break;
-		}
-		else if (token == "rgb")
-		{
-			mTint[0] = src.ParseInt();
-			src.ExpectTokenString(",");
-			mTint[1] = src.ParseInt();
-			src.ExpectTokenString(",");
-			mTint[2] = src.ParseInt();
-			mTint[3] = 0xFF;
-		}
-		else if (token == "description")
-		{
-			src.ReadToken(&token);
+		if ( token.Icmp( "description" ) == 0 ) {
+			if ( !src.ReadToken( &token ) ) {
+				return false;
+			}
 			mDescription = token;
 			continue;
 		}
+
+		if ( token.Icmp( "rgb" ) == 0 ) {
+			const int r = src.ParseInt();
+			if ( !src.ExpectTokenString( "," ) ) {
+				return false;
+			}
+			const int g = src.ParseInt();
+			if ( !src.ExpectTokenString( "," ) ) {
+				return false;
+			}
+			const int b = src.ParseInt();
+
+			mTint[0] = ClampChannel( r );
+			mTint[1] = ClampChannel( g );
+			mTint[2] = ClampChannel( b );
+			mTint[3] = kOpaqueAlpha;
+		}
 	}
-	(void)token2;
-	(void)noCaching;
-	return success;
+
+	return false;
 }
 
-/*
-=======================
-rvDeclMatType::FreeData
-=======================
-*/
-void rvDeclMatType::FreeData(void) {
+void rvDeclMatType::FreeData( void ) {
 	mDescription.Clear();
+	memset( mTint, 0, sizeof( mTint ) );
 }
 
-/*
-=======================
-rvDeclMatType::Size
-=======================
-*/
-size_t rvDeclMatType::Size(void) const {
-	return sizeof(rvDeclMatType) + mDescription.Allocated();
+size_t rvDeclMatType::Size( void ) const {
+	return sizeof( rvDeclMatType ) + mDescription.Allocated();
 }
 
-/*
-===================
-rvDeclMatType::Validate
-===================
-*/
 bool rvDeclMatType::Validate( const char *psText, int iTextLength, idStr &strReportTo ) const {
 	(void)strReportTo;
 

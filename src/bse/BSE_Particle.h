@@ -18,12 +18,8 @@
 #define BSE_FUTURE				( 0.016f )			// How far into the future to check for particle spawning
 #define BSE_TIME_EPSILON		( 0.002f )			// Edge condition checks
 #define BSE_PHYSICS_TIME_SAMPLE	( 0.1f )			// Number of seconds to check the position delta for physics
-#define BSE_MINIMUM_TRACE_DIST	( 16.0f )			// The square of the distance below which physics will not check
-#define BSE_SURFACE_OFFSET		( 2.0f )			// Amount a collision is pushed back along the normal
 #define BSE_BOUNCE_LIMIT		( 2500.0f )			// Square of velocity below which a particle stops bouncing
-#define BSE_TRACE_OFFSET		( 0.02f )			// How much the bounce should move back from the endpos
 #define MAX_PARTICLES			( 2048 )			// Max number of particles attached to an effect (arbitrary sanity check)
-#define BSE_DENSITY_FACTOR		( 50.0f )
 
 #define BSE_MAX_FORKS			( 16 )
 #define BSE_MAX_TRAIL_COUNT		( 2500 )			// fits both the 10000-vertex and 30000-index surface budgets
@@ -110,9 +106,7 @@ class rvSegmentTemplate;
 #define PTFLAG_LINKED				BIT( 19 )
 #define PTFLAG_TILED				BIT( 20 )
 #define PTFLAG_PERSIST				BIT( 21 )
-#define PTFLAG_USELIGHTNING_AXIS	BIT( 22 )
 #define PTFLAG_FADE_IN				BIT( 23 )
-#define PTFLAG_USE_MATERIAL_COLOR	BIT( 24 )
 #define PTFLAG_PARENTVEL			BIT( 25 )
 #define PTFLAG_HAS_LINEHIT			BIT( 26 )
 #define PTFLAG_INITED				BIT( 27 )
@@ -129,7 +123,6 @@ public:
 	virtual						~rvParticle( void ) {}
 
 				void			SetFlag( bool on, int flag ) { on ? mFlags |= flag : mFlags &= ~flag; }
-				bool			GetFlag( int flag ) const { return ( mFlags & flag ) != 0 ; }
 				
 				int			GetStationary( void ) const { return( ( mFlags & PTFLAG_STATIONARY ) ); }
 				int			GetLocked( void ) const { return( ( mFlags & PTFLAG_LOCKED ) ); }
@@ -138,7 +131,6 @@ public:
 				int			GetGeneratedLine( void ) const { return( ( mFlags & PTFLAG_GENERATED_LINE ) ); }
 				int			GetAdditive( void ) const { return( ( mFlags & PTFLAG_ADDITIVE ) ); }
 				int			GetTiled( void ) const { return( ( mFlags & PTFLAG_TILED ) ); }
-				int			GetPersist( void ) const { return( ( mFlags & PTFLAG_PERSIST ) ); }
 
 				int			GetFlags(void) {
 					return mFlags;
@@ -157,7 +149,6 @@ public:
 
 	ID_INLINE   float			GetDuration( void ) const { return( mEndTime - mStartTime ); }
 				void			ExtendLife( float time ) { mEndTime = time; }	
-				bool			Expired( float time ) const { return( time >= mEndTime - BSE_TIME_EPSILON ); }
 	
 				void			CalcImpactPoint( idVec3 &endPos, const idVec3 &origin, const idVec3 &motion, const idBounds &bounds, const idVec3 &normal );
 				void			SetOriginUsingEndOrigin( rvBSE *effect, rvParticleTemplate *pt, idVec3 *normal, idVec3 *centre );
@@ -199,10 +190,6 @@ public:
 	virtual		void			EvaluateLength( rvEnvParms *length, const float time, float oneOverDuration, idVec3 &dest ) { dest.Zero(); }
 	
 
-				void			InitTintEnv( rvEnvParms &env, float duration ) { mTintEnv.Init( env, duration ); }
-				void			InitFadeEnv( rvEnvParms &env, float duration ) { mFadeEnv.Init( env, duration ); }
-				void			InitAngleEnv( rvEnvParms &env, float duration ) { mAngleEnv.Init( env, duration ); }
-				void			InitOffsetEnv( rvEnvParms &env, float duration ) { mOffsetEnv.Init( env, duration ); }
 	virtual		void			InitSizeEnv( rvEnvParms &env, float duration ) { assert( 0 ); }
 	virtual		void			InitRotationEnv( rvEnvParms &env, float duration ) { assert( 0 ); }
 	virtual		void			InitLengthEnv( rvEnvParms &env, float duration ) {}
@@ -217,9 +204,6 @@ public:
 	virtual		float			*GetInitLength( void ) { return( NULL ); }
 	virtual		float			*GetDestLength( void ) { return( NULL ); }
 
-				void			Attenuate( float atten, rvParticleParms &parms, rvEnvParms1 &result );
-				void			Attenuate( float atten, rvParticleParms &parms, rvEnvParms2 &result );
-				void			Attenuate( float atten, rvParticleParms &parms, rvEnvParms3 &result );
 				void			Attenuate( float atten, rvParticleParms &parms, rvEnvParms1Particle &result );
 				void			Attenuate( float atten, rvParticleParms &parms, rvEnvParms2Particle &result );
 				void			Attenuate( float atten, rvParticleParms &parms, rvEnvParms3Particle &result );
@@ -248,9 +232,6 @@ public:
 	virtual		void			SetupElectricity( rvParticleTemplate *pt ) {}
 	virtual		void			Refresh( rvBSE *effect, rvSegmentTemplate *st, rvParticleTemplate *pt ) {}
 
-				float			UpdateViewDist( const idVec3 &eyePos ) { return (mPosition - eyePos).LengthSqr(); }
-//REMOVE		unsigned int				GetSortKey( void ) { return *((int *)(&mSqrViewDist)); }
-//REMOVE	const idVec3&				GetPosition() const { return mPosition; }
 protected:
 				// Can be altered in UpdateParticles
 	class		rvParticle		*mNext;
@@ -309,7 +290,6 @@ public:
 	virtual		void			EvaluateRotation( rvEnvParms *rotation, const float time, float oneOverDuration, float *dest ) {
 		rotation->Evaluate( mRotationEnv, time, oneOverDuration, dest );
 	}
-	//virtual		void			EvaluateLength( rvEnvParms *length, const float time, float oneOverDuration, idVec3 &dest ) {}
 
 	virtual		void			InitSizeEnv( rvEnvParms &env, float duration ) { mSizeEnv.Init( env, duration ); }
 	virtual		float			*GetInitSize( void ) { return( mSizeEnv.GetStart() ); }
@@ -736,43 +716,17 @@ public:
 				rvParticleTemplate& operator=(const rvParticleTemplate& __that);
 
 				int					GetFlags(void) { return mFlags; }
-				void				SetFlag( bool on, int flag ) { on ? mFlags |= flag : mFlags &= ~flag; }
-				bool				GetFlag( int flag ) const { return ( mFlags & flag ) != 0; }
-				bool				GetParsed( void ) const { return( !!( mFlags & PTFLAG_PARSED ) ); }
 				bool				GetHasPhysics( void ) const { return( !!( mFlags & PTFLAG_HAS_PHYSICS ) ); }
-				bool				GetHasLineHit( void ) const { return( !!( mFlags & PTFLAG_HAS_LINEHIT ) ); }
 				bool				GetDeleteOnImpact( void ) const { return( !!( mFlags & PTFLAG_DELETE_ON_IMPACT ) ); }
 				bool				GetGeneratedNormal( void ) const { return( !!( mFlags & PTFLAG_GENERATED_NORMAL ) ); }
 				bool				GetGeneratedOriginNormal( void ) const { return( !!( mFlags & PTFLAG_GENERATED_ORG_NORMAL ) ); }
 				bool				GetFlippedNormal( void ) const { return( !!( mFlags & PTFLAG_FLIPPED_NORMAL ) ); }
 				bool				GetCalculatedNormal( void ) const { return( !!( mFlags & PTFLAG_CALCED_NORMAL ) ); }
-				bool				GetAdditive( void ) const { return( !!( mFlags & PTFLAG_ADDITIVE ) ); }
-				bool				GetGeneratedLine( void ) const { return( !!( mFlags & PTFLAG_GENERATED_LINE ) ); }
 				bool				GetShadows( void ) const { return( !!( mFlags & PTFLAG_SHADOWS ) ); }
 				bool				GetSpecular( void ) const { return( !!( mFlags & PTFLAG_SPECULAR ) ); }
-				bool				GetLinked( void ) const { return( !!( mFlags & PTFLAG_LINKED ) ); }
-				bool				GetTiled( void ) const { return( !!( mFlags & PTFLAG_TILED ) ); }
-				bool				GetPersist( void ) const { return( !!( mFlags & PTFLAG_PERSIST ) ); }
 				bool				GetParentVelocity( void ) const { return( !!( mFlags & PTFLAG_PARENTVEL ) ); }
 
-				void				SetParsed( bool parsed ) { SetFlag( parsed, PTFLAG_PARSED ); }
-				void				SetHasPhysics( bool hasPhysics ) { SetFlag( hasPhysics, PTFLAG_HAS_PHYSICS ); }
-				void				SetHasLineHit( bool hasLH ) { SetFlag( hasLH, PTFLAG_HAS_LINEHIT ); }
-				void				SetDeleteOnImpact( bool deleteOnImpact ) { SetFlag( deleteOnImpact, PTFLAG_DELETE_ON_IMPACT ); }
-				void				SetGeneratedNormal( bool generatedNormal ) { SetFlag( generatedNormal, PTFLAG_GENERATED_NORMAL ); }
-				void				SetGeneratedOriginNormal( bool generatedNormal ) { SetFlag( generatedNormal, PTFLAG_GENERATED_ORG_NORMAL ); }
-				void				SetFlippedNormal( bool flippedNormal ) { SetFlag( flippedNormal, PTFLAG_FLIPPED_NORMAL ); }
-				void				SetCalculatedNormal( bool calcedNormal ) { SetFlag( calcedNormal, PTFLAG_CALCED_NORMAL ); }
-				void				SetAdditive( bool additive ) { SetFlag( additive, PTFLAG_ADDITIVE ); }
-				void				SetGeneratedLine( bool generatedLine ) { SetFlag( generatedLine, PTFLAG_GENERATED_LINE ); }
-				void				SetShadows( bool shadows ) { SetFlag( shadows, PTFLAG_SHADOWS ); }
-				void				SetSpecular( bool specular ) { SetFlag( specular, PTFLAG_SPECULAR ); }
-				void				SetLinked( bool linked ) { SetFlag( linked, PTFLAG_LINKED ); }
-				void				SetTiled( bool tiled ) { SetFlag( tiled, PTFLAG_TILED ); }
-				void				SetPersist( bool tiled ) { SetFlag( tiled, PTFLAG_PERSIST ); }
-				void				SetParentVelocity( bool pv ) { SetFlag( pv, PTFLAG_PARENTVEL ); }
 
-				void				SetType( int type ) { mType = type; }
 				int					GetType( void ) const { return( mType ); }
 
 				const idMaterial	*GetMaterial( void ) const { return( mMaterial ); }
@@ -780,8 +734,6 @@ public:
 
 				idRenderModel		*GetModel( void ) const { return mModel; }
 				idTraceModel		*GetTraceModel( void ) const;
-
-				float				GetPhysicsDistance() const { return mPhysicsDistance; }
 
 				const char			*GetEntityDefName( void ) const { return( mEntityDefName ); }
 
@@ -805,10 +757,7 @@ public:
 				float				GetDuration( void ) const { return( rvRandom::flrand( mDuration[0], mDuration[1] ) ); }
 				float				GetMaxDuration( void ) const { return( mDuration[1] ); }
 				int					GetNumTimeoutEffects( void ) const { return( mNumTimeoutEffects ); }
-				bool				HasTrail( void ) const { return( mTrailInfo->mTrailType && !mTrailInfo->mTrailTypeName.IsEmpty() ); }
 				int					GetTrailRepeat( void ) { return mTrailRepeat; }
-				float				GetWindDeviationAngle( void ) { return mWindDeviationAngle; }
-				int					GetNumFrames( void ) { return mNumFrames; }
 
 				int					GetVertexCount( void ) const { return( mVertexCount ); }
 				int					GetIndexCount( void ) const { return( mIndexCount ); }
@@ -820,8 +769,6 @@ public:
 				void				EvaluateSimplePosition( idVec3 &pos, float time, float lifeTime, idVec3 &initPos, idVec3 &velocity, idVec3 &acceleration, idVec3 &friction );
 				float				GetFurthestDistance( void );
 				float				CostTrail( float cost ) const;
-				const idStr			&GetTrailTypeName( void ) const { return( mTrailInfo->mTrailTypeName ); }
-				float				GetTrailScale( void ) const { return mTrailInfo->mTrailScale; }
 				float				GetSpawnVolume( rvBSE *effect );
 				bool				UsesEndOrigin( void );
 				bool				GetVector( idParser *src, int count, idVec3 &result );
@@ -861,7 +808,6 @@ private:
 			const idMaterial		*mMaterial;
 			idRenderModel			*mModel;
 
-			//idStr					mModelName;
 			idStr					mEntityDefName;
 
 			idVec2					mGravity;

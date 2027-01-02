@@ -76,8 +76,7 @@ struct contactInfo_t {
 	
 // RAVEN BEGIN
 // jscott: for material type code
-// jmarshall: this really needs to be implemented!
-	const rvDeclMatType* materialType;	// material type of texture (possibly indirected though a hit map)
+	const rvDeclMatType *	materialType;	// material type of texture (possibly indirected though a hit map)
 // RAVEN END
 };
 
@@ -190,14 +189,6 @@ public:
 	virtual bool			WriteCollisionModelForMapEntity( const idMapEntity *mapEnt, const char *filename, const bool testTraceModel = true ) = 0;
 
 	virtual void				DrawModel(idCollisionModel* model, const idVec3& modelOrigin, const idMat3& modelAxis,const idVec3& viewOrigin, const idMat3& viewAxis, const float radius) = 0;
-
-// jmarshall
-	virtual int				GetNumInlinedProcClipModels(void) = 0;
-
-	virtual idCollisionModel* GetCollisionModel(int index) = 0;
-
-	virtual int				PointContents(const idVec3 p, idCollisionModel *model) = 0;
-// jmarshall end
 };
 
 extern idCollisionModelManager *		collisionModelManager;

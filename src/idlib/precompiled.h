@@ -116,9 +116,7 @@ class ThreadedAlloc;		// class that is only used to expand the AutoCrit template
 	#pragma warning( disable : 4389 )			// signed/unsigned mismatch
 	#pragma warning( disable : 4714 )			// function marked as __forceinline not inlined
 	#pragma warning( disable : 4800 )			// forcing value to bool 'true' or 'false' (performance warning)
-// jmarshall
-	#pragma warning( disable : 4458 )			//  hides class member
-// jmarshall end
+	#pragma warning( disable : 4458 )			// declaration hides class member
 
 	#ifndef ID_ALIGNMENTCHECKER_DEFINED
 #define ID_ALIGNMENTCHECKER_DEFINED

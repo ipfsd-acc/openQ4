@@ -62,12 +62,6 @@ idUsercmdGen *				usercmdGen = NULL;
 
 idCVar *					idCVar::staticVars = NULL;
 
-// RAVEN BEGIN
-// rjohnson: new help system for cvar ui
-//idCVarHelp *				idCVarHelp::staticCVarHelps = NULL;
-//idCVarHelp *				idCVarHelp::staticCVarHelpsTail = NULL;
-// RAVEN END
-
 idCVar com_forceGenericSIMD( "com_forceGenericSIMD", "0", CVAR_BOOL|CVAR_SYSTEM, "force generic platform independent SIMD" );
 
 int Sys_Milliseconds( void ) {
@@ -975,9 +969,6 @@ void idGameLocal::Init( void ) {
 	}
 
 // RAVEN BEGIN
-// rjohnson: new help system for cvar ui
-	//idCVarHelp::RegisterStatics();
-
 // jsinger: added to support serialization/deserialization of binary decls
 #ifdef RV_BINARYDECLS
 	idStr prefix="";
@@ -1072,12 +1063,10 @@ void idGameLocal::Init( void ) {
 
 	gamestate = GAMESTATE_NOMAP;
 
-// jmarshall
 	// SP game-side render targets / post-processing; game_mp never had them.
 	if ( !gameLocal.IsMultiplayerMode() ) {
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
-// jmarshall end
 
 	Printf( "...%d aas types\n", aasList.Num() );
 	Printf( "game initialized.\n" );
@@ -2224,9 +2213,6 @@ void idGameLocal::UpdateRepeaterInfo( bool transmit ) {
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
 		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SERVERINFO );
 		outMsg.WriteDeltaDict( gameLocal.repeaterInfo, NULL );
-// jmarshall - engine has no repeater reliable channel
-		//networkSystem->RepeaterSendReliableMessage( -1, outMsg );
-// jmarshall end
 	}
 }
 
@@ -2891,9 +2877,6 @@ void idGameLocal::MapRestart( int instance ) {
 				outMsg.WriteByte( GAME_RELIABLE_MESSAGE_RESTART );
 				outMsg.WriteBits( 1, 1 );
 				outMsg.WriteDeltaDict( repeaterInfo, NULL );
-// jmarshall - engine has no repeater reliable channel
-				//networkSystem->RepeaterSendReliableMessage( -1, outMsg );
-// jmarshall end
 			}
 
 			LocalMapRestart( instance );
@@ -3364,7 +3347,7 @@ void idGameLocal::InitFromNewMap( const char *mapName, idRenderWorld *renderWorl
 	gameRenderWorld = renderWorld;
 	if ( !gameLocal.IsMultiplayerMode() ) {
 		// Ensure render targets/material handles are fresh for each map transition.
-		InitGameRenderSystem();
+		InitGameRenderPipeline();
 	}
 
 // RAVEN BEGIN
@@ -3561,7 +3544,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName, idRenderWorld *renderWo
 
 	gameRenderWorld = renderWorld;
 	// Ensure render targets/material handles are fresh for each map transition.
-	InitGameRenderSystem();
+	InitGameRenderPipeline();
 
 	idRestoreGame savegame( saveGameFile );
 
@@ -4089,10 +4072,6 @@ void idGameLocal::MapShutdown( void ) {
 	// The navmesh describes the map that is going away.
 	if ( IsMultiplayerMode() ) {
 		botManager.OnMapShutdown();
-	}
-
-	if ( soundSystem ) {
-		//soundSystem->ResetListener();
 	}
 
 // RAVEN BEGIN
@@ -6244,7 +6223,6 @@ TIME_THIS_SCOPE("idGameLocal::RunFrame - gameDebug.BeginFrame()");
 
 	ret.syncNextGameFrame = skipCinematic;
 	if ( skipCinematic && !cinematicSkipSpread ) {
-		//soundSystem->EndCinematic();
 		soundSystem->SetMute( false );
 		skipCinematic = false;		
 	}
@@ -14219,45 +14197,6 @@ bool idGameLocal::IsTeamPowerups( void ) {
 		return false;
 	}
 	return !MPGameTypeHasAny( gameType, GTF_ARENA | GTF_ONEFLAG );
-}
-
-/*
-===============
-idGameLocal::GetRandomBotName
-===============
-*/
-void idGameLocal::GetRandomBotName( int clientNum, idStr& name ) {
-	(void)clientNum;
-	name = "Quake4Bot";
-}
-
-/*
-================
-idGameLocal::GetBotItemEntry
-
-openQ4: kept for the single player item code that still reads "modelindex";
-the bot item table it consulted is never loaded now (bots are game_mp's rvBotManager),
-so it answers the default 9 as it always did in game_sp.
-================
-*/
-int idGameLocal::GetBotItemEntry( const char* name )
-{
-	if ( !name || !name[0] ) {
-		return 9;
-	}
-	if ( !botItemTable ) {
-		gameLocal.Warning( "GetBotItemEntry: bot_itemtable missing, returning default for %s\n", name );
-		return 9;
-	}
-
-	const idKeyValue* keyvalue = botItemTable->dict.FindKey( name );
-	if( !keyvalue )
-	{
-		gameLocal.Warning( "GetBotItemModelIndex: Doesn't have key %s\n", name );
-		return 9;
-	}
-
-	return botItemTable->dict.GetInt( name );
 }
 
 // RAVEN BEGIN

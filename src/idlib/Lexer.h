@@ -257,7 +257,6 @@ public:
 	void			ParseNumericStructArray( int numStructElements, int tokenSubTypeStructElements[], int arrayCount, byte *arrayStorage );
 // RAVEN END
 
-	const char* GetBuffer() { return buffer; }
 private:
 	int				loaded;					// set when a script file is loaded from file or memory
 	idStr			filename;				// file name of the script
@@ -466,22 +465,6 @@ ID_INLINE void idLexer::SetFlags( int flags ) {
 ID_INLINE int idLexer::GetFlags( void ) {
 	return idLexer::flags;
 }
-
-// jmarshall
-class rvmScopedLexerBaseFolder
-{
-public:
-	rvmScopedLexerBaseFolder(const char* baseFolder)
-	{
-		idLexer::SetBaseFolder(baseFolder);
-	}
-
-	~rvmScopedLexerBaseFolder()
-	{
-		idLexer::SetBaseFolder("");
-	}
-};
-// jmarshall end
 
 #endif /* !__LEXER_H__ */
 

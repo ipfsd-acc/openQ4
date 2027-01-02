@@ -482,11 +482,9 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 
 
 	if ( entityNum == 0 ) {
-// jmarshall - quake 4 proc format
-		// The sky flag: a skycaulk side is visible in this area (MarkSkyArea).
+		// Quake 4 .proc model header includes the sky visibility flag (MarkSkyArea).
 		procFile->WriteFloatString( "model { /* name = */ \"_area%i\" /* numSurfaces = */ %i /* sky */ %i\n\n",
 			areaNum, numSurfaces, area->sky ? 1 : 0 );
-// jmarshall end
 	} else {
 		const char *name;
 
@@ -494,10 +492,8 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 		if ( !name[0] ) {
 			common->Error( "Entity %i has surfaces, but no name key", entityNum );
 		}
-// jmarshall - quake 4 proc format
-		procFile->WriteFloatString( "model { /* name = */ \"%s\" /* numSurfaces = */ %i /* sky */ 0\n\n", 
+		procFile->WriteFloatString( "model { /* name = */ \"%s\" /* numSurfaces = */ %i /* sky */ 0\n\n",
 			name, numSurfaces );
-// jmarshall end
 	}
 
 	SurfaceBuckets( area->groups, groups, nextCompatible );
@@ -727,11 +723,9 @@ void WriteOutputFile( void ) {
 	// report where the output actually landed instead of leaving map authors
 	// to hunt for it
 	common->Printf( "writing %s\n", procFile->GetFullPath() );
-// jmarshall - Quake 4 proc support
-	procFile->WriteFloatString( "%s \"%s\"\n\n", PROC_FILE_ID, PROC_FILEVERSION);
-
+	// Quake 4 .proc header: identifier, quoted version string, and geometry CRC.
+	procFile->WriteFloatString( "%s \"%s\"\n\n", PROC_FILE_ID, PROC_FILEVERSION );
 	procFile->WriteFloatString( "%u\n", dmapGlobals.dmapFile->GetGeometryCRC() );
-// jmarshall end
 
 	// write the entity models and information, writing entities first
 	for ( i=dmapGlobals.num_entities - 1 ; i >= 0 ; i-- ) {

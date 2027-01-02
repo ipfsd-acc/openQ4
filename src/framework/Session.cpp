@@ -6403,9 +6403,7 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 
 	// bring up the loading screen manually, since demos won't
 	// call ExecuteMapChange()
-// jmarshall - quake 4 loading gui
 	guiLoading = uiManager->FindGui( "guis/loading/generic.gui", true, false, true );
-// jmarshall end
 	guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_02087" ) );
 	readDemo = new idDemoFile;
 	if ( !readDemo->OpenForReading( demoName ) ) {
@@ -7207,9 +7205,7 @@ void idSessionLocal::StartPlayingCmdDemo(const char *demoName) {
 		return;
 	}
 
-// jmarshall - quake 4 loading gui
-	guiLoading = uiManager->FindGui("guis/loading/generic.gui", true, false, true);
-// jmarshall end
+	guiLoading = uiManager->FindGui( "guis/loading/generic.gui", true, false, true );
 	//cmdDemoFile->Read(&loadGameTime, sizeof(loadGameTime));
 
 	idStr error;
@@ -7904,8 +7900,6 @@ void idSessionLocal::LoadLoadingGui( const char *mapName ) {
 
 	char guiMap[ MAX_STRING_CHARS ];
 	idStr::Copynz( guiMap, va( "guis/map/%s.gui", stripped.c_str() ), sizeof( guiMap ) );
-	// give the gamecode a chance to override
-	//game->GetMapLoadingGUI( guiMap );
 
 	if ( loadGuiOverride[0] && uiManager->CheckGui( loadGuiOverride ) ) {
 		guiLoading = uiManager->FindGui( loadGuiOverride, true, false, true );
@@ -9316,48 +9310,6 @@ idSessionLocal::TakeNotes
 ===============
 */
 void idSessionLocal::TakeNotes( const char *p, bool extended ) {
-// jmarshall - notes
-/*
-	if ( !mapSpawned ) {
-		common->Printf( "No map loaded!\n" );
-		return;
-	}
-
-	if ( extended ) {
-		guiTakeNotes = uiManager->FindGui( "guis/takeNotes2.gui", true, false, true );
-
-#if 0
-		const char *people[] = {
-			"Nobody", "Adam", "Brandon", "David", "PHook", "Jay", "Jake",
-				"PatJ", "Brett", "Ted", "Darin", "Brian", "Sean"
-		};
-#else
-		const char *people[] = {
-			"Tim", "Kenneth", "Robert", 
-			"Matt", "Mal", "Jerry", "Steve", "Pat",
-			"Xian", "Ed", "Fred", "James", "Eric", "Andy", "Seneca", "Patrick", "Kevin",
-			"MrElusive", "Jim", "Brian", "John", "Adrian", "Nobody"
-		};
-#endif
-		const int numPeople = sizeof( people ) / sizeof( people[0] );
-
-		idListGUI * guiList_people = uiManager->AllocListGUI();
-		guiList_people->Config( guiTakeNotes, "person" );
-		for ( int i = 0; i < numPeople; i++ ) {
-			guiList_people->Push( people[i] );
-		}
-		uiManager->FreeListGUI( guiList_people );
-
-	} else {
-		guiTakeNotes = uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
-	}
-
-	SetGUI( guiTakeNotes, NULL );
-	guiActive->SetStateString( "note", "" );
-	guiActive->SetStateString( "notefile", p );
-	guiActive->SetStateBool( "extended", extended );
-	guiActive->Activate( true, com_frameTime );
-*/
 }
 
 /*
@@ -9396,7 +9348,6 @@ void idSessionLocal::ScrubSaveGameFileName( idStr &saveFileName ) const {
 	idStr inFileName;
 
 	inFileName = saveFileName;
-	//inFileName.RemoveColors();
 	inFileName.StripFileExtension();
 
 	saveFileName.Clear();
@@ -12251,7 +12202,7 @@ void idSessionLocal::RunGameTic() {
 
 	// run the game logic every player move
 	int	start = Sys_Milliseconds();
-	gameReturn_t	ret = game->RunFrame( &cmd, 0, true, 0 ); // jmarshall: serverGameFrame isn't used
+	gameReturn_t	ret = game->RunFrame( &cmd, 0, true, 0 ); // serverGameFrame is unused in local sessions
 
 	int end = Sys_Milliseconds();
 	time_gameFrame += end - start;	// note time used for com_speeds

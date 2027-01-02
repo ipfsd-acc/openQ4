@@ -123,10 +123,8 @@ public:
 	virtual int				WriteMat3( const idMat3 &mat );
 
 	// jscott: for savegame and demo file syncing
-// jmarshall - needs implementation
-	virtual void			WriteSyncId(void) { }
-	virtual void			ReadSyncId(const char* detail = "unspecified", const char* classname = NULL) { }
-// jmarshall end
+	virtual void			WriteSyncId( void ) { }
+	virtual void			ReadSyncId( const char *detail = "unspecified", const char *classname = NULL ) { }
 
 	// Append-only memory-file staging hooks.  Keeping these after the complete
 	// historical idFile vtable preserves old game-module dispatch positions.

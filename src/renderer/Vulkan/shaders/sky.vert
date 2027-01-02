@@ -5,7 +5,7 @@
 //
 // Binding 0 carries the idDrawVert position; location 1 carries the
 // per-vertex cube direction — either the front-end texgen's tightly packed
-// vec3 stream (skybox/wobblesky, RB_BindStageTexture's dynamicTexCoords
+// vec3 stream (skybox/wobblesky, the GL path's dynamicTexCoords
 // contract) or the idDrawVert normal (diffuse cube). The push-constant
 // block matches the GUI pipeline so one pipeline layout serves both;
 // texMatrix and params stay unused here.

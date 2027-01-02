@@ -638,7 +638,7 @@ idWinVar *idRenderWindow::GetWinVarByName( const char *_name, bool fixup, drawWi
 	if ( idStr::Icmp( _name, "customShader" ) == 0 ) {
 		return &customShader;
 	}
-	if ( idStr::Icmp( _name, "skin" ) == 0 ) {
+	if ( !idStr::Icmp( _name, "skin" ) ) {
 		return &customSkin[0];
 	}
 	if ( idStr::Icmp( _name, "needsRender" ) == 0 ) {
