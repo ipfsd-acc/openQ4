@@ -1071,10 +1071,6 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 		return false;
 	}
 	const bool rays = ( status.consumers & SURFACE_CONSUMER_REFLECTION ) != 0;
-	const VkDescriptorSet room = rays ? VK_NULL_HANDLE : VK_SurfaceBuffer_CubeDescriptor( viewDef->roomCube );
-	if ( !rays && room == VK_NULL_HANDLE ) {
-		return false;
-	}
 	const surfaceBufferView_t &base = vkSurface.current.base;
 	int width, height, targetWidth, targetHeight;
 	R_SurfaceBuffer_ReflectionExtent( base.viewWidth, base.viewHeight, width, height );
@@ -1110,8 +1106,6 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 		idImage *reflections = NULL;
 		if ( rays ) {
 			reflections = VK_SurfaceBuffer_TraceReflections( viewDef, scene, decals, width, height );
-		} else {
-			R_SurfaceBuffer_RoomBlock( viewDef, block );
 		}
 		if ( VK_Exec_SetRenderTarget( sceneTarget, sceneFace ) && ( !rays || reflections != NULL ) ) {
 			const bool lowerOrigin = VK_Exec_ActiveLowerOrigin();
@@ -1120,13 +1114,31 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 			block.passInfo[ 1 ] = static_cast<float>( y );
 			block.passInfo[ 2 ] = lowerOrigin ? 0.0f : 1.0f;
 			block.passInfo[ 3 ] = r_surfaceBufferDebug.GetInteger() == SURFACE_DEBUG_REFLECTION ? 1.0f : 0.0f;
-			const VkDescriptorSet sets[ VK_SURFACE_IMAGE_SETS ] = {
+			VkDescriptorSet sets[ VK_SURFACE_IMAGE_SETS ] = {
 				vkSurface.current.linearDepth, VK_SurfaceBuffer_Descriptor( vkSurface.images.surface.image ),
-				VK_SurfaceBuffer_Descriptor( scene ), rays ? VK_SurfaceBuffer_Descriptor( reflections ) : room,
+				VK_SurfaceBuffer_Descriptor( scene ), rays ? VK_SurfaceBuffer_Descriptor( reflections ) : VK_NULL_HANDLE,
 				VK_SurfaceBuffer_Descriptor( rays ? vkSurface.images.reflection.images[ 1 ] : globalImages->whiteImage ), decals
 			};
-			drawn = VK_SurfaceBuffer_DrawRect( rays ? VK_SURFACE_MODULE_REFLECTION_COMPOSITE : VK_SURFACE_MODULE_ROOM, base.originX, y, base.viewWidth, base.viewHeight, sets,
-				GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_ALPHAMASK );
+			const int blend = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_ALPHAMASK;
+			if ( rays ) {
+				drawn = VK_SurfaceBuffer_DrawRect( VK_SURFACE_MODULE_REFLECTION_COMPOSITE, base.originX, y, base.viewWidth, base.viewHeight, sets, blend );
+			} else {
+				for ( int i = 0; i < viewDef->numRoomAreas; ++i ) {
+					const surfaceRoom_t &room = viewDef->rooms[i];
+					if ( !room.slot ) {
+						continue;
+					}
+					sets[3] = VK_SurfaceBuffer_CubeDescriptor( room.image );
+					if ( sets[3] == VK_NULL_HANDLE ) {
+						continue;
+					}
+					R_SurfaceBuffer_RoomBlock( viewDef, room, block );
+					const idScreenRect &r = room.scissor;
+					const int top = lowerOrigin ? r.y1 : base.viewHeight - 1 - r.y2;
+					drawn |= VK_SurfaceBuffer_DrawRect( VK_SURFACE_MODULE_ROOM, base.originX + r.x1, y + top,
+						r.x2 - r.x1 + 1, r.y2 - r.y1 + 1, sets, blend );
+				}
+			}
 		}
 	}
 	timing.End();

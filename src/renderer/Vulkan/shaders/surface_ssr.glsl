@@ -112,6 +112,14 @@ struct Reflector {
 // weapon and everything as rough as material.y.
 bool ReadReflector( ivec2 pixel, out Reflector surface ) {
 	vec4 texel = SurfaceAt( pixel );
+#if SURFACE_SSR_MODE == SURFACE_SSR_ROOM
+	// The integer offset identifies the surface's room. Reject other
+	// rooms even in debug mode, before reading depth or sampling a cube.
+	texel.z -= material.w;
+	if ( texel.z <= 0.0 || texel.z > 1.0 ) {
+		SURFACE_SSR_SKIP;
+	}
+#endif
 	float kind = SurfaceKind( texel );
 	surface.viewDepth = ViewDepthAt( pixel );
 	surface.position = vec3( 0.0 );

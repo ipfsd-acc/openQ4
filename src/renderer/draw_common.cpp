@@ -9892,7 +9892,7 @@ static bool RB_PrepareStageTexturing( const shaderStage_t *pStage, const drawSur
 		if ( tr.backEndRenderer == BE_ARB2 ) {
 			// see if there is also a bump map specified
 			const shaderStage_t *bumpStage = surf->material->GetBumpStage();
-			const bool room = R_SurfaceBuffer_StageParallax( backEnd.viewDef, &pStage->texture )
+			const bool room = R_SurfaceBuffer_StageParallax( backEnd.viewDef, surf, &pStage->texture )
 				&& RB_ARB2_BindRoomEnvironmentProgram( surf, bumpStage != NULL );
 			if ( bumpStage ) {
 				if ( ( !room && !R_BindARBProgram( GL_FRAGMENT_PROGRAM_ARB, FPROG_BUMPY_ENVIRONMENT, "bumpy environment fragment program", false ) ) ||
@@ -10508,7 +10508,7 @@ static bool RB_TryDrawSoftParticleStage( const drawSurf_t *surf, const shaderSta
 	}
 
 	GL_SelectTexture( 0 );
-	RB_BindVariableStageImage( &pStage->texture, regs );
+	RB_BindVariableStageImage( &pStage->texture, regs, surf );
 	GL_State( pStage->drawStateBits );
 
 	if ( !RB_PrepareStageTexturing( pStage, surf, ac ) ) {
@@ -14923,7 +14923,8 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		color[1] = regs[ pStage->color.registers[1] ];
 		color[2] = regs[ pStage->color.registers[2] ];
 		color[3] = regs[ pStage->color.registers[3] ];
-		if ( backEnd.viewDef != NULL && backEnd.viewDef->glassCube != NULL && !backEnd.viewDef->glassCubeParallax
+		if ( backEnd.viewDef != NULL && backEnd.viewDef->glassCubes && !backEnd.viewDef->glassCubeParallax
+				&& R_SurfaceBuffer_Room( backEnd.viewDef, surf ) != NULL
 				&& pStage->texture.texgen == TG_REFLECT_CUBE && pStage->texture.cinematic == NULL
 				&& pStage->texture.dynamic == DI_STATIC ) {
 			const float glassScale = r_glassRoomCubesIntensity.GetFloat();
@@ -15005,7 +15006,7 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		}
 
 		// bind the texture
-		RB_BindVariableStageImage( &pStage->texture, regs );
+		RB_BindVariableStageImage( &pStage->texture, regs, surf );
 
 		// set the state
 		// REN-02: when the modern GLSL depth prepass wrote sceneDepth using

@@ -133,7 +133,7 @@ vec4 SurfaceTexel() {
 		// A normal that leans behind its own polygon stays just in front of it.
 		normal = SafeNormal( normal + face * ( 0.05 - side ), face );
 	}
-	return vec4( EncodeOctahedral( normal ), clamp( roughness, 0.045, 1.0 ),
+	return vec4( EncodeOctahedral( normal ), layerInfo.w + clamp( roughness, 0.045, 1.0 ),
 		layerInfo.z + 0.5 * clamp( metalness, 0.0, 1.0 ) );
 }
 // [/surface-buffer-body]

@@ -21147,7 +21147,7 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 			// conventional glow stage is replaced, never replayed per light.
 			stageImage = nativePBREmission != NULL ? nativePBREmission : pStage->texture.image;
 			// Glass with the room's cube, in a view that has one.
-			stageImage = R_SurfaceBuffer_StageCube( viewDef, &pStage->texture, stageImage );
+			stageImage = R_SurfaceBuffer_StageCube( viewDef, drawSurf, &pStage->texture, stageImage );
 		}
 		// Loaded or queued before its type is looked at: an image without
 		// storage has no type yet.
@@ -21188,7 +21188,7 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 			}
 		}
 		const bool roomReflectStage = reflectStage && nativePBREmission == NULL
-				&& R_SurfaceBuffer_StageParallax( viewDef, &pStage->texture );
+				&& R_SurfaceBuffer_StageParallax( viewDef, drawSurf, &pStage->texture );
 		VkDescriptorSet bumpDescriptor = VK_NULL_HANDLE;
 		if ( bumpyReflectStage || roomReflectStage ) {
 			idImage *const bumpImage = VK_Exec_ResidentImage(
@@ -21262,7 +21262,7 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 			push.stageColor[ 2 ] = 1.0f;
 			push.stageColor[ 3 ] = 1.0f;
 		} else {
-			const float glassScale = ( reflectStage && !roomReflectStage && viewDef->glassCube != NULL
+			const float glassScale = ( reflectStage && !roomReflectStage && viewDef->glassCubes && R_SurfaceBuffer_Room( viewDef, drawSurf ) != NULL
 					&& nativePBREmission == NULL && pStage->texture.cinematic == NULL && pStage->texture.dynamic == DI_STATIC )
 				? r_glassRoomCubesIntensity.GetFloat() : 1.0f;
 			push.stageColor[ 0 ] = color[ 0 ] * glassScale;
@@ -21288,6 +21288,7 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 			push.params[ 3 ] = 0.0f;
 			if ( bumpyReflectStage || roomReflectStage ) {
 				const float *modelMatrix = drawSurf->space->modelMatrix;
+				const surfaceRoom_t *room = R_SurfaceBuffer_Room( viewDef, drawSurf );
 				vkRoomEnvironmentBlock_t roomBlock;
 				memset( &roomBlock, 0, sizeof( roomBlock ) );
 				vkBumpyEnvironmentBlock_t &block = roomBlock.model;
@@ -21309,9 +21310,9 @@ static void VK_Exec_DrawAmbientStages( const viewDef_t *viewDef, const drawSurf_
 				block.modelRow2[ 3 ] = modelMatrix[ 14 ];
 				if ( roomReflectStage ) {
 					for ( int i = 0; i < 3; i++ ) {
-						roomBlock.roomLow[ i ] = viewDef->roomCubeBounds[ 0 ][ i ] - viewDef->renderView.vieworg[ i ];
-						roomBlock.roomHigh[ i ] = viewDef->roomCubeBounds[ 1 ][ i ] - viewDef->renderView.vieworg[ i ];
-						roomBlock.roomCapture[ i ] = viewDef->roomCubeOrigin[ i ] - viewDef->renderView.vieworg[ i ];
+						roomBlock.roomLow[ i ] = room->bounds[ 0 ][ i ] - viewDef->renderView.vieworg[ i ];
+						roomBlock.roomHigh[ i ] = room->bounds[ 1 ][ i ] - viewDef->renderView.vieworg[ i ];
+						roomBlock.roomCapture[ i ] = room->origin[ i ] - viewDef->renderView.vieworg[ i ];
 					}
 					roomBlock.roomLow[ 3 ] = bumpyReflectStage ? 1.0f : 0.0f;
 					roomBlock.roomCapture[ 3 ] = r_glassRoomCubesIntensity.GetFloat();

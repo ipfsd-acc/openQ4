@@ -221,8 +221,7 @@ and `texgen reflect` draw the room's cube instead of their own: windows, and the
 few items and characters that have such a stage.
 
 A cube has one viewpoint, and reflections look it up by direction alone: it
-gives a room its colors, not the exact place of its lamps. A room's cube loads when a view first
-stands in it and stays loaded until the map changes.
+gives a room its colors, not the exact place of its lamps. A room's cube loads when a reflecting surface needs it and stays loaded until the map changes.
 
 #### Glass on its own
 
@@ -243,8 +242,8 @@ The capture point is chosen from the area's shape alone. In `core1` area 18 it l
 against a wall, which covers much of a pane, and in `process2` area 49 beside a
 blue beam that glares.
 
-Reflections that fall back on the cube still look it up by direction. A view has one cube, the one of the room it stands in, so a pane
-seen through a doorway shows the player's room and not its own. Materials that
+Reflections that fall back on the cube still look it up by direction. SSR misses use the camera's room. Standalone glass uses the draw surface's area,
+so a pane seen through a doorway continues to show its own room. Materials that
 bring their own reflection program (`bumpyEnvironment.vfp` as a stage) take the
 cube but not the correction, and so do packed MD5R models on OpenGL. The OpenGL ES renderer has no room cubes.
 
@@ -256,8 +255,9 @@ lookup on the same rays and compares them with the geometry.
 `r_surfaceRoomCubes` puts the room's cube on glossy, specular and PBR surfaces,
 native and automatic ones, without rays. It is a consumer of the buffer in its
 own right: the buffer is filled for it even with `r_surfaceBuffer 0`, and
-occlusion and reflections then stay as they are without the buffer. One pass
-(`SURFACE_SSR_ROOM` in `surface_ssr.glsl`) over the lit opaque scene looks the cube up along the
+occlusion and reflections then stay as they are without the buffer. Each baked area draws `SURFACE_SSR_ROOM` over the rectangle covered by its surfaces.
+The surface buffer records the area's slot as an integer offset on roughness.
+Only the matching pass shades a pixel, even when the rectangles overlap. It looks up the cube along the
 mirror direction of each pixel's bump normal, at the level its roughness asks
 for, and weighs it with the same Fresnel, gloss and strength as the reflections.
 
@@ -273,7 +273,14 @@ for, and weighs it with the same Fresnel, gloss and strength as the reflections.
 - On OpenGL the game leaves its direct route to the window while the setting is
   on, as the pass needs a scene target.
 
-GPU time per frame at 2560x1440 on an RTX 4060 Laptop GPU, Windows x64, median of
+On Windows x64, crossing the `mcc_2` portal at x = -704 from -705 to -703
+(y = 0, z = 136, pitch 18, yaw 0 and 180) with both modes at 2 and SSR off
+changed mean lower-third brightness by at most 0.44/255 on OpenGL and
+0.41/255 on Vulkan. The 64-pixel bake captured 32 rooms on each. The
+half-float slot test covers 63 visible baked areas plus the unbaked case.
+Further areas retain base lighting on opaque surfaces.
+
+Before per-area selection, GPU time per frame at 2560x1440 on an RTX 4060 Laptop GPU, Windows x64, median of
 three rounds (`--case rooms-cost`), in milliseconds. "Off" draws to the same
 offscreen target as "on"; without anti-aliasing or another full-screen effect,
 OpenGL's direct route is 0.11 to 0.12 ms faster still.

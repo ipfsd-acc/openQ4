@@ -647,7 +647,7 @@ void main() {
 	if ( show < 1.5 ) {
 		color = kind > 0.5 ? DecodeOctahedral( surface.xy ) * 0.5 + 0.5 : vec3( 0.0 );
 	} else if ( show < 2.5 ) {
-		color = vec3( kind > 0.5 ? surface.z : 0.0 );
+		color = vec3( kind > 0.5 ? surface.z - max( 0.0, ceil( surface.z ) - 1.0 ) : 0.0 );
 	} else if ( show < 3.5 ) {
 		color = vec3( kind > 0.5 ? ( surface.w - kind ) * 2.0 : 0.0 );
 	} else if ( show < 4.5 ) {

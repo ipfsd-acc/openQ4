@@ -80,13 +80,19 @@ void		R_SurfaceBuffer_OcclusionExtent( int viewWidth, int viewHeight, int &width
 // march[2], frameInfo[3] and passInfo.
 void		R_SurfaceBuffer_ReflectionBlock( const viewDef_t *viewDef, int viewWidth, int viewHeight,
 				openq4::surface_buffer::reflectionBlock_t &block );
-// The block of the one pass SURFACE_CONSUMER_ROOM draws, from the above.
-void		R_SurfaceBuffer_RoomBlock( const viewDef_t *viewDef, openq4::surface_buffer::reflectionBlock_t &block );
+struct surfaceRoom_s {
+	idImage *image;
+	idBounds bounds;
+	idVec3 origin;
+	idScreenRect scissor;
+	int slot;	// positive for opaque draws, zero for unbaked areas
+};
+typedef surfaceRoom_s surfaceRoom_t;
+const surfaceRoom_t *R_SurfaceBuffer_Room( const viewDef_t *viewDef, const drawSurf_t *surf );
+void R_SurfaceBuffer_RoomBlock( const viewDef_t *viewDef, const surfaceRoom_t &room, openq4::surface_buffer::reflectionBlock_t &block );
 void		R_SurfaceBuffer_ReflectionExtent( int viewWidth, int viewHeight, int &width, int &height );
 
-// The baked cube of the room a main view stands in, for rays that leave the
-// screen and for glass. The front end selects it (viewDef_t::roomCube): it can
-// load an image. bakeRoomCubes writes them.
+// Resolve visible surfaces on the front end. SSR misses still use the eye's room.
 void		R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef );
 // Where an area's cube is captured from. False when the area holds no point.
 bool		R_SurfaceBuffer_RoomCubePoint( const idRenderWorldLocal *world, int area, idVec3 &point );
@@ -94,10 +100,10 @@ void		R_SurfaceBuffer_RoomCubeName( const idRenderWorldLocal *world, int area, i
 // Forgets which rooms have a cube: after a bake, and at a map change.
 void		R_SurfaceBuffer_ForgetRoomCubes( void );
 // The cube a reflecting stage of the view draws with: its own, or the room's.
-idImage *	R_SurfaceBuffer_StageCube( const viewDef_t *viewDef, const textureStage_t *texture, idImage *image );
+idImage *	R_SurfaceBuffer_StageCube( const viewDef_t *viewDef, const drawSurf_t *surf, const textureStage_t *texture, idImage *image );
 // True when that cube is to be looked up where the reflection leaves the room
-// (viewDef_t::roomCubeBounds) rather than by its direction alone.
-bool		R_SurfaceBuffer_StageParallax( const viewDef_t *viewDef, const textureStage_t *texture );
+// (surfaceRoom_t::bounds) rather than by its direction alone.
+bool		R_SurfaceBuffer_StageParallax( const viewDef_t *viewDef, const drawSurf_t *surf, const textureStage_t *texture );
 
 // The histories a view keeps, one of each per viewDef_t::temporalHistorySlot.
 // Begin fills frameInfo.yz, reproject and previousProjection of the block and

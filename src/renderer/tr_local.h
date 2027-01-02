@@ -516,8 +516,8 @@ typedef struct viewDef_s {
 	bool				sceneResolutionScaled;
 
 	bool				skipDrawSurfAreaResolve;
-	// drawSurf->area is only consumed by the light-grid indirect pass and
-	// scene-packet capture; when neither can use it this view, R_AddDrawSurf
+	// drawSurf->area feeds room cubes, the light-grid indirect pass and
+	// scene-packet capture; when none can use it this view, R_AddDrawSurf
 	// skips the per-surface PointInArea BSP descent. false (= resolve) for
 	// manually constructed views (e.g. 2D gui views) by cleared allocation.
 
@@ -565,12 +565,12 @@ typedef struct viewDef_s {
 
 	int					areaNum;				// -1 = not in a valid area
 	idImage *			roomCube;				// what the area looks like from its middle, NULL without a bake (SurfaceBuffer.h)
-	idImage *			glassCube;				// the same for reflecting stages with r_glassRoomCubes, NULL otherwise
-	bool				glassCubeParallax;		// look glassCube up by its room, not by direction alone
-	bool				surfaceCube;			// roomCube is for every smooth surface, without rays (r_surfaceRoomCubes)
-	bool				surfaceCubeParallax;	// the same for that
-	idBounds			roomCubeBounds;			// of the room, in world space, with glassCubeParallax or surfaceCube
-	idVec3				roomCubeOrigin;			// where the cube was captured, with either parallax
+	struct surfaceRoom_s *rooms;			// frame-owned, indexed by portal area
+	int					numRoomAreas;
+	bool				glassCubes;
+	bool				glassCubeParallax;
+	bool				surfaceCube;
+	bool				surfaceCubeParallax;
 
 	bool *				connectedAreas;
 	// An array in frame temporary memory that lists if an area can be reached without
@@ -2827,7 +2827,7 @@ void RB_DrawShadowElementsWithCounters( const drawSurf_t *surf, int numIndexes )
 void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs );
 bool RB_PrepareStageTexturing( const shaderStage_t *pStage, const drawSurf_t *surf, idDrawVert *ac );
 void RB_FinishStageTexturing( const shaderStage_t *pStage, const drawSurf_t *surf, idDrawVert *ac );
-void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters );
+void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters, const drawSurf_t *surf = NULL );
 bool RB_DrawSurfHasSoftParticleStage( const drawSurf_t *surf );
 void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
 // REN-02 step 4: the ARB2 light loop's stencil decision and one shadow chain,

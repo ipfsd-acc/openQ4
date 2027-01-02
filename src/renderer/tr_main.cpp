@@ -1690,19 +1690,16 @@ void R_RenderView( viewDef_t *parms ) {
 		viewBuildLastMark = now;
 	}
 
-	// drawSurf->area only feeds light-grid eligibility checks (legacy indirect
-	// pass and scene-packet capture), all of which reject every surface when no
-	// usable grid exists; skip the per-surface PointInArea BSP descent in
-	// R_AddDrawSurf whenever no light grid is available.
+	// Room reflections need the surface's own portal area even without a light grid.
 	parms->skipDrawSurfAreaResolve =
 		parms->renderWorld == NULL
-		|| !static_cast<idRenderWorldLocal *>( parms->renderWorld )->AnyLightGridAvailable();
+		|| ( !r_glassRoomCubes.GetInteger() && !r_surfaceRoomCubes.GetInteger()
+			&& !static_cast<idRenderWorldLocal *>( parms->renderWorld )->AnyLightGridAvailable() );
 
 	// identify all the visible portalAreas, and the entityDefs and
 	// lightDefs that are in them and pass culling.
 	const int visibilityStart = Sys_Milliseconds();
 	static_cast<idRenderWorldLocal *>(parms->renderWorld)->FindViewLightsAndEntities();
-	R_SurfaceBuffer_SelectRoomCube( parms );
 	viewBuildVisibilityMsec = Sys_Milliseconds() - visibilityStart;
 	R_RendererMetrics_AddVisibilityMsec( viewBuildVisibilityMsec );
 	if ( reportViewBuildTimes ) {
@@ -1744,6 +1741,7 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// submit dynamic effect surfaces after the model pass has initialized drawSurf lists
 	R_AddEffectSurfaces();
+	R_SurfaceBuffer_SelectRoomCube( parms );
 	if ( r_emissiveFillLights.GetBool() ) {
 		R_EmissiveFill_SynthesizeViewLights( tr.viewDef );
 	}

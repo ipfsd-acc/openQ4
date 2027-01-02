@@ -884,23 +884,36 @@ bool RB_SurfaceBuffer_DrawReflections( void ) {
 		if ( rays ) {
 			reflections = RB_SurfaceBuffer_TraceReflections( viewDef, scene, decals, width, height );
 		} else {
-			reflections = viewDef->roomCube;
-			R_SurfaceBuffer_RoomBlock( viewDef, block );
+			reflections = NULL;
 			RB_SurfaceBuffer_BindPyramid();
 			RB_SurfaceBuffer_BindImage( rbSurface.images.surface.image, RB_UNIT_SURFACE );
 		}
-		if ( reflections != NULL ) {
+		if ( !rays || reflections != NULL ) {
 			backEnd.renderTexture = sceneTarget;
 			if ( sceneTarget->MakeCurrent() ) {
 				RB_SurfaceBuffer_BindImage( scene, RB_REFLECTION_UNIT_SCENE );
-				RB_SurfaceBuffer_BindImage( reflections, RB_REFLECTION_UNIT_COLOR );
 				RB_SurfaceBuffer_BindImage( decals != NULL ? decals : globalImages->blackImage, RB_REFLECTION_UNIT_DECALS );
 				block.passInfo[0] = static_cast<float>( RB_TileOffsetX() + current.originX );
 				block.passInfo[1] = static_cast<float>( RB_TileOffsetY() + current.originY );
 				block.passInfo[3] = r_surfaceBufferDebug.GetInteger() == SURFACE_DEBUG_REFLECTION ? 1.0f : 0.0f;
 				GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_DEPTHMASK | GLS_ALPHAMASK | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
-				drawn = RB_SurfaceBuffer_DrawPass( rays ? RB_SURFACE_PROGRAM_REFLECTION_COMPOSITE : RB_SURFACE_PROGRAM_ROOM, NULL,
-					RB_TileOffsetX() + current.originX, RB_TileOffsetY() + current.originY, current.viewWidth, current.viewHeight );
+				const int x = RB_TileOffsetX() + current.originX;
+				const int y = RB_TileOffsetY() + current.originY;
+				if ( rays ) {
+					RB_SurfaceBuffer_BindImage( reflections, RB_REFLECTION_UNIT_COLOR );
+					drawn = RB_SurfaceBuffer_DrawPass( RB_SURFACE_PROGRAM_REFLECTION_COMPOSITE, NULL, x, y, current.viewWidth, current.viewHeight );
+				} else {
+					for ( int i = 0; i < viewDef->numRoomAreas; ++i ) {
+						const surfaceRoom_t &room = viewDef->rooms[i];
+						if ( !room.slot ) {
+							continue;
+						}
+						R_SurfaceBuffer_RoomBlock( viewDef, room, block );
+						RB_SurfaceBuffer_BindImage( room.image, RB_REFLECTION_UNIT_COLOR );
+						const idScreenRect &r = room.scissor;
+						drawn |= RB_SurfaceBuffer_DrawPass( RB_SURFACE_PROGRAM_ROOM, NULL, x + r.x1, y + r.y1, r.x2 - r.x1 + 1, r.y2 - r.y1 + 1 );
+					}
+				}
 			}
 		}
 		glUseProgramObjectARB( 0 );

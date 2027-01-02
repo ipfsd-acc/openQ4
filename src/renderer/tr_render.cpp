@@ -559,7 +559,7 @@ RB_BindVariableStageImage
 Handles generating a cinematic frame if needed
 ======================
 */
-void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters ) {
+void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters, const drawSurf_t *surf ) {
 	if ( texture->cinematic ) {
 		cinData_t	cin;
 
@@ -598,7 +598,7 @@ void RB_BindVariableStageImage( const textureStage_t *texture, const float *shad
 	} else {
 		//FIXME: see why image is invalid
 		if (texture->image) {
-			R_SurfaceBuffer_StageCube( backEnd.viewDef, texture, texture->image )->Bind();
+			R_SurfaceBuffer_StageCube( backEnd.viewDef, surf, texture, texture->image )->Bind();
 		}
 	}
 }

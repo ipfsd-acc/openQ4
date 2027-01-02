@@ -534,14 +534,15 @@ On Vulkan, PBR materials near doorways no longer lose their baked light.
 
 ## Unreleased — The room in its windows
 
-`r_glassRoomCubes 2` makes glass show the room you are standing in, lined up
+`r_glassRoomCubes 2` makes each pane reflect its own room, lined up
 with its walls, once `bakeRoomCubes` has captured the map. It works without
 screen-space reflections, on OpenGL and Vulkan, and is off by default. `1` leaves
 out the lining up. See
 [advanced screen-space lighting](../user/advanced-screen-space-lighting.md).
 
 `r_surfaceRoomCubes 2` does the same for glossy, metallic and PBR surfaces,
-with automatic PBR materials too. It is off by default and costs graphics time:
+including automatic PBR materials. Crossing a doorway no longer switches every
+reflection at once. The setting is off by default. For performance details,
 see [the surface buffer](surface-buffer.md#every-smooth-surface).
 
 `bakeRoomCubes` and `bakeReflectionProbes` no longer write some pictures under a

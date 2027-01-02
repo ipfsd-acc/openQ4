@@ -44,7 +44,7 @@ idCVar r_screenReflectionRoomCubes( "r_screenReflectionRoomCubes", "1", CVAR_REN
 	"with r_surfaceBuffer and r_rendererSSR: where a map has cube maps from bakeRoomCubes, reflections show the room's cube wherever the screen does not hold what they need, and so does glass; authored reflection probes come first" );
 
 idCVar r_glassRoomCubes( "r_glassRoomCubes", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
-	"where a map has cube maps from bakeRoomCubes, glass and other surfaces with a reflection map show the room the view is in, with or without r_rendererSSR: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; authored reflection probes come first",
+	"where a map has cube maps from bakeRoomCubes, glass and other surfaces with a reflection map show their own room, with or without r_rendererSSR: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; authored reflection probes come first",
 	0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
 
 idCVar r_glassRoomCubesIntensity( "r_glassRoomCubesIntensity", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT,
@@ -52,7 +52,7 @@ idCVar r_glassRoomCubesIntensity( "r_glassRoomCubesIntensity", "1", CVAR_RENDERE
 	0.0f, 8.0f );
 
 idCVar r_surfaceRoomCubes( "r_surfaceRoomCubes", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
-	"where a map has cube maps from bakeRoomCubes, glossy, specular and PBR surfaces show the room the view is in, without r_rendererSSR or r_surfaceBuffer: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; r_screenReflectionIntensity and r_screenReflectionMaxRoughness apply; authored reflection probes come first",
+	"where a map has cube maps from bakeRoomCubes, glossy, specular and PBR surfaces show their own room, without r_rendererSSR or r_surfaceBuffer: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; r_screenReflectionIntensity and r_screenReflectionMaxRoughness apply; authored reflection probes come first",
 	0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
 
 static const float SURFACE_HISTORY_FRAMES = 8.0f;
@@ -71,7 +71,7 @@ int R_SurfaceBuffer_Consumers( const viewDef_t *viewDef ) {
 		return 0;
 	}
 	int consumers = 0;
-	if ( viewDef->surfaceCube && viewDef->roomCube != NULL ) {
+	if ( viewDef->surfaceCube ) {
 		consumers |= SURFACE_CONSUMER_ROOM;
 	}
 	if ( !r_surfaceBuffer.GetBool() ) {
@@ -463,6 +463,8 @@ void R_SurfaceBuffer_Material( const drawSurf_t *surf, bool nativePBR, surfaceBu
 		R_SurfaceBuffer_ClassicMaterial( surf, draw );
 	}
 	block.layerInfo[2] = static_cast<float>( R_SurfaceBuffer_Kind( surf ) );
+	const surfaceRoom_t *room = R_SurfaceBuffer_Room( backEnd.viewDef, surf );
+	block.layerInfo[3] = room != NULL ? static_cast<float>( room->slot ) : 0.0f;
 }
 
 int R_SurfaceBuffer_AlphaStage( const drawSurf_t *surf, int stage, idImage *pbrAlbedo, bool inclusive, surfaceBufferDraw_t &draw ) {
@@ -610,9 +612,11 @@ void R_SurfaceBuffer_ReflectionBlock( const viewDef_t *viewDef, int viewWidth, i
 	R_SurfaceBuffer_ViewToWorld( viewDef, block.viewToWorld );
 }
 
-void R_SurfaceBuffer_RoomBlock( const viewDef_t *viewDef, reflectionBlock_t &block ) {
-	const idVec3 points[3] = { viewDef->roomCubeBounds[0], viewDef->roomCubeBounds[1],
-		viewDef->surfaceCubeParallax ? viewDef->roomCubeOrigin : vec3_origin };
+void R_SurfaceBuffer_RoomBlock( const viewDef_t *viewDef, const surfaceRoom_t &room, reflectionBlock_t &block ) {
+	block.material[2] = static_cast<float>( Max( 1, room.image->GetOpts().numLevels ) - 1 );
+	block.material[3] = static_cast<float>( room.slot );
+	const idVec3 points[3] = { room.bounds[0], room.bounds[1],
+		viewDef->surfaceCubeParallax ? room.origin : vec3_origin };
 	for ( int row = 0; row < 3; row++ ) {
 		for ( int axis = 0; axis < 3; axis++ ) {
 			block.reproject[row][axis] = points[row][axis] - viewDef->renderView.vieworg[axis];
@@ -754,8 +758,7 @@ typedef struct surfaceRooms_s {
 	const idRenderWorldLocal *	world;
 	idStr						map;
 	idList<byte>				states;		// surfaceRoomState_t per portal area
-	int							area;		// of the image
-	idImage *					image;
+	idList<idImage *>			images;
 	idList<idVec3>				points;		// where each cube was captured, once pointKnown
 	idList<byte>				pointKnown;
 } surfaceRooms_t;
@@ -766,8 +769,7 @@ void R_SurfaceBuffer_ForgetRoomCubes( void ) {
 	surfaceRooms.world = NULL;
 	surfaceRooms.map.Clear();
 	surfaceRooms.states.Clear();
-	surfaceRooms.area = -1;
-	surfaceRooms.image = NULL;
+	surfaceRooms.images.Clear();
 	surfaceRooms.points.Clear();
 	surfaceRooms.pointKnown.Clear();
 }
@@ -850,9 +852,42 @@ static bool R_SurfaceBuffer_ViewHasProbe( const viewDef_t *viewDef ) {
 	return false;
 }
 
+static bool R_SurfaceBuffer_StageReflects( const textureStage_t *texture ) {
+	return texture->texgen == TG_REFLECT_CUBE && texture->cinematic == NULL && texture->dynamic == DI_STATIC;
+}
+
+static idImage *R_SurfaceBuffer_LoadRoom( const idRenderWorldLocal *world, int area ) {
+	idImage *&image = surfaceRooms.images[area];
+	byte &state = surfaceRooms.states[area];
+	if ( state == SURFACE_ROOM_BARE ) {
+		return NULL;
+	}
+	if ( image == NULL || !image->IsLoaded() ) {
+		idStr name;
+		R_SurfaceBuffer_RoomCubeName( world, area, name );
+		if ( state == SURFACE_ROOM_UNKNOWN ) {
+			state = fileSystem->ReadFile( va( "%s_px.tga", name.c_str() ), NULL, NULL ) > 0 ? SURFACE_ROOM_BAKED : SURFACE_ROOM_BARE;
+		}
+		if ( state == SURFACE_ROOM_BARE ) {
+			return NULL;
+		}
+		// Its smaller levels are what a rough surface reads.
+		image = globalImages->ImageFromFile( name.c_str(), TF_DEFAULT, TR_CLAMP, TD_HIGH_QUALITY, CF_NATIVE, false );
+	}
+	if ( image == NULL || !image->IsLoaded() || image->IsDefaulted()
+			|| image->GetOpts().textureType != TT_CUBIC ) {
+		state = SURFACE_ROOM_BARE;
+		image = NULL;
+		return NULL;
+	}
+	return image;
+}
+
 void R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef ) {
 	viewDef->roomCube = NULL;
-	viewDef->glassCube = NULL;
+	viewDef->rooms = NULL;
+	viewDef->numRoomAreas = 0;
+	viewDef->glassCubes = false;
 	viewDef->glassCubeParallax = false;
 	viewDef->surfaceCube = false;
 	viewDef->surfaceCubeParallax = false;
@@ -878,70 +913,96 @@ void R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef ) {
 		surfaceRooms.map = world->mapName;
 		surfaceRooms.states.SetNum( world->numPortalAreas );
 		memset( surfaceRooms.states.Ptr(), SURFACE_ROOM_UNKNOWN, surfaceRooms.states.Num() );
+		surfaceRooms.images.SetNum( world->numPortalAreas );
+		memset( surfaceRooms.images.Ptr(), 0, sizeof( idImage * ) * world->numPortalAreas );
 		surfaceRooms.points.SetNum( world->numPortalAreas );
 		surfaceRooms.pointKnown.SetNum( world->numPortalAreas );
 		memset( surfaceRooms.pointKnown.Ptr(), 0, surfaceRooms.pointKnown.Num() );
 	}
-	byte &state = surfaceRooms.states[area];
-	if ( state == SURFACE_ROOM_BARE ) {
+	if ( reflections ) {
+		viewDef->roomCube = R_SurfaceBuffer_LoadRoom( world, area );
+	}
+	const bool opaque = surfaces && !( R_SurfaceBuffer_Consumers( viewDef ) & SURFACE_CONSUMER_REFLECTION );
+	if ( !glass && !opaque ) {
 		return;
 	}
-	if ( surfaceRooms.area != area || surfaceRooms.image == NULL || !surfaceRooms.image->IsLoaded() ) {
-		idStr name;
-		R_SurfaceBuffer_RoomCubeName( world, area, name );
-		if ( state == SURFACE_ROOM_UNKNOWN ) {
-			state = fileSystem->ReadFile( va( "%s_px.tga", name.c_str() ), NULL, NULL ) > 0 ? SURFACE_ROOM_BAKED : SURFACE_ROOM_BARE;
+
+	// Snapshot the bindings before handing the view to the render thread. Never
+	// consult the next frame's visibility or image cache from a draw call.
+	viewDef->numRoomAreas = world->numPortalAreas;
+	viewDef->rooms = static_cast<surfaceRoom_t *>( R_ClearedFrameAlloc( sizeof( surfaceRoom_t ) * world->numPortalAreas ) );
+	viewDef->glassCubes = glass;
+	viewDef->glassCubeParallax = glass && r_glassRoomCubes.GetInteger() > 1;
+	viewDef->surfaceCubeParallax = opaque && r_surfaceRoomCubes.GetInteger() > 1;
+	for ( int i = 0; i < world->numPortalAreas; ++i ) {
+		viewDef->rooms[i].scissor.Clear();
+	}
+	for ( int i = 0; i < viewDef->numDrawSurfs; ++i ) {
+		const drawSurf_t *surf = viewDef->drawSurfs[i];
+		if ( surf->area == NULL || surf->material == NULL ) {
+			continue;
 		}
-		if ( state == SURFACE_ROOM_BARE ) {
-			return;
+		surfaceRoom_t &room = viewDef->rooms[surf->area->areaNum];
+		if ( opaque && R_SurfaceBuffer_Draws( surf ) ) {
+			room.scissor.Union( surf->scissorRect );
+		} else if ( glass && room.scissor.IsEmpty() ) {
+			for ( int stage = 0; stage < surf->material->GetNumStages(); ++stage ) {
+				if ( R_SurfaceBuffer_StageReflects( &surf->material->GetStage( stage )->texture ) ) {
+					room.scissor.Union( surf->scissorRect );
+					break;
+				}
+			}
 		}
-		// Its smaller levels are what a rough surface reads.
-		surfaceRooms.image = globalImages->ImageFromFile( name.c_str(), TF_DEFAULT, TR_CLAMP, TD_HIGH_QUALITY, CF_NATIVE, false );
-		surfaceRooms.area = area;
 	}
-	if ( surfaceRooms.image == NULL || !surfaceRooms.image->IsLoaded() || surfaceRooms.image->IsDefaulted()
-			|| surfaceRooms.image->GetOpts().textureType != TT_CUBIC ) {
-		state = SURFACE_ROOM_BARE;
-		surfaceRooms.image = NULL;
-		return;
-	}
-	if ( reflections || surfaces ) {
-		viewDef->roomCube = surfaceRooms.image;
-	}
-	if ( glass ) {
-		viewDef->glassCube = surfaceRooms.image;
-	}
-	viewDef->surfaceCube = surfaces;
-	viewDef->roomCubeBounds = world->portalAreas[area].globalBounds;
-	const bool glassParallax = glass && r_glassRoomCubes.GetInteger() > 1;
-	const bool surfaceParallax = surfaces && r_surfaceRoomCubes.GetInteger() > 1;
-	if ( !glassParallax && !surfaceParallax ) {
-		return;
-	}
-	// The bake captured the cube from this same point.
-	if ( !surfaceRooms.pointKnown[area] ) {
-		if ( !R_SurfaceBuffer_RoomCubePoint( world, area, surfaceRooms.points[area] ) ) {
-			return;
+	// A half float below 64 has a step of at most 1/32. Even the
+	// minimum roughness (0.045) stays strictly above the slot number.
+	// Extra areas keep their base lighting and can still reflect on glass.
+	int slot = 0;
+	for ( int i = 0; i < world->numPortalAreas; ++i ) {
+		surfaceRoom_t &room = viewDef->rooms[i];
+		if ( room.scissor.IsEmpty() ) {
+			continue;
 		}
-		surfaceRooms.pointKnown[area] = 1;
+		room.image = R_SurfaceBuffer_LoadRoom( world, i );
+		if ( room.image == NULL ) {
+			continue;
+		}
+		room.bounds = world->portalAreas[i].globalBounds;
+		if ( viewDef->glassCubeParallax || viewDef->surfaceCubeParallax ) {
+			if ( !surfaceRooms.pointKnown[i] ) {
+				if ( !R_SurfaceBuffer_RoomCubePoint( world, i, surfaceRooms.points[i] ) ) {
+					room.image = NULL;
+					continue;
+				}
+				surfaceRooms.pointKnown[i] = 1;
+			}
+			room.origin = surfaceRooms.points[i];
+		}
+		if ( opaque && slot < 63 ) {
+			room.slot = ++slot;
+			viewDef->surfaceCube = true;
+		}
 	}
-	viewDef->glassCubeParallax = glassParallax;
-	viewDef->surfaceCubeParallax = surfaceParallax;
-	viewDef->roomCubeOrigin = surfaceRooms.points[area];
 #endif
 }
 
-static bool R_SurfaceBuffer_StageReflects( const textureStage_t *texture ) {
-	return texture->texgen == TG_REFLECT_CUBE && texture->cinematic == NULL && texture->dynamic == DI_STATIC;
+const surfaceRoom_t *R_SurfaceBuffer_Room( const viewDef_t *viewDef, const drawSurf_t *surf ) {
+	if ( viewDef == NULL || viewDef->rooms == NULL || surf == NULL || surf->area == NULL ) {
+		return NULL;
+	}
+	const int area = surf->area->areaNum;
+	return area >= 0 && area < viewDef->numRoomAreas && viewDef->rooms[area].image != NULL ? &viewDef->rooms[area] : NULL;
 }
 
-bool R_SurfaceBuffer_StageParallax( const viewDef_t *viewDef, const textureStage_t *texture ) {
-	return viewDef != NULL && viewDef->glassCube != NULL && viewDef->glassCubeParallax && R_SurfaceBuffer_StageReflects( texture );
+bool R_SurfaceBuffer_StageParallax( const viewDef_t *viewDef, const drawSurf_t *surf, const textureStage_t *texture ) {
+	return viewDef != NULL && viewDef->glassCubeParallax && R_SurfaceBuffer_StageReflects( texture )
+		&& R_SurfaceBuffer_Room( viewDef, surf ) != NULL;
 }
 
-idImage *R_SurfaceBuffer_StageCube( const viewDef_t *viewDef, const textureStage_t *texture, idImage *image ) {
-	if ( viewDef != NULL && viewDef->glassCube != NULL && R_SurfaceBuffer_StageReflects( texture ) ) {
-		return viewDef->glassCube;
+idImage *R_SurfaceBuffer_StageCube( const viewDef_t *viewDef, const drawSurf_t *surf, const textureStage_t *texture, idImage *image ) {
+	if ( viewDef != NULL && viewDef->glassCubes && R_SurfaceBuffer_StageReflects( texture ) ) {
+		const surfaceRoom_t *room = R_SurfaceBuffer_Room( viewDef, surf );
+		return room != NULL ? room->image : image;
 	}
 	return viewDef != NULL && viewDef->roomCube != NULL && viewDef == surfaceRoomView && surfaceRoomFrame == backEnd.frameCount
 		&& R_SurfaceBuffer_StageReflects( texture ) ? viewDef->roomCube : image;

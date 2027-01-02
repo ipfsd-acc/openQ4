@@ -2122,6 +2122,9 @@ updater was not built there.
   and Fresnel without smearing matte surfaces, passes `r_vkValidation 1` with
   zero errors, handles mirrors/subviews/VR stereo safely, and degrades cleanly
   on GLES/Apple GL 2.1.
+  Follow-up #362, 2 January 2027. Standalone glass and opaque reflections now
+  follow the surface’s portal area. The [room checks](../surface-buffer.md#every-smooth-surface)
+  cover the doorway crossing and the half-precision room selection.
   Progress, 29 December 2026: the surface buffer and both its users are in. Off,
   a lit room, the subview room and the nested mirrors are byte-identical to the
   previous renderer on both backends, SSR included. GTAO's error against the

@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import pathlib
 import random
+import struct
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -253,24 +254,41 @@ def check_wiring() -> None:
     require("roomBlock.roomCapture[ 3 ] = r_glassRoomCubesIntensity.GetFloat();" in vk,
             "Vulkan must pass r_glassRoomCubesIntensity in roomCapture.w")
     require("R_SurfaceBuffer_RoomCubePoint( world, area, ref.vieworg )" in init
-            and "R_SurfaceBuffer_RoomCubePoint( world, area, surfaceRooms.points[area] )" in select,
+            and "R_SurfaceBuffer_RoomCubePoint( world, i, surfaceRooms.points[i] )" in select,
             "the bake and the lookup must use the same capture point")
     glass = re.search(r"const bool mainView = (.*?);", select, re.S).group(1)
     require("const bool glass = mainView && r_glassRoomCubes.GetInteger() > 0;" in select
             and "const bool surfaces = mainView && r_surfaceRoomCubes.GetInteger() > 0" in select and "r_rendererModernQuality" in glass and "R_SurfaceBuffer_DeclineView(" in glass and "r_rendererSSR" not in glass
             and "Consumers" not in glass, "room cubes on glass must not need reflections or the surface buffer")
-    parallax = select.index("viewDef->glassCubeParallax = glassParallax;")
-    require(select.index("viewDef->glassCube = surfaceRooms.image;") < select.index("glass && r_glassRoomCubes.GetInteger() > 1") < parallax
-            and "surfaces && r_surfaceRoomCubes.GetInteger() > 1" in select,
+    parallax = select.index("viewDef->glassCubeParallax = glass && r_glassRoomCubes.GetInteger() > 1;")
+    require(parallax > 0 and "opaque && r_surfaceRoomCubes.GetInteger() > 1" in select,
             "only value 2 lines the reflection up")
-    require("R_SurfaceBuffer_StageParallax( backEnd.viewDef, &pStage->texture )" in common
+    require("R_SurfaceBuffer_StageParallax( backEnd.viewDef, surf, &pStage->texture )" in common
             and common.count("!room && !R_BindARBProgram( GL_FRAGMENT_PROGRAM_ARB,") == 2,
             "OpenGL must fall back on the stock programs")
-    require("roomCubeBounds" in arb and arb.count("arb2RoomEnvironmentProgram }") == 1, "the OpenGL program is not registered")
-    require("R_SurfaceBuffer_StageParallax( viewDef, &pStage->texture )" in vk, "Vulkan does not pick the room pipeline")
+    require("room->bounds" in arb and arb.count("arb2RoomEnvironmentProgram }") == 1, "the OpenGL program is not registered")
+    require("R_SurfaceBuffer_StageParallax( viewDef, drawSurf, &pStage->texture )" in vk, "Vulkan does not pick the room pipeline")
+
+
+def check_room_selection() -> None:
+    """A depth winner belongs to exactly one pass, even at half precision."""
+    for slot in range(64):
+        for step in range(45, 1001):
+            rough = step / 1000
+            packed, = struct.unpack("e", struct.pack("e", slot + rough))
+            require(math.ceil(packed) - 1 == slot, "half-float rounded into the next room")
+    source = read("SurfaceBuffer.cpp")
+    require("viewDef->rooms[surf->area->areaNum]" in source and "room.image = R_SurfaceBuffer_LoadRoom( world, i )" in source,
+            "the view must bind each surface's own portal area")
+    require("block.material[3] = static_cast<float>( room.slot )" in source and "block.layerInfo[3]" in source,
+            "the opaque draw and the room pass need matching slots")
+    for backend in ("Vulkan/vk_SurfaceBuffer.cpp", "draw_surfacebuffer.cpp"):
+        require("R_SurfaceBuffer_RoomBlock( viewDef, room, block )" in read(backend), backend + " must select rooms independently")
+    require("texel.z -= material.w;" in read("Vulkan/shaders/surface_ssr.glsl"), "room pass must recover roughness")
 
 
 if __name__ == "__main__":
+    check_room_selection()
     check_lookups()
     check_wiring()
     print("room_cubemap_contract: ok")

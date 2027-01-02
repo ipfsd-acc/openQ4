@@ -10,7 +10,7 @@
 //
 //   x, y  octahedral bump normal in OpenGL eye space (+X right, +Y up, the
 //         viewer on +Z)
-//   z     perceptual roughness, 0..1
+//   z     perceptual roughness (0, 1] plus the room slot for standalone room reflections
 //   w     surface kind + 0.5 * metalness; 0 where no surface was drawn
 //
 // Its rows run like the scene target's: bottom to top in OpenGL, and on Vulkan
@@ -337,7 +337,7 @@ struct reflectionBlock_t {
 	float	sourceInfo[4];			// view origin in the framebuffer, surface buffer height when its rows run down, view pixels per texel
 	float	sceneInfo[4];			// 1 / size of the scene copy; decal mask: 0 none, 1 rows run up, else minus its height; 1 when it covers the target, not the view
 	float	march[4];				// farthest hit, steps, depth pyramid levels, pixels per unit at depth 1
-	float	material[4];			// strength, roughness from which nothing reflects, room cube levels above the first (negative: no cube), 0
+	float	material[4];			// strength, roughness from which nothing reflects, room cube levels above the first (negative: no cube), room slot
 	float	frameInfo[4];			// pattern turn, history usable, most history frames, surface depth may disagree
 	float	passInfo[4];			// filter axis, or where the view starts in the scene target; 1 when that target's rows run down; 1 shows the reflections alone
 	float	viewToWorld[3][4];		// rows
