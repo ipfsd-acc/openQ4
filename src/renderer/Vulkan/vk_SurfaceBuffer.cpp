@@ -52,6 +52,7 @@ enum vkSurfaceModule_t {
 	VK_SURFACE_MODULE_REFLECTION_TEMPORAL,
 	VK_SURFACE_MODULE_REFLECTION_FILTER,
 	VK_SURFACE_MODULE_REFLECTION_COMPOSITE,
+	VK_SURFACE_MODULE_ROOM,
 	VK_SURFACE_MODULE_COUNT
 };
 
@@ -72,7 +73,8 @@ static const struct {
 	{ vk_surface_ssr_trace_frag_spv, &vk_surface_ssr_trace_frag_spv_size, "surface reflection rays" },
 	{ vk_surface_ssr_temporal_frag_spv, &vk_surface_ssr_temporal_frag_spv_size, "surface reflection history" },
 	{ vk_surface_ssr_filter_frag_spv, &vk_surface_ssr_filter_frag_spv_size, "surface reflection filter" },
-	{ vk_surface_ssr_composite_frag_spv, &vk_surface_ssr_composite_frag_spv_size, "surface reflection composite" }
+	{ vk_surface_ssr_composite_frag_spv, &vk_surface_ssr_composite_frag_spv_size, "surface reflection composite" },
+	{ vk_surface_ssr_room_frag_spv, &vk_surface_ssr_room_frag_spv_size, "room cube on surfaces" }
 };
 
 // VK_Exec_ExtraPipeline kinds: this file's modules, one each.
@@ -568,7 +570,7 @@ static int VK_SurfaceBuffer_ViewConsumers( const viewDef_t *viewDef, int &declin
 		consumers &= ~SURFACE_CONSUMER_OCCLUSION;
 	}
 	if ( rtMode == 2 || ( rtMode == 1 && VK_RT_FrameSnapshot().reflections ) ) {
-		consumers &= ~SURFACE_CONSUMER_REFLECTION;
+		consumers &= ~( SURFACE_CONSUMER_REFLECTION | SURFACE_CONSUMER_ROOM );
 	}
 	if ( consumers == 0 ) {
 		decline = SURFACE_DECLINE_RAY_TRACED;
@@ -1058,14 +1060,19 @@ static idImage *VK_SurfaceBuffer_TraceReflections( const viewDef_t *viewDef, idI
 VK_SurfaceBuffer_DrawReflections
 
 Over the lit opaque scene, before fog, scattered light and translucent
-surfaces.
+surfaces. Without rays the room's cube alone goes straight onto the scene.
 ====================
 */
 bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChanged ) {
 	surfaceBufferStatus_t &status = vkSurface.status;
 	stateChanged = false;
 	if ( viewDef == NULL || vkSurface.view != viewDef || vkSurface.frame != backEnd.frameCount || !vkSurface.linearDepth
-			|| ( status.consumers & SURFACE_CONSUMER_REFLECTION ) == 0 || !VK_Exec_MainRenderingScopeOpen() ) {
+			|| ( status.consumers & ( SURFACE_CONSUMER_REFLECTION | SURFACE_CONSUMER_ROOM ) ) == 0 || !VK_Exec_MainRenderingScopeOpen() ) {
+		return false;
+	}
+	const bool rays = ( status.consumers & SURFACE_CONSUMER_REFLECTION ) != 0;
+	const VkDescriptorSet room = rays ? VK_NULL_HANDLE : VK_SurfaceBuffer_CubeDescriptor( viewDef->roomCube );
+	if ( !rays && room == VK_NULL_HANDLE ) {
 		return false;
 	}
 	const surfaceBufferView_t &base = vkSurface.current.base;
@@ -1078,7 +1085,8 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 	idImage *scene = globalImages->currentRenderImage;
 	vkGpuPhaseScope timing( VK_Exec_ActiveCmd(), VK_GPU_PHASE_SURFACE_REFLECTION );
 	bool drawn = false;
-	if ( VK_Exec_CaptureViewColor( viewDef ) && R_SurfaceBuffer_EnsureReflection( vkSurface.images, targetWidth, targetHeight ) ) {
+	if ( VK_Exec_CaptureViewColor( viewDef )
+			&& ( !rays || R_SurfaceBuffer_EnsureReflection( vkSurface.images, targetWidth, targetHeight ) ) ) {
 		idImage *mask = VK_Exec_ActiveDecalSurfaceMask( viewDef );
 		if ( mask != NULL ) {
 			VK_Exec_TransitionImageForSampling( mask );
@@ -1099,8 +1107,13 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 		}
 		block.march[ 2 ] = static_cast<float>( vkSurface.current.depthLevels );
 		block.frameInfo[ 3 ] = status.ownDepth ? 1.0f : 0.0f;
-		idImage *reflections = VK_SurfaceBuffer_TraceReflections( viewDef, scene, decals, width, height );
-		if ( VK_Exec_SetRenderTarget( sceneTarget, sceneFace ) && reflections != NULL ) {
+		idImage *reflections = NULL;
+		if ( rays ) {
+			reflections = VK_SurfaceBuffer_TraceReflections( viewDef, scene, decals, width, height );
+		} else {
+			R_SurfaceBuffer_RoomBlock( viewDef, block );
+		}
+		if ( VK_Exec_SetRenderTarget( sceneTarget, sceneFace ) && ( !rays || reflections != NULL ) ) {
 			const bool lowerOrigin = VK_Exec_ActiveLowerOrigin();
 			const int y = lowerOrigin ? base.originY : VK_Exec_ActiveFramebufferHeight() - base.originY - base.viewHeight;
 			block.passInfo[ 0 ] = static_cast<float>( base.originX );
@@ -1109,10 +1122,10 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 			block.passInfo[ 3 ] = r_surfaceBufferDebug.GetInteger() == SURFACE_DEBUG_REFLECTION ? 1.0f : 0.0f;
 			const VkDescriptorSet sets[ VK_SURFACE_IMAGE_SETS ] = {
 				vkSurface.current.linearDepth, VK_SurfaceBuffer_Descriptor( vkSurface.images.surface.image ),
-				VK_SurfaceBuffer_Descriptor( scene ), VK_SurfaceBuffer_Descriptor( reflections ),
-				VK_SurfaceBuffer_Descriptor( vkSurface.images.reflection.images[ 1 ] ), decals
+				VK_SurfaceBuffer_Descriptor( scene ), rays ? VK_SurfaceBuffer_Descriptor( reflections ) : room,
+				VK_SurfaceBuffer_Descriptor( rays ? vkSurface.images.reflection.images[ 1 ] : globalImages->whiteImage ), decals
 			};
-			drawn = VK_SurfaceBuffer_DrawRect( VK_SURFACE_MODULE_REFLECTION_COMPOSITE, base.originX, y, base.viewWidth, base.viewHeight, sets,
+			drawn = VK_SurfaceBuffer_DrawRect( rays ? VK_SURFACE_MODULE_REFLECTION_COMPOSITE : VK_SURFACE_MODULE_ROOM, base.originX, y, base.viewWidth, base.viewHeight, sets,
 				GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_ALPHAMASK );
 		}
 	}
@@ -1122,6 +1135,10 @@ bool VK_SurfaceBuffer_DrawReflections( const viewDef_t *viewDef, bool &stateChan
 	VK_Exec_InvalidateStateCache();
 	if ( drawn ) {
 		VK_Exec_MarkCanonicalWrites();
+	}
+	if ( drawn && !rays ) {
+		status.roomSurfaces = true;
+	} else if ( drawn ) {
 		vkSurface.reflectionView = viewDef;
 		vkSurface.reflectionFrame = backEnd.frameCount;
 		status.reflection = true;

@@ -47,6 +47,14 @@ idCVar r_glassRoomCubes( "r_glassRoomCubes", "0", CVAR_RENDERER | CVAR_ARCHIVE |
 	"where a map has cube maps from bakeRoomCubes, glass and other surfaces with a reflection map show the room the view is in, with or without r_rendererSSR: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; authored reflection probes come first",
 	0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
 
+idCVar r_glassRoomCubesIntensity( "r_glassRoomCubesIntensity", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT,
+	"brightness multiplier for glass and other reflecting stages showing a baked room cube (r_glassRoomCubes); raise this when real room lighting reads darker than stock envmaps",
+	0.0f, 8.0f );
+
+idCVar r_surfaceRoomCubes( "r_surfaceRoomCubes", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
+	"where a map has cube maps from bakeRoomCubes, glossy, specular and PBR surfaces show the room the view is in, without r_rendererSSR or r_surfaceBuffer: 0 = off, 1 = on, 2 = also line the reflection up with the room's walls; r_screenReflectionIntensity and r_screenReflectionMaxRoughness apply; authored reflection probes come first",
+	0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
+
 static const float SURFACE_HISTORY_FRAMES = 8.0f;
 // A sample reads level floor( log2( its distance in pixels ) - this ): texels a
 // sixth to an eleventh of the distance wide. Twice as wide darkens silhouettes
@@ -63,13 +71,21 @@ int R_SurfaceBuffer_Consumers( const viewDef_t *viewDef ) {
 		return 0;
 	}
 	int consumers = 0;
+	if ( viewDef->surfaceCube && viewDef->roomCube != NULL ) {
+		consumers |= SURFACE_CONSUMER_ROOM;
+	}
+	if ( !r_surfaceBuffer.GetBool() ) {
+		return consumers;
+	}
 	const int method = R_SSAOMethod();
 	if ( r_ssao.GetBool() && ( method == SSAO_METHOD_GTAO || method == SSAO_METHOD_REFERENCE )
 			&& r_ssaoRadius.GetFloat() > 0.0f && r_ssaoIntensity.GetFloat() > 0.0f ) {
 		consumers |= SURFACE_CONSUMER_OCCLUSION;
 	}
 	if ( r_rendererModernQuality.GetBool() && r_rendererSSR.GetBool() && r_screenReflectionIntensity.GetFloat() > 0.0f ) {
+		// Its rays read the room's cube themselves where they find nothing.
 		consumers |= SURFACE_CONSUMER_REFLECTION;
+		consumers &= ~SURFACE_CONSUMER_ROOM;
 	}
 	if ( r_surfaceBufferDebug.GetInteger() != 0 ) {
 		consumers |= SURFACE_CONSUMER_DEBUG;
@@ -116,14 +132,19 @@ R_SurfaceBuffer_Decline
 ====================
 */
 int R_SurfaceBuffer_Decline( const viewDef_t *viewDef ) {
-	if ( !r_surfaceBuffer.GetBool() ) {
+	const bool wanted = r_surfaceBuffer.GetBool();
+	if ( !wanted && r_surfaceRoomCubes.GetInteger() <= 0 ) {
 		return SURFACE_DECLINE_OFF;
 	}
+	// Before the consumers: a 2D view after the scene must not free its images.
 	const int view = R_SurfaceBuffer_DeclineView( viewDef );
 	if ( view != SURFACE_DECLINE_NONE ) {
 		return view;
 	}
 	if ( R_SurfaceBuffer_Consumers( viewDef ) == 0 ) {
+		if ( !wanted ) {
+			return SURFACE_DECLINE_OFF;
+		}
 		return r_ssao.GetBool() ? SURFACE_DECLINE_METHOD : SURFACE_DECLINE_NO_CONSUMER;
 	}
 	return SURFACE_DECLINE_NONE;
@@ -213,12 +234,13 @@ static int R_SurfaceBuffer_Slot( const viewDef_t *viewDef ) {
 	return idMath::ClampInt( 0, SURFACE_HISTORY_SLOTS - 1, viewDef->temporalHistorySlot );
 }
 
-// The view that has a buffer and a room cube, in surfaceRoomFrame.
+// The view whose reflections read a room cube, in surfaceRoomFrame.
 static const viewDef_t *surfaceRoomView;
 static int surfaceRoomFrame;
 
 void R_SurfaceBuffer_BeginView( const viewDef_t *viewDef, int frame ) {
-	surfaceRoomView = viewDef->roomCube != NULL ? viewDef : NULL;
+	surfaceRoomView = viewDef->roomCube != NULL && r_screenReflectionRoomCubes.GetBool()
+		&& ( R_SurfaceBuffer_Consumers( viewDef ) & SURFACE_CONSUMER_REFLECTION ) != 0 ? viewDef : NULL;
 	surfaceRoomFrame = frame;
 	surfacePoseSlot = R_SurfaceBuffer_Slot( viewDef );
 	surfaceViewPoses_t &view = surfacePoses[surfacePoseSlot];
@@ -560,6 +582,9 @@ void R_SurfaceBuffer_OcclusionBlock( const viewDef_t *viewDef, int viewWidth, in
 }
 
 int R_SurfaceBuffer_DepthLevels( int consumers, const occlusionBlock_t &block, int available ) {
+	if ( consumers == SURFACE_CONSUMER_ROOM ) {
+		return 0;
+	}
 	const int occlusion = static_cast<int>( block.params[3] );
 	const int levels = ( consumers & SURFACE_CONSUMER_REFLECTION ) != 0 ? SURFACE_DEPTH_MIPS : occlusion;
 	return Min( levels, available );
@@ -583,6 +608,17 @@ void R_SurfaceBuffer_ReflectionBlock( const viewDef_t *viewDef, int viewWidth, i
 	block.material[2] = viewDef->roomCube != NULL ? static_cast<float>( Max( 1, viewDef->roomCube->GetOpts().numLevels ) - 1 ) : -1.0f;
 	block.frameInfo[2] = SURFACE_HISTORY_FRAMES;
 	R_SurfaceBuffer_ViewToWorld( viewDef, block.viewToWorld );
+}
+
+void R_SurfaceBuffer_RoomBlock( const viewDef_t *viewDef, reflectionBlock_t &block ) {
+	const idVec3 points[3] = { viewDef->roomCubeBounds[0], viewDef->roomCubeBounds[1],
+		viewDef->surfaceCubeParallax ? viewDef->roomCubeOrigin : vec3_origin };
+	for ( int row = 0; row < 3; row++ ) {
+		for ( int axis = 0; axis < 3; axis++ ) {
+			block.reproject[row][axis] = points[row][axis] - viewDef->renderView.vieworg[axis];
+		}
+	}
+	block.reproject[0][3] = viewDef->surfaceCubeParallax ? 1.0f : 0.0f;
 }
 
 typedef struct surfaceCameraHistory_s {
@@ -802,7 +838,8 @@ void R_SurfaceBuffer_RoomCubeName( const idRenderWorldLocal *world, int area, id
 }
 
 static bool R_SurfaceBuffer_ViewHasProbe( const viewDef_t *viewDef ) {
-	if ( !r_rendererReflectionProbes.GetBool() ) {
+	if ( !r_rendererReflectionProbes.GetBool() || !r_pbrMaterials.GetBool()
+			|| !r_pbrIBL.GetBool() || r_pbrIBLIntensity.GetFloat() <= 0.0f ) {
 		return false;
 	}
 	for ( const viewLight_t *light = viewDef->viewLights; light != NULL; light = light->next ) {
@@ -817,13 +854,17 @@ void R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef ) {
 	viewDef->roomCube = NULL;
 	viewDef->glassCube = NULL;
 	viewDef->glassCubeParallax = false;
+	viewDef->surfaceCube = false;
+	viewDef->surfaceCubeParallax = false;
 #if !defined( OPENQ4_RENDERER_GLES_MODULE )	// no pass there draws the buffer
 	const bool reflections = r_screenReflectionRoomCubes.GetBool()
 		&& ( R_SurfaceBuffer_Consumers( viewDef ) & SURFACE_CONSUMER_REFLECTION ) != 0
 		&& R_SurfaceBuffer_Decline( viewDef ) == SURFACE_DECLINE_NONE;
-	const bool glass = r_glassRoomCubes.GetInteger() > 0 && r_rendererModernQuality.GetBool()
-		&& R_SurfaceBuffer_DeclineView( viewDef ) == SURFACE_DECLINE_NONE;
-	if ( !reflections && !glass ) {
+	const bool mainView = ( r_glassRoomCubes.GetInteger() > 0 || r_surfaceRoomCubes.GetInteger() > 0 )
+		&& r_rendererModernQuality.GetBool() && R_SurfaceBuffer_DeclineView( viewDef ) == SURFACE_DECLINE_NONE;
+	const bool glass = mainView && r_glassRoomCubes.GetInteger() > 0;
+	const bool surfaces = mainView && r_surfaceRoomCubes.GetInteger() > 0 && r_screenReflectionIntensity.GetFloat() > 0.0f;
+	if ( !reflections && !glass && !surfaces ) {
 		return;
 	}
 	const idRenderWorldLocal *world = viewDef->renderWorld;
@@ -864,14 +905,17 @@ void R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef ) {
 		surfaceRooms.image = NULL;
 		return;
 	}
-	if ( reflections ) {
+	if ( reflections || surfaces ) {
 		viewDef->roomCube = surfaceRooms.image;
 	}
-	if ( !glass ) {
-		return;
+	if ( glass ) {
+		viewDef->glassCube = surfaceRooms.image;
 	}
-	viewDef->glassCube = surfaceRooms.image;
-	if ( r_glassRoomCubes.GetInteger() < 2 ) {
+	viewDef->surfaceCube = surfaces;
+	viewDef->roomCubeBounds = world->portalAreas[area].globalBounds;
+	const bool glassParallax = glass && r_glassRoomCubes.GetInteger() > 1;
+	const bool surfaceParallax = surfaces && r_surfaceRoomCubes.GetInteger() > 1;
+	if ( !glassParallax && !surfaceParallax ) {
 		return;
 	}
 	// The bake captured the cube from this same point.
@@ -881,9 +925,9 @@ void R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef ) {
 		}
 		surfaceRooms.pointKnown[area] = 1;
 	}
-	viewDef->glassCubeParallax = true;
-	viewDef->glassCubeBounds = world->portalAreas[area].globalBounds;
-	viewDef->glassCubeOrigin = surfaceRooms.points[area];
+	viewDef->glassCubeParallax = glassParallax;
+	viewDef->surfaceCubeParallax = surfaceParallax;
+	viewDef->roomCubeOrigin = surfaceRooms.points[area];
 #endif
 }
 
@@ -1160,13 +1204,17 @@ void R_SurfaceBuffer_Info_f( const idCmdArgs &args ) {
 	}
 	common->Printf( "  target %dx%d, view %dx%d, %s, %s depth\n", s.targetWidth, s.targetHeight, s.viewWidth, s.viewHeight,
 		s.merged ? "in the depth prepass" : "own pass", s.ownDepth ? "own" : "scene" );
-	common->Printf( "  surfaces %d (moving %d, native PBR %d), consumers%s%s%s\n", s.surfaces, s.moving, s.nativePBR,
+	common->Printf( "  surfaces %d (moving %d, native PBR %d), consumers%s%s%s%s\n", s.surfaces, s.moving, s.nativePBR,
 		( s.consumers & SURFACE_CONSUMER_OCCLUSION ) != 0 ? " occlusion" : "",
 		( s.consumers & SURFACE_CONSUMER_REFLECTION ) != 0 ? " reflection" : "",
+		( s.consumers & SURFACE_CONSUMER_ROOM ) != 0 ? " room" : "",
 		( s.consumers & SURFACE_CONSUMER_DEBUG ) != 0 ? " debug" : "" );
 	common->Printf( "  occlusion %s %dx%d, depth levels %d %s, bent normals %s, history %s\n", s.occlusion ? "drawn" : "not drawn",
 		s.occlusionWidth, s.occlusionHeight, s.depthLevels, s.levelsDispatched ? "in one dispatch" : "one by one", s.bent ? "on" : "off", s.history != NULL ? s.history : "off" );
 	common->Printf( "  reflection %s %dx%d, history %s, room cube %s\n", s.reflection ? "drawn" : "not drawn",
 		s.reflectionWidth, s.reflectionHeight, s.reflectionHistory != NULL ? s.reflectionHistory : "off", s.roomCube ? "yes" : "none" );
+	if ( s.roomSurfaces ) {
+		common->Printf( "  room cube on every smooth surface\n" );
+	}
 #endif
 }

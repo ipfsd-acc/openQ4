@@ -566,9 +566,11 @@ typedef struct viewDef_s {
 	int					areaNum;				// -1 = not in a valid area
 	idImage *			roomCube;				// what the area looks like from its middle, NULL without a bake (SurfaceBuffer.h)
 	idImage *			glassCube;				// the same for reflecting stages with r_glassRoomCubes, NULL otherwise
-	bool				glassCubeParallax;		// glassCubeBounds and glassCubeOrigin are set: look the cube up by its room
-	idBounds			glassCubeBounds;		// of the room, in world space
-	idVec3				glassCubeOrigin;		// where the cube was captured
+	bool				glassCubeParallax;		// look glassCube up by its room, not by direction alone
+	bool				surfaceCube;			// roomCube is for every smooth surface, without rays (r_surfaceRoomCubes)
+	bool				surfaceCubeParallax;	// the same for that
+	idBounds			roomCubeBounds;			// of the room, in world space, with glassCubeParallax or surfaceCube
+	idVec3				roomCubeOrigin;			// where the cube was captured, with either parallax
 
 	bool *				connectedAreas;
 	// An array in frame temporary memory that lists if an area can be reached without

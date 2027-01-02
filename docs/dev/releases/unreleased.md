@@ -17,10 +17,16 @@ the [development roadmap](../roadmap.md) for current scope.
 - **Chromatic aberration.** A new switch on the same page adds color fringes
   toward the edges of the 3D view, like a camera lens. Your HUD and menus stay
   sharp.
-- **See the room in its windows.** Bake a map's rooms once with `bakeRoomCubes`,
-  then set `r_glassRoomCubes 2`: glass shows the room you are standing in, lined
-  up with its walls, without turning on screen-space reflections. It is off by
-  default (#351).
+- **See the room in its windows.** Bake a map's rooms once with `bakeRoomCubes`
+  (now up to `1024` pixels per face, default `64`), then set
+  `r_glassRoomCubes 2`: glass shows the room you are standing in, lined up with
+  its walls, without turning on screen-space reflections. Raise
+  `r_glassRoomCubesIntensity` (default `1`, up to `8`) where real room lighting
+  reads darker than stock glass reflections. Off by default (#351).
+- **Let the room shine on floors and metal.** On a map you have baked,
+  `r_surfaceRoomCubes 2` lets glossy, metallic and PBR surfaces pick up the room
+  around them, without screen-space reflections. It is off by default and costs
+  some graphics time (#351).
 - **`bakeRoomCubes` and `bakeReflectionProbes` write every picture under its own
   name.** On maps with many rooms a few used to end up under a wrong one. If you
   baked a map before, bake it again (#351).

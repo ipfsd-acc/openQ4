@@ -58,6 +58,10 @@ def validate_tasks() -> None:
     if "fastbuild" not in fast_build.get("args", []):
         raise AssertionError("Fast default build must invoke meson-task.ps1 fastbuild")
 
+    install = find_task(tasks, "Install openQ4 (Steam Frame Lepton)")
+    if install["args"] != ["${workspaceFolder}/tools/debug/steamframe.py", "install"]:
+        raise AssertionError("Steam Frame install must use the separate Lepton install command")
+
     full_build = find_task(tasks, "Full Build and Stage openQ4 (Meson Optimized)")
     if full_build.get("dependsOrder") != "sequence":
         raise AssertionError("Full build task must keep ordered configure, compile, install steps")
@@ -160,12 +164,30 @@ def set_values(args: list[object], key: str) -> list[str]:
 def validate_launch_configs() -> None:
     launch = json.loads(read(".vscode/launch.json"))
     mp_configs = []
+    lepton_modes = []
     previous = ("", 0)
     for config in launch.get("configurations", []):
         name = str(config.get("name", ""))
         args = config.get("args", [])
         if "preLaunchTask" in config:
             raise AssertionError(f"Launch config {name!r} must not define preLaunchTask")
+        presentation = config.get("presentation")
+        group = presentation.get("group") if isinstance(presentation, dict) else None
+        order = presentation.get("order") if isinstance(presentation, dict) else None
+        if not isinstance(group, str) or not group or not isinstance(order, int):
+            raise AssertionError(f"Launch config {name!r} must have a presentation group and order")
+        if (group, order) <= previous:
+            raise AssertionError(f"Launch config {name!r} is listed out of its Run and Debug order")
+        previous = (group, order)
+        if group == "12 Steam Frame Lepton":
+            mode = name[1:3].lower()
+            command = f"tools/debug/steamframe.py {mode}"
+            if (config["type"] != "node-terminal" or config["cwd"] != "${workspaceFolder}"
+                    or config["command"] != f"python3 {command}"
+                    or config["windows"]["command"] != f"python {command}"):
+                raise AssertionError(f"Invalid Lepton launch for {name!r}")
+            lepton_modes.append(mode)
+            continue
         # r_renderApi is archived, so each launch pins its own renderer and says
         # which one it is, rather than running whatever .home last saved.
         render_api = set_values(args, "r_renderApi")
@@ -179,16 +201,6 @@ def validate_launch_configs() -> None:
             raise AssertionError(f"Launch config {name!r} must set ui_retained exactly once to {retained}")
         if set_values(args, "fs_basepath"):
             raise AssertionError(f"Launch config {name!r} must leave fs_basepath to the engine's install discovery")
-        # Groups put separators in the Run and Debug list, which VS Code sorts by
-        # group name and then order; the file lists them the same way.
-        presentation = config.get("presentation")
-        group = presentation.get("group") if isinstance(presentation, dict) else None
-        order = presentation.get("order") if isinstance(presentation, dict) else None
-        if not isinstance(group, str) or not group or not isinstance(order, int):
-            raise AssertionError(f"Launch config {name!r} must have a presentation group and order")
-        if (group, order) <= previous:
-            raise AssertionError(f"Launch config {name!r} is listed out of its Run and Debug order")
-        previous = (group, order)
         if "(MP)" in name:
             mp_configs.append(config)
             # The interactive configurations start at the join screen, which is the
@@ -197,6 +209,12 @@ def validate_launch_configs() -> None:
                 raise AssertionError(f"MP launch config {name!r} must set ui_autoJoin exactly once to 0")
     if not mp_configs:
         raise AssertionError("Expected at least one VS Code MP launch configuration")
+    if lepton_modes != ["sp", "mp"]:
+        raise AssertionError("Expected Steam Frame Lepton SP and MP launch configurations")
+    activity = read("mobile/android/app/src/main/java/com/darkmatter/openq4/OpenQ4Activity.java")
+    for setting in ('"r_renderApi", "gles"', '"ui_retained", "1"', '"ui_autoJoin", "0"',
+                    '"si_gameType", multiplayer ? "DM" : "singleplayer"', '"vr_enable", "1"'):
+        require(activity, setting, "Steam Frame Android launch settings")
 
     sys.path.insert(0, str(ROOT / "tools" / "debug"))
     import generate_vscode_launch

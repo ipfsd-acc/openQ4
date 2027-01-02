@@ -1033,6 +1033,14 @@ static bool openQ4_AdvancedScreenSpaceRequested( const renderPresentationState_t
 			|| cvarSystem->GetCVarBool( "r_rendererSSGI" ) );
 }
 
+// Room cubes on smooth surfaces need a scene target of their own on OpenGL: the
+// pass reads the scene's depth and color, which the window does not give it.
+static bool openQ4_SurfaceRoomCubesRequested( const renderPresentationState_t &presentation ) {
+	return presentation.advancedScreenSpaceSupported
+		&& cvarSystem->GetCVarBool( "r_rendererModernQuality" )
+		&& cvarSystem->GetCVarInteger( "r_surfaceRoomCubes" ) > 0;
+}
+
 static idRenderTexture* openQ4_CreateTemporalHistoryRenderTarget(
 		int historyIndex, int targetWidth, int targetHeight ) {
 	if ( targetWidth <= 0 || targetHeight <= 0 ) {
@@ -1571,6 +1579,7 @@ void idGameLocal::RenderScene(const renderView_t *view, idRenderWorld *renderWor
 
 	if ( canUseFastNoPost ) {
 		if ( !activeSplitViewValid && g_renderFastNoPostDirect.GetBool() &&
+			!openQ4_SurfaceRoomCubesRequested( presentation ) &&
 			sceneWidth == screenWidth && sceneHeight == screenHeight ) {
 			openQ4_RenderSceneDirect( view, renderWorld, portalSky, renderFlags );
 			if ( g_renderCaptureCurrentRender.GetBool() ) {

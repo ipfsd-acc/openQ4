@@ -291,6 +291,9 @@ import android.content.res.AssetManager;
 public class SDLActivity {
     public static File files;
     public static AssetManager assets;
+    public static String packageName = "com.darkmatter.openq4";
+    public String getPackageName() { return packageName; }
+    public static boolean multiplayer;
     public static boolean mBrokenLibraries, mActivityCreated = true;
     public static android.view.ViewGroup mLayout;
     protected void onCreate(android.os.Bundle savedInstanceState) {}
@@ -360,7 +363,9 @@ public class Intent {
     public final Class<?> target;
     public Intent() { this(null, null); }
     public Intent(Object context, Class<?> target) { this.context = context; this.target = target; }
-    public boolean getBooleanExtra(String key, boolean value) { return value; }
+    public boolean getBooleanExtra(String key, boolean value) {
+        return "multiplayer".equals(key) ? org.libsdl.app.SDLActivity.multiplayer : value;
+    }
     public String getStringExtra(String key) { return org.libsdl.app.SDLActivity.language; }
     public final java.util.Map<String, String> extras = new java.util.HashMap<>();
     public Intent putExtra(String key, String value) { extras.put(key, value); return this; }
@@ -616,6 +621,24 @@ public final class StorageTest {
         File old = extract(activity);
         List<String> launch = Arrays.asList(activity.getArguments());
         require(!launch.contains("sys_lang"), "ordinary launch must preserve the game's saved language");
+        require(!launch.contains("vr_enable"), "phone launch entered VR");
+        write(assets.resolve("openq4-headset"), "headset");
+        SDLActivity.packageName = "com.darkmatter.openq4.steamframe";
+        for (boolean mp : new boolean[] { false, true }) {
+            SDLActivity.multiplayer = mp;
+            List<String> argsVR = Arrays.asList(new OpenQ4Activity().getArguments());
+            for (String[] pair : new String[][] {
+                    {"si_gameType", mp ? "DM" : "singleplayer"}, {"ui_autoJoin", "0"},
+                    {"r_renderApi", "gles"}, {"ui_retained", "1"}, {"vr_enable", "1"},
+                    {"in_touchControls", "0"}, {"vr_mirror", "0"}}) {
+                int index = argsVR.indexOf(pair[0]);
+                require(index > 0 && argsVR.get(index - 1).equals("+set")
+                        && argsVR.get(index + 1).equals(pair[1]), "Steam Frame setting " + pair[0]);
+            }
+        }
+        SDLActivity.multiplayer = false;
+        SDLActivity.packageName = "com.darkmatter.openq4";
+        Files.delete(assets.resolve("openq4-headset"));
         SDLActivity.language = "fr";
         List<String> localized = Arrays.asList(activity.getArguments());
         require(localized.get(localized.indexOf("sys_lang") + 1).equals("french"), "setup language did not reach engine");

@@ -114,7 +114,15 @@ def validate_opt_in() -> None:
         require(shared, f'idCVar {name}( "{name}", "{default}",', "SurfaceBuffer.cpp")
     decline = function(shared, "int R_SurfaceBuffer_Decline( const viewDef_t *viewDef )", "SurfaceBuffer.cpp")
     first = decline[decline.index("{") + 1 :].lstrip()
-    assert first.startswith("if ( !r_surfaceBuffer.GetBool() ) {"), "R_SurfaceBuffer_Decline: r_surfaceBuffer 0 must decide first"
+    assert first.startswith(
+        "const bool wanted = r_surfaceBuffer.GetBool();\n\tif ( !wanted && r_surfaceRoomCubes.GetInteger() <= 0 ) {\n\t\treturn SURFACE_DECLINE_OFF;"), \
+        "R_SurfaceBuffer_Decline: both settings off must decide first"
+    # A 2D view after the scene declines as no view, before it could free the images as off.
+    assert decline.index("R_SurfaceBuffer_DeclineView(") < decline.index("R_SurfaceBuffer_Consumers("), "R_SurfaceBuffer_Decline: the view decides before its consumers"
+    # Room cubes alone must not turn on what r_surfaceBuffer 0 keeps off.
+    consumers = function(shared, "int R_SurfaceBuffer_Consumers( const viewDef_t *viewDef )", "SurfaceBuffer.cpp")
+    assert consumers.index("SURFACE_CONSUMER_ROOM") < consumers.index("if ( !r_surfaceBuffer.GetBool() ) {") < consumers.index("SURFACE_CONSUMER_OCCLUSION"), \
+        "R_SurfaceBuffer_Consumers: only the room pass may ask without r_surfaceBuffer"
     # A declined view goes on to the occlusion it always had.
     gl = read(RENDERER / "draw_common.cpp")
     vk = read(RENDERER / "Vulkan" / "vk_GuiExecutor.cpp")

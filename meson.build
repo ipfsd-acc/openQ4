@@ -36,12 +36,13 @@ module_filename_prefix = host_system == 'android' ? 'lib' : ''
 if host_system == 'android'
   if host_cpu_family == 'aarch64'
     android_abi = 'arm64-v8a'
-    # The Quest flavor is the phone build declared as a headset app; its stage
-    # carries the marker that verify_android_apk.py --variant quest requires.
-    android_variant = get_option('android_headset') ? 'quest' : 'phone'
+    if not get_option('android_headset') and get_option('android_headset_target') != 'quest'
+      error('Steam Frame requires -Dandroid_headset=true for OpenXR.')
+    endif
+    android_variant = get_option('android_headset') ? get_option('android_headset_target') : 'phone'
   elif host_cpu_family == 'x86_64'
     if get_option('android_headset')
-      error('The Meta Quest headset flavor is arm64-v8a only.')
+      error('Android headset builds are arm64-v8a only.')
     endif
     android_abi = 'x86_64'
     android_variant = 'emulator'
@@ -265,7 +266,11 @@ install_engine_dir = install_root_dir
 if host_system == 'android'
   # Keep mobile assets/native libraries together without replacing a staged
   # desktop installation. The host app copies these into assets/ and jniLibs/.
-  install_root_dir = install_root_dir / 'android' / android_abi
+  install_root_dir = install_root_dir / 'android'
+  if android_variant == 'steamframe'
+    install_root_dir = install_root_dir / android_variant
+  endif
+  install_root_dir = install_root_dir / android_abi
   install_game_dir = install_root_dir / 'baseoq4'
   install_module_dir = install_root_dir / 'lib'
   install_engine_dir = install_module_dir
@@ -3242,8 +3247,8 @@ if build_engine
       install: true,
       install_dir: install_root_dir,
     )
-    if android_variant == 'quest'
-      install_data('mobile/android/app/src/quest/assets/openq4-headset', install_dir: install_root_dir)
+    if get_option('android_headset')
+      install_data('mobile/android/app/src/headset/assets/openq4-headset', install_dir: install_root_dir)
     endif
     openal_dep = declare_dependency(
       compile_args: android_include_args,
@@ -3501,15 +3506,15 @@ endif
 # OpenXR virtual reality (docs/dev/archive/2026-10-18/plans/2026-10-02-openxr-vr.md). The Khronos
 # loader links statically into the SDL3 client on Windows and Linux, built from
 # the pinned SDK against the jsoncpp subproject above; nothing ships beside the
-# executable and dedicated servers never see it. On Android only the Meta Quest
-# headset flavor (android_headset) and the diagnostic x86_64 emulator, which
+# executable and dedicated servers never see it. On Android only the ARM64
+# headset builds (android_headset) and the diagnostic x86_64 emulator, which
 # checks it against the test runtime, carry it: phones have no OpenXR runtime.
 openxr_option = get_option('openxr')
 openxr_android = host_system == 'android' and (get_option('android_headset') or host_cpu_family == 'x86_64')
 build_openxr = build_engine and use_sdl3_backend and not openxr_option.disabled() \
   and (host_system == 'windows' or host_system == 'linux' or openxr_android)
 if openxr_option.enabled() and not build_openxr
-  error('openxr requires the SDL3 client on Windows or Linux, or the Android Quest flavor or emulator.')
+  error('openxr requires the SDL3 client on Windows or Linux, or an Android headset or emulator build.')
 endif
 openxr_loader_dep = disabler()
 openxr_headers_dep = disabler()
@@ -3522,6 +3527,10 @@ if build_openxr
   else
     build_openxr = false
   endif
+endif
+
+if host_system == 'android' and get_option('android_headset') and not build_openxr
+  error('Android headset packages require the OpenXR loader.')
 endif
 
 # Native-record translation is separate from the portable runtime and engine

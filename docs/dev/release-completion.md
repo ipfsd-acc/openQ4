@@ -226,6 +226,13 @@ nothing uses, about 4,000 lines. Nothing changes for players.
   [CORE-21](roadmap/engine-and-tools.md#core-task-evidence-and-acceptance) lists
   the full results and next steps.
 
+## Unreleased — Steam Frame through Lepton
+
+Developers can now build a standalone [Steam Frame APK](android-build.md#steam-frame-through-lepton)
+and start single-player or multiplayer from VS Code. You need your own Quake 4
+files on the headset. Gameplay through Lepton still needs testing on a real
+Frame. For PC streaming, keep using the desktop OpenXR build.
+
 ## Unreleased — VHS mode and chromatic aberration
 
 Two opt-in screen filters under **Settings → Display → Effects →
@@ -524,6 +531,10 @@ with its walls, once `bakeRoomCubes` has captured the map. It works without
 screen-space reflections, on OpenGL and Vulkan, and is off by default. `1` leaves
 out the lining up. See
 [advanced screen-space lighting](../user/advanced-screen-space-lighting.md).
+
+`r_surfaceRoomCubes 2` does the same for glossy, metallic and PBR surfaces,
+with automatic PBR materials too. It is off by default and costs graphics time:
+see [the surface buffer](surface-buffer.md#every-smooth-surface).
 
 `bakeRoomCubes` and `bakeReflectionProbes` no longer write some pictures under a
 wrong name on maps with many rooms. Bake such a map again.

@@ -14923,6 +14923,16 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		color[1] = regs[ pStage->color.registers[1] ];
 		color[2] = regs[ pStage->color.registers[2] ];
 		color[3] = regs[ pStage->color.registers[3] ];
+		if ( backEnd.viewDef != NULL && backEnd.viewDef->glassCube != NULL && !backEnd.viewDef->glassCubeParallax
+				&& pStage->texture.texgen == TG_REFLECT_CUBE && pStage->texture.cinematic == NULL
+				&& pStage->texture.dynamic == DI_STATIC ) {
+			const float glassScale = r_glassRoomCubesIntensity.GetFloat();
+			if ( glassScale != 1.0f ) {
+				color[0] *= glassScale;
+				color[1] *= glassScale;
+				color[2] *= glassScale;
+			}
+		}
 
 		// skip the entire stage if an add would be black
 		if ( ( pStage->drawStateBits & (GLS_SRCBLEND_BITS|GLS_DSTBLEND_BITS) ) == ( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE ) 

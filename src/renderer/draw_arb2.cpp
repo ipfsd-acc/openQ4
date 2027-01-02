@@ -53,6 +53,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "ModernClusteredLighting.h"
 #include "ClassicInteractionDomain.h"
 #include "RendererMetrics.h"
+#include "SurfaceBuffer.h"
 
 #include "cg_explicit.h"
 #include <ctype.h>
@@ -20540,6 +20541,7 @@ static const char arb2RoomEnvironmentProgram[] =
 	"MUL	R0, R0, normal;\n"
 	"MAD	R0, R0, two, -R1;\n"
 	ARB2_ROOM_CUBE_LOOKUP
+	"MUL	R0.xyz, R0, program.local[2].w;\n"
 	"MUL	result.color, R0, fragment.color;\n"
 	"END\n";
 
@@ -20567,7 +20569,7 @@ static const char arb2RoomBumpyEnvironmentProgram[] =
 	"MUL	R0, R0, normal;\n"
 	"MAD	R0, R0, two, -R1;\n"
 	ARB2_ROOM_CUBE_LOOKUP
-	"MOV	result.color.xyz, R0;\n"
+	"MUL	result.color.xyz, R0, program.local[2].w;\n"
 	"MOV	result.color.w, one.x;\n"
 	"END\n";
 
@@ -21029,10 +21031,11 @@ bool RB_ARB2_BindRoomEnvironmentProgram( const drawSurf_t *surf, bool bumpy ) {
 		return false;
 	}
 	const viewDef_t *viewDef = backEnd.viewDef;
-	const idVec3 points[3] = { viewDef->glassCubeBounds[0], viewDef->glassCubeBounds[1], viewDef->glassCubeOrigin };
+	const idVec3 points[3] = { viewDef->roomCubeBounds[0], viewDef->roomCubeBounds[1], viewDef->roomCubeOrigin };
+	const float intensity = r_glassRoomCubesIntensity.GetFloat();
 	for ( int i = 0; i < 3; i++ ) {
 		const idVec4 point( points[i].x - viewDef->renderView.vieworg.x, points[i].y - viewDef->renderView.vieworg.y,
-			points[i].z - viewDef->renderView.vieworg.z, 0.0f );
+			points[i].z - viewDef->renderView.vieworg.z, i == 2 ? intensity : 0.0f );
 		glProgramLocalParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, i, point.ToFloatPtr() );
 	}
 	if ( !bumpy ) {

@@ -16,6 +16,10 @@ stock map (hidden window, frozen game time, no synthesized input):
 - reflections: r_rendererSSR with the buffer changes no pixel of a surface past
   r_screenReflectionMaxRoughness and does change polished ones; history, size,
   a camera step and baked room cubes; the two backends against each other;
+- rooms: r_surfaceRoomCubes puts the room's baked cube on smooth surfaces, stock
+  and automatic PBR ones, without r_surfaceBuffer or r_rendererSSR: nothing
+  changes without a bake, past the roughness limit or behind r_rendererSSR, 0
+  gives the first frame back, and the two backends agree;
 - lifecycle: resize, vid_restart, multisampling, half resolution, resolution
   scale and a map change with everything on, back to the first frame;
 - motion: everything on beside smoke lighting and shadow maps, an animated
@@ -29,6 +33,8 @@ stock map (hidden window, frozen game time, no synthesized input):
   buffer holds the material that lights the surface, alike on both backends,
   the occlusion view still shows occlusion and bent normals reach the ambient
   light;
+- rooms-cost: GPU time of r_surfaceRoomCubes on its own, with automatic PBR
+  materials and beside occlusion that fills the buffer anyway;
 - cost: GPU time without the buffer, with it, without the depth levels, in a
   pass of its own and with history. Run it alone on the machine.
 
@@ -155,6 +161,34 @@ REFLECTIONS = [
     ('plain-again', method(0, QUALITY, NO_AO), False),
 ]
 
+# r_surfaceRoomCubes alone: no buffer and no rays asked for.
+ALONE = method(0, QUALITY, NO_AO, {'r_screenReflectionMaxRoughness': '0.6', 'r_screenReflectionIntensity': '0.35', 'r_surfaceRoomCubes': '0',
+                                   'r_screenReflectionTemporal': '0',
+                                   # OpenGL leaves the direct route for the pass, and the route alone moves some pixels.
+                                   'g_renderFastNoPostDirect': '0'})
+ROOM_CASES = [
+    ('plain', ALONE, False),
+    ('unbaked', {'r_surfaceRoomCubes': '2'}, False),
+    # Baked between these two.
+    ('direction', {'r_surfaceRoomCubes': '1'}, False),
+    ('walls', {'r_surfaceRoomCubes': '2'}, False),
+    ('walls-moved', {}, True),
+    ('matte', {'r_screenReflectionMaxRoughness': '0.1'}, False),
+    ('alone', {'r_screenReflectionMaxRoughness': '0.6', 'r_surfaceBufferDebug': '12'}, False),
+    ('roughness', {'r_surfaceBufferDebug': '2'}, False),
+    ('kind', {'r_surfaceBufferDebug': '4'}, False),
+    ('buffered', {**ALONE, 'r_surfaceBuffer': '1', 'r_surfaceRoomCubes': '2'}, False),
+    ('occluded', {**ALONE, **method(2, QUALITY, LIT), 'r_surfaceRoomCubes': '2'}, False),
+    ('occluded-plain', {'r_surfaceRoomCubes': '0'}, False),
+    ('rays', {**ALONE, 'r_surfaceBuffer': '1', 'r_rendererSSR': '1'}, False),
+    ('rays-walls', {'r_surfaceRoomCubes': '2'}, False),
+    ('tail', {**ALONE, 'r_rendererSSR': '1'}, False),
+    ('automatic', {**ALONE, 'r_pbrInferFromLegacyMaterials': '1'}, False),
+    ('automatic-walls', {'r_surfaceRoomCubes': '2'}, False),
+    ('automatic-alone', {'r_surfaceBufferDebug': '12'}, False),
+    ('plain-again', {**ALONE, 'r_pbrInferFromLegacyMaterials': '0'}, False),
+]
+
 AUTOMATIC = {'r_pbrInferFromLegacyMaterials': '1'}
 AUTOMATIC_CASES = [
     *[(name, method(0, QUALITY, NO_AO, ON, SSR, {'r_pbrInferFromLegacyMaterials': infer, 'r_surfaceBufferDebug': view}), False)
@@ -189,6 +223,12 @@ LIFECYCLE = [
     ('on', ['r_surfaceBuffer 1']),
     ('taa', ['r_temporalAA 1']),
     ('taa-off', ['r_temporalAA 0']),
+    # The room's cube alone keeps the buffer, across a sample change and a restart.
+    ('rooms', ['r_surfaceBuffer 0', 'r_rendererSSR 0', 'r_ssao 0', 'r_surfaceRoomCubes 2']),
+    ('rooms-msaa', ['r_multiSamples 4']),
+    ('rooms-msaa-off', ['r_multiSamples 0']),
+    ('rooms-restart', ['vid_restart']),
+    ('rooms-off', ['r_surfaceRoomCubes 0', 'r_surfaceBuffer 1', 'r_rendererSSR 1', 'r_ssao 1']),
     ('other-map', ['set g_autoExecAfterMapLoad ""', 'g_stopTime 0', 'map game/hub2', 'wait 60', 'god', 'notarget', 'noclip', 'g_stopTime 1']),
 ]
 
@@ -222,6 +262,17 @@ LEVELS = {
     'reflections': method(0, QUALITY, NO_AO, ON, SSR, {'r_screenReflectionTemporal': '0'}),
 }
 
+ROOM_COST_CASES = [
+    ('off', {**ALONE, 'g_renderFastNoPostDirect': '1'}),
+    ('off-offscreen', ALONE),
+    ('direction', {**ALONE, 'r_surfaceRoomCubes': '1'}),
+    ('walls', {**ALONE, 'r_surfaceRoomCubes': '2'}),
+    ('automatic', {**ALONE, 'r_pbrInferFromLegacyMaterials': '1'}),
+    ('automatic-walls', {**ALONE, 'r_pbrInferFromLegacyMaterials': '1', 'r_surfaceRoomCubes': '2'}),
+    ('buffered', {**ALONE, **method(2, QUALITY, ON, LIT), 'r_surfaceRoomCubes': '0', 'r_pbrInferFromLegacyMaterials': '0'}),
+    ('buffered-walls', {**ALONE, **method(2, QUALITY, ON, LIT), 'r_surfaceRoomCubes': '2'}),
+    ('off-again', ALONE),
+]
 COST_CASES = [
     ('noao', {**OFF, 'r_ssao': '0', 'r_ssaoDebug': '0'}),
     ('gtao', method(2, ULTRA, LIT, {'r_ssaoResolution': '1'})),
@@ -527,6 +578,53 @@ def compare_reflections(gl: dict, vk: dict) -> dict:
                                             for name in ('surface', 'surface-full', 'surface-rooms') if report[name]['mean'] > limit]}
 
 
+def run_rooms(args, backend: str, pose_name: str) -> dict:
+    lines = captures(ROOM_CASES, POSES[pose_name][1], 12)
+    lines.insert(next(i for i, line in enumerate(lines) if marker('direction') in line) - 1, 'bakeRoomCubes 128 here\nwait 24')
+    result = launch(args, args.runtime_root, backend, pose_name, f'rooms-{backend}-{pose_name}', lines, {'g_autoExecAfterMapLoadDelayMs': '0'})
+    failures = list(result['failures'])
+    images = {name: load(result, name, 'RGB') for name, _, _ in ROOM_CASES}
+    missing = [name for name, image in images.items() if image is None]
+    if missing:
+        return {'failures': failures + [f'missing captures: {", ".join(missing)}']}
+    drew = {name for name, _, _ in ROOM_CASES if 'room cube on every smooth surface' in state(result, name)}
+    expected = {'direction', 'walls', 'walls-moved', 'matte', 'alone', 'roughness', 'kind', 'buffered', 'occluded', 'automatic-walls', 'automatic-alone'}
+    if drew != expected:
+        failures.append(f'the room pass drew in {sorted(drew)}, not {sorted(expected)}')
+    world = (images['kind'].max(axis=2) > 127) & (images['kind'][..., 0] < 127)
+    # The gun, the sky and what is as rough as the limit; smoke before any of them tints the kind, so leave that out.
+    clear = (images['kind'].max(axis=2) == 0) | (images['kind'][..., 0] > 127)
+    rough = clear | (world & (images['roughness'][..., 0] > 0.6 * 255.0 + 2))
+
+    def change(name: str, against: str, where: np.ndarray) -> dict:
+        difference = np.abs(images[name] - images[against]).max(axis=2)[where]
+        return {'pixels': int(difference.size), 'changed': int((difference > 0).sum()), 'mean': round(float(difference.mean()), 3) if difference.size else 0,
+                'max': int(difference.max()) if difference.size else 0}
+
+    everywhere = np.ones_like(world)
+    metrics = {'by direction': change('direction', 'plain', world), 'lined up': change('walls', 'plain', world),
+               'lined up against by direction': change('walls', 'direction', world), 'automatic materials': change('automatic-walls', 'automatic', world),
+               'rough surfaces': change('walls', 'plain', rough), 'nothing smooth enough': change('matte', 'plain', everywhere),
+               'the buffer on too': change('buffered', 'walls', everywhere), 'over occlusion': change('occluded', 'occluded-plain', world),
+               'behind rays': change('rays-walls', 'rays', everywhere), 'without a bake': change('unbaked', 'plain', everywhere),
+               'off again': change('plain-again', 'plain', everywhere)}
+    for name in ('rough surfaces', 'nothing smooth enough', 'the buffer on too', 'behind rays', 'without a bake', 'off again'):
+        if metrics[name]['changed']:
+            failures.append(f'{name}: {metrics[name]}')
+    for name in ('by direction', 'lined up', 'lined up against by direction', 'automatic materials', 'over occlusion'):
+        if not metrics[name]['changed']:
+            failures.append(f'{name}: nothing changed')
+    return {'seconds': result['seconds'], 'metrics': metrics, 'failures': failures, 'images': images}
+
+
+def compare_rooms(gl: dict, vk: dict) -> dict:
+    report = {name: round(float(np.abs(gl['images'][name] - vk['images'][name]).max(axis=2).mean()), 3)
+              for name in ('plain', 'direction', 'walls', 'automatic', 'automatic-walls')}
+    return {'metrics': report, 'failures': [f'{name}: the backends differ by {report[name]} levels, {report[base]} without'
+                                            for name, base in (('direction', 'plain'), ('walls', 'plain'), ('automatic-walls', 'automatic'))
+                                            if report[name] > report[base] + 0.5]}
+
+
 def run_automatic(args, backend: str, pose_name: str) -> dict:
     result = launch(args, args.runtime_root, backend, pose_name, f'automatic-{backend}-{pose_name}',
                     captures(AUTOMATIC_CASES, POSES[pose_name][1], 24), {'g_autoExecAfterMapLoadDelayMs': '0'})
@@ -582,6 +680,10 @@ def run_lifecycle(args, backend: str, pose_name: str) -> dict:
         if 'r_rendererModernVisible=1' in args.set and ': modern-visible-path, 0 bytes' in state(result, name):
             # The modern path owns this view: it has no classic depth prepass to fill the buffer in.
             report[name]['owner'] = 'modern path'
+        elif name.startswith('rooms') and name != 'rooms-off':
+            failures += undrawn(result, name)
+            if 'room cube on every smooth surface' not in state(result, name) or (', own depth' in state(result, name)) != (name == 'rooms-msaa'):
+                failures.append(f'{name}: {state(result, name)[:400]!r}')
         elif name != 'off':
             failures += undrawn(result, name, history=True)
             cube = 'none' if name == 'other-map' else 'yes'
@@ -688,15 +790,20 @@ def run_levels(args, backend: str, pose_name: str) -> dict:
     return {'seconds': result['seconds'], 'views': len(pictures), 'failures': failures}
 
 
-def run_cost(args, backend: str, pose_name: str) -> dict:
-    body = ['r_rendererMetrics 0', 'wait 60']
-    for name, settings in COST_CASES * args.rounds:
+def run_rooms_cost(args, backend: str, pose_name: str) -> dict:
+    return run_cost(args, backend, pose_name, ROOM_COST_CASES)
+
+
+def run_cost(args, backend: str, pose_name: str, cases=COST_CASES) -> dict:
+    rooms = cases is ROOM_COST_CASES
+    body = ['r_rendererMetrics 0', 'wait 60', *(['bakeRoomCubes 128 here', 'wait 30'] if rooms else [])]
+    for name, settings in cases * args.rounds:
         body += [*assign(settings), 'wait 30', 'r_rendererGpuTimers 1', 'r_rendererMetrics 1',
                  f'echo {marker(name)}', *(['r_vkGpuPhaseProfile 150'] if backend == 'vulkan' else []), 'wait 170',
                  'rendererBenchmarkCapture', 'r_rendererMetrics 0', 'surfaceBufferInfo', 'wait 4']
     args.no_validation = True
     width, _, height = args.size.partition('x')
-    result = launch(args, args.runtime_root, backend, pose_name, f'cost-{backend}-{pose_name}', body,
+    result = launch(args, args.runtime_root, backend, pose_name, f'{"rooms-" if rooms else ""}cost-{backend}-{pose_name}', body,
                     {'r_customWidth': width, 'r_customHeight': height, 'r_windowWidth': width, 'r_windowHeight': height,
                      'r_ignoreGLErrors': '1', 'com_fixedTic': '0'})
     frames: dict[str, list[float]] = {}
@@ -718,7 +825,8 @@ def run_cost(args, backend: str, pose_name: str) -> dict:
             if built:
                 levels.setdefault(current, set()).add(built.group(1))
     # A driver that draws the levels one by one gives timings of something else.
-    failures = [f'{name}: depth levels built {levels.get(name)}, not {built}'
+    failures = [] if rooms else [
+                f'{name}: depth levels built {levels.get(name)}, not {built}'
                 for name, built in (('surface', 'in one dispatch'), ('surface-own', 'one by one' if backend == 'gl' else 'in one dispatch'))
                 if levels.get(name) != {built}]
     return {'seconds': result['seconds'], 'size': args.size,
@@ -735,7 +843,7 @@ def main() -> int:
     parser.add_argument('--baseline-launches', type=int, default=5, help='most launches of the unmodified runtime per pose')
     parser.add_argument('--basepath', type=Path, help='Quake 4 install; the engine finds its own when omitted')
     parser.add_argument('--output-dir', type=Path, required=True)
-    parser.add_argument('--case', choices=('identity', 'quality', 'reflections', 'automatic', 'lifecycle', 'motion', 'levels', 'cost'), required=True)
+    parser.add_argument('--case', choices=('identity', 'quality', 'reflections', 'rooms', 'automatic', 'lifecycle', 'motion', 'levels', 'cost', 'rooms-cost'), required=True)
     parser.add_argument('--api', choices=('gl', 'vk'), nargs='+', default=['gl', 'vk'])
     parser.add_argument('--pose', choices=tuple(POSES), nargs='+', default=['storage2'])
     parser.add_argument('--render-thread', default='0', help='r_vkRenderThread')
@@ -750,14 +858,14 @@ def main() -> int:
     if args.baseline_root:
         args.baseline_root = args.baseline_root.resolve()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    run = {'identity': run_identity, 'quality': run_quality, 'reflections': run_reflections,
-           'automatic': run_automatic, 'lifecycle': run_lifecycle, 'motion': run_motion, 'levels': run_levels, 'cost': run_cost}[args.case]
+    run = {'identity': run_identity, 'quality': run_quality, 'reflections': run_reflections, 'rooms': run_rooms,
+           'automatic': run_automatic, 'lifecycle': run_lifecycle, 'motion': run_motion, 'levels': run_levels, 'cost': run_cost, 'rooms-cost': run_rooms_cost}[args.case]
     report, failures = {}, []
     for pose in args.pose:
         verdicts = {}
         for api in args.api:
             verdicts[api] = run(args, {'gl': 'gl', 'vk': 'vulkan'}[api], pose)
-        compare = {'reflections': compare_reflections, 'automatic': compare_automatic}.get(args.case)
+        compare = {'reflections': compare_reflections, 'rooms': compare_rooms, 'automatic': compare_automatic}.get(args.case)
         if compare and all('images' in verdicts.get(api, {}) for api in ('gl', 'vk')):
             verdicts['gl against vk'] = compare(verdicts['gl'], verdicts['vk'])
         for api, verdict in verdicts.items():
