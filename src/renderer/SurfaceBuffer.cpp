@@ -864,7 +864,9 @@ static idImage *R_SurfaceBuffer_LoadRoom( const idRenderWorldLocal *world, int a
 	}
 	if ( image == NULL || !image->IsLoaded() ) {
 		idStr name;
-		R_SurfaceBuffer_RoomCubeName( world, area, name );
+		if ( !R_RoomCubeImageName( world, area, name ) ) {
+			return NULL;
+		}
 		if ( state == SURFACE_ROOM_UNKNOWN ) {
 			state = fileSystem->ReadFile( va( "%s_px.tga", name.c_str() ), NULL, NULL ) > 0 ? SURFACE_ROOM_BAKED : SURFACE_ROOM_BARE;
 		}
@@ -906,6 +908,9 @@ void R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef ) {
 	const int area = viewDef->areaNum;
 	if ( world == NULL || area < 0 || area >= world->numPortalAreas || R_SurfaceBuffer_ViewHasProbe( viewDef ) ) {
 		return;
+	}
+	if ( glass || surfaces ) {
+		R_RequestRoomCubeBake( viewDef );
 	}
 	if ( surfaceRooms.world != world || surfaceRooms.map != world->mapName || surfaceRooms.states.Num() != world->numPortalAreas ) {
 		R_SurfaceBuffer_ForgetRoomCubes();

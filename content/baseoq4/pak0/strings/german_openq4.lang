@@ -2938,6 +2938,9 @@
 	"#str_234470"	"Fügt zu den Rändern der 3D-Ansicht hin Farbsäume hinzu, wie bei einem Kameraobjektiv. HUD und Menüs bleiben scharf. Wirkt sofort."
 	"#str_234471"	"VHS-Modus"
 	"#str_234472"	"Spielt das ganze Spiel wie eine abgenutzte Videokassette ab: verlaufende Farben, Rauschen und Spurstörungen, dazu schwankender, rauschender Ton. Wirkt sofort."
+	"#str_234473"	"Cubemap-Auflösung"
+	"#str_234474"	"Aus;64;128;256;512;1024"
+	"#str_234475"	"Spiegelt Räume auf Glas und glänzenden Flächen. Höhere Werte benötigen mehr Zeit und Speicherplatz. Gespeicherte Spiegelungen werden wiederverwendet."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Fröhlich"

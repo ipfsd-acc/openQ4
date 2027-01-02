@@ -2952,6 +2952,9 @@
 	"#str_234470"	"Ajoute des franges de couleur vers les bords de la vue 3D, comme l'objectif d'une caméra. Le HUD et les menus restent nets. Prend effet immédiatement."
 	"#str_234471"	"Mode VHS"
 	"#str_234472"	"Diffuse tout le jeu comme une cassette vidéo usée : couleurs baveuses, bruit et lignes de tracking, avec un son instable et du souffle. Prend effet immédiatement."
+	"#str_234473"	"Résolution des reflets locaux"
+	"#str_234474"	"Désactivé;64;128;256;512;1024"
+	"#str_234475"	"Reflète chaque pièce sur le verre et les surfaces brillantes. Une résolution élevée demande plus de temps et d’espace disque. Les reflets enregistrés sont réutilisés."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Joyeux"

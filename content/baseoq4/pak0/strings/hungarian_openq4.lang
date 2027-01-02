@@ -2938,6 +2938,9 @@
 	"#str_234470"	"Színes szegélyeket ad a 3D-nézet széleihez közeledve, mint egy kamera lencséje. A HUD és a menük élesek maradnak. Azonnal érvénybe lép."
 	"#str_234471"	"VHS mód"
 	"#str_234472"	"Az egész játékot kopott videokazettaként játssza le: elmosódó színek, zaj és sávhibák, ingadozó, sistergő hanggal. Azonnal érvénybe lép."
+	"#str_234473"	"Helyi tükröződés felbontása"
+	"#str_234474"	"Ki;64;128;256;512;1024"
+	"#str_234475"	"A helyiség tükröződik az üvegen és a fényes felületeken. A nagyobb felbontás több időt és lemezterületet igényel. A játék újra felhasználja a mentett képeket."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Vidáman"

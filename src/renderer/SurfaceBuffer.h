@@ -94,6 +94,10 @@ void		R_SurfaceBuffer_ReflectionExtent( int viewWidth, int viewHeight, int &widt
 
 // Resolve visible surfaces on the front end. SSR misses still use the eye's room.
 void		R_SurfaceBuffer_SelectRoomCube( viewDef_t *viewDef );
+void		R_ResetRoomCubeBake( const idRenderWorldLocal *world );
+void		R_RequestRoomCubeBake( const viewDef_t *view );
+void		R_CheckRoomCubeBake( void );
+bool		R_RoomCubeImageName( const idRenderWorldLocal *world, int area, idStr &name );
 // Where an area's cube is captured from. False when the area holds no point.
 bool		R_SurfaceBuffer_RoomCubePoint( const idRenderWorldLocal *world, int area, idVec3 &point );
 void		R_SurfaceBuffer_RoomCubeName( const idRenderWorldLocal *world, int area, idStr &name );

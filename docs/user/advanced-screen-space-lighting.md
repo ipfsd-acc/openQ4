@@ -44,14 +44,13 @@ Quake 4's own fog and blend lights keep their original look. The haze also dims 
 
 ## The room in its windows
 
-**After 0.16.0.** Quake 4's glass reflects a stock picture that has little to do with the room around it. openQ4 can show the real room instead, and this doesn't need screen-space reflections:
+**After 0.16.0.** Open **Settings → Display → Effects → Room Cubemap Resolution** on OpenGL or Vulkan. Choose **64** to start. Glass, polished floors and metal reflect their own room, even across a doorway. You can leave screen-space reflections off.
 
-1. Load a map in single player, for example with `devmap game/storage1`, and enter `bakeRoomCubes` in the console (or e.g. `bakeRoomCubes 512` — powers of two from 16 to 1024, default 64). The game takes six pictures of every room and keeps them in your save folder. One large level took a few seconds and 7 MB at default size.
-2. Set `r_glassRoomCubes 2`. If real room lighting reads darker than Quake 4's bright fake glass reflections (such as on the `mcc_2` bridge), raise `r_glassRoomCubesIntensity` (for example `3` or `4`).
+The first time you play a map at a new size, the game takes six pictures per room and saves them under `baseoq4/env/rooms` in your save folder. This can pause the game briefly. Later loads reuse those pictures. Try **128** or **256** for sharper reflections. At **512** and **1024**, the initial capture can take much longer. A 32-room map at 1024 needs about 576 MiB for the six faces per room. **Off** stops standalone reflections and automatic capture. It keeps your saved pictures.
 
-Bake each map once. The setting is saved, and maps you haven't baked look as before. A window across a doorway reflects its own room. Stepping through the doorway keeps that reflection in place. The pictures don't move, and you are not in them. In some rooms they were taken close to a wall or a bright light, which can put a grey patch or a glare on the glass; set `r_glassRoomCubes 0` if that bothers you.
+The pictures stay still. They don't include the player, and a nearby light can leave a glare. If the glass on the `mcc_2` bridge looks too dark, try `r_glassRoomCubesIntensity 3`. To tone down shiny floors in dark corners, lower `r_screenReflectionIntensity`.
 
-**Floors, walls and metal too.** With the same bake, `r_surfaceRoomCubes 2` lets everything glossy, metallic or polished pick up the room, and it also works on [automatic PBR materials](../dev/automatic-pbr.md). Rough surfaces stay matte. It is off by default, doesn't need screen-space reflections, and steps aside where `r_rendererSSR 1` and `r_surfaceBuffer 1` already draw them. Shiny things in dark corners look lighter with it; lower `r_screenReflectionIntensity` if it is too much. The cost depends on how many rooms you can see at once.
+**Console controls.** The menu sets both `r_glassRoomCubes` and `r_surfaceRoomCubes` to `2`. You can still set them separately. When either is on, the game reuses a complete manual bake or captures missing rooms at the selected size. If you haven't picked a size, it accepts any complete manual bake and fills gaps at 64. To capture your own pictures, use `bakeRoomCubes 128` for the map or `bakeRoomCubes 128 here` for one room. Manual sizes are powers of two from 16 to 1024.
 
 ## Settings
 
@@ -77,9 +76,10 @@ Bake each map once. The setting is saved, and maps you haven't baked look as bef
 | `r_screenReflectionIntensity` | `0.35` | Strongest reflection (`0` to `1`). |
 | `r_screenReflectionMaxDistance` | `512` | How far a reflection may reach, in game units (`32` to `2048`). |
 | `r_screenReflectionSteps` | `10` | Search steps per reflection (`4` to `16`). More is more accurate and slower. |
-| `r_glassRoomCubes` | `0` | Glass reflects its own room on maps you have [baked](#the-room-in-its-windows). `1` turns it on, `2` also lines the picture up with the room's walls. |
+| `r_roomCubeResolution` | `0` | Face size in pixels (`64`, `128`, `256`, `512` or `1024`). At `0`, enabling either mode from the console reuses manual captures of any size and fills missing rooms at 64. |
+| `r_glassRoomCubes` | `0` | Glass reflects its own room with [automatic or manual captures](#the-room-in-its-windows). `1` turns it on, `2` also lines the picture up with the room's walls. |
 | `r_glassRoomCubesIntensity` | `1` | Brightness multiplier (`0` to `8`) for glass showing a baked room cube. Raise it where real room lighting reads darker than stock glass reflections. |
-| `r_surfaceRoomCubes` | `0` | Glossy, metallic and polished surfaces reflect their own room on maps you have [baked](#the-room-in-its-windows). `1` turns it on, `2` also lines the picture up with the room's walls. |
+| `r_surfaceRoomCubes` | `0` | Glossy, metallic and polished surfaces reflect their own room with [automatic or manual captures](#the-room-in-its-windows). `1` turns it on, `2` also lines the picture up with the room's walls. |
 | `r_rendererSSGI` | `0` | `1` turns on screen-space global illumination. |
 | `r_screenGIIntensity` | `0.25` | Strongest bounced light (`0` to `1`). |
 

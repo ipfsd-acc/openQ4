@@ -2122,6 +2122,10 @@ updater was not built there.
   and Fresnel without smearing matte surfaces, passes `r_vkValidation 1` with
   zero errors, handles mirrors/subviews/VR stereo safely, and degrades cleanly
   on GLES/Apple GL 2.1.
+  Follow-up #359, 2 January 2027. Display → Effects selects the capture size.
+  On `mcc_2`, OpenGL captured 32 rooms at 64, reused all 32 on reload, captured
+  32 at 128 and reused the 64 set on switching back. Vulkan repaired one missing
+  face and one wrong-size face in two rooms, leaving the other 30 intact.
   Follow-up #362, 2 January 2027. Standalone glass and opaque reflections now
   follow the surface’s portal area. The [room checks](../surface-buffer.md#every-smooth-surface)
   cover the doorway crossing and the half-precision room selection.

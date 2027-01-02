@@ -29,6 +29,7 @@ If you have questions concerning this license or the applicable additional terms
 
 
 #include "tr_local.h"
+#include "SurfaceBuffer.h"
 #include "AssetResidency.h"
 #include "AutoPBR.h"
 #include "FrameStall.h"
@@ -1731,6 +1732,7 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 	// The previous frame may still be recording on the render thread; this
 	// frame's front end reuses its frame memory and vertex-cache temps.
 	R_RenderThread_SyncFrontEnd( "frame" );
+	R_CheckRoomCubeBake();
 	R_RendererMetrics_MarkCpuFrameBegin();
 #ifdef OPENQ4_RENDERER_VK_MODULE
 	extern void VK_LowLatency_MarkSimulationEnd( void );

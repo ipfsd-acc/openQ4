@@ -32,6 +32,7 @@ it returns false.
 | `r_screenReflectionMaxRoughness` | `0.6` | surfaces this rough or rougher reflect nothing; reflections fade out from three fifths of it; archived |
 | `r_screenReflectionTemporal` | `1` | accumulate reflections over up to eight frames; archived |
 | `r_screenReflectionRoomCubes` | `1` | fall back on the room's baked cube map where a map has one; archived |
+| `r_roomCubeResolution` | `0` | Automatic capture size. With either standalone mode enabled, 0 accepts existing manual sizes and fills gaps at 64. The menu selects 64 through 1024 and enables both modes, or turns both off. |
 | `r_glassRoomCubes` | `0` | show the room's baked cube map on glass, also without the buffer or reflections: `1` by direction, `2` lined up with the room; archived ([Glass on its own](#glass-on-its-own)) |
 | `r_glassRoomCubesIntensity` | `1` | brightness multiplier (`0` to `8`) for reflecting stages showing a baked room cube under `r_glassRoomCubes`; archived |
 | `r_surfaceRoomCubes` | `0` | show the room's baked cube map on every smooth opaque surface, also without `r_surfaceBuffer` or reflections: `1` by direction, `2` lined up with the room; archived ([Every smooth surface](#every-smooth-surface)) |
@@ -208,6 +209,15 @@ then leaves out the depth-only reflections of `r_rendererSSR` for that frame.
 
 ### Room cubes
 
+With either standalone mode on, the first eligible primary view schedules a
+cache check between frames. A change of resolution schedules another check.
+Automatic faces use `env/rooms/<map>/area<N>_auto_<map CRC>_<size>` plus the
+face suffix. A complete manual capture takes precedence at the same size.
+The check reads all six TGA headers and file lengths. A missing face,
+wrong dimensions or a short file costs one new room capture. Other rooms
+keep their files. Failed rooms use the original materials until a later load.
+
+
 Where a ray finds nothing on screen, the reflection reads the room's cube map,
 at the level its roughness asks for. Classic materials get one from
 `bakeRoomCubes`, which captures every portal area of the map from its most open
@@ -273,11 +283,22 @@ for, and weighs it with the same Fresnel, gloss and strength as the reflections.
 - On OpenGL the game leaves its direct route to the window while the setting is
   on, as the pass needs a scene target.
 
-On Windows x64, crossing the `mcc_2` portal at x = -704 from -705 to -703
-(y = 0, z = 136, pitch 18, yaw 0 and 180) with both modes at 2 and SSR off
-changed mean lower-third brightness by at most 0.44/255 on OpenGL and
-0.41/255 on Vulkan. The 64-pixel bake captured 32 rooms on each. The
-half-float slot test covers 63 visible baked areas plus the unbaked case.
+On Windows x64, both renderers captured 32 rooms at 64 pixels on `mcc_2`.
+Vulkan `levelshotProbe` recorded the camera on both sides of four portals
+with both modes at 2 and SSR off. Across x = -704, moving from -705 to -703
+(y = 0, z = 136, pitch 16), the mean absolute RGB difference between
+reflections on and off went from 3.52 to 3.48 at yaw 0 and from 3.07 to
+3.05 at yaw 180 on a 0–255 scale. The fifth portal at x = -2160 gave a
+black frame on one side even with reflections off, so it was excluded.
+
+On OpenGL, `levelshotProbe` produced identical images with the effect on
+and off. Instead, gameplay screenshots after the intro used the same x
+positions at y = 0, z = 136.5, confirmed by `getviewpos`. The reflection
+difference went from 3.68 to 3.66 at yaw 0 and stayed near 2.90 at yaw 180.
+Earlier measurements taken during the intro followed the cinematic camera
+and were discarded.
+
+The half-float slot test covers 63 visible baked areas plus the unbaked case.
 Further areas retain base lighting on opaque surfaces.
 
 Before per-area selection, GPU time per frame at 2560x1440 on an RTX 4060 Laptop GPU, Windows x64, median of

@@ -558,6 +558,7 @@
   "r_reportSilhouetteEdgeWarnings": "0",
   "r_resolutionScaleMode": "1",
   "r_resolutionScaleSharpness": "0.4",
+  "r_roomCubeResolution": "0",
   "r_rtAO": "1",
   "r_rtBounces": "2",
   "r_rtDebug": "0",

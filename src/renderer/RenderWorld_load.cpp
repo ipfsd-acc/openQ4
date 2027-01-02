@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 
 
 #include "tr_local.h"
+#include "SurfaceBuffer.h"
 #include "EmissiveFillLights.h"
 #include "OcclusionCulling.h"
 #include "Model_local.h"
@@ -2389,6 +2390,9 @@ is still useful for displaying a bare model
 */
 bool idRenderWorldLocal::InitFromMap( const char *name ) {
 	R_RenderThread_Sync( "world" );
+	if ( name != NULL && name[0] != 0 ) {
+		R_ResetRoomCubeBake( this );
+	}
 	Lexer *			src;
 	idToken			token;
 	idStr			filename;

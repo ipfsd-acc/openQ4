@@ -3002,6 +3002,9 @@
 	"#str_234470"	"Dodaje kolorowe obwódki ku krawędziom widoku 3D, jak obiektyw kamery. HUD i menu pozostają ostre. Działa od razu."
 	"#str_234471"	"Tryb VHS"
 	"#str_234472"	"Odtwarza całą grę jak zużytą kasetę wideo: rozmyte kolory, szum i zakłócenia ścieżki, z falującym, szumiącym dźwiękiem. Działa od razu."
+	"#str_234473"	"Rozdzielczość odbić otoczenia"
+	"#str_234474"	"Wył.;64;128;256;512;1024"
+	"#str_234475"	"Pokazuje odbicia pomieszczeń na szkle i błyszczących powierzchniach. Wyższa rozdzielczość wymaga więcej czasu i miejsca na dysku. Gra ponownie wykorzystuje zapisane odbicia."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Radośnie"

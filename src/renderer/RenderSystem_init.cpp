@@ -38,6 +38,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "MaterialLightingHelpers.h"
 #include "RasterSmoke.h"
 #include "SurfaceBuffer.h"
+#include <optional>
 #include "TransparencyBatch.h"
 #include "VolumetricLighting.h"
 #if !defined( OPENQ4_RENDERER_VK_MODULE ) && !defined( OPENQ4_RENDERER_GLES_MODULE )
@@ -5347,6 +5348,150 @@ static void R_BakeReflectionProbes_f( const idCmdArgs &args ) {
 	common->Printf( "bakeReflectionProbes: baked %i of %i probes at %ix%i\n", baked, probes.Num(), size, size );
 }
 
+// A manual bake stays at its original path. Automatic bakes have independent
+// names so changing quality never overwrites a player's captures.
+static idCVar r_roomCubeResolution( "r_roomCubeResolution", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
+	"automatic room cube face size: 64, 128, 256, 512 or 1024. With console-only room reflections, 0 uses existing bakes or captures at 64",
+	0, 1024 );
+
+static const idRenderWorldLocal *roomBakeWorld;
+static bool roomBakePending;
+static int roomBakeResolution = -1;
+static idList<idStr> roomBakeNames;
+
+void R_ResetRoomCubeBake( const idRenderWorldLocal *world ) {
+	roomBakeWorld = world;
+	roomBakePending = false;
+	roomBakeResolution = -1;
+	roomBakeNames.Clear();
+	R_SurfaceBuffer_ForgetRoomCubes();
+}
+
+bool R_RoomCubeImageName( const idRenderWorldLocal *world, int area, idStr &name ) {
+	// Do not send a partial manual bake to the image loader on the
+	// first frame, before the six faces have been validated.
+	if ( world == roomBakeWorld && roomBakePending ) {
+		return false;
+	}
+	if ( world == roomBakeWorld && area < roomBakeNames.Num() ) {
+		name = roomBakeNames[area];
+		return !name.IsEmpty();
+	}
+	R_SurfaceBuffer_RoomCubeName( world, area, name );
+	return true;
+}
+
+static const char *roomFaceSuffixes[6] = { "_px.tga", "_nx.tga", "_py.tga", "_ny.tga", "_pz.tga", "_nz.tga" };
+
+// TakeScreenshot writes uncompressed 24-bit TGA faces. Read only their
+// headers, and reject a missing, mixed-size or truncated set as one room.
+static bool R_RoomCubeComplete( const idStr &name, int size ) {
+	for ( int face = 0; face < 6; ++face ) {
+		idFile *file = fileSystem->OpenFileRead( va( "%s%s", name.c_str(), roomFaceSuffixes[face] ), false );
+		if ( file == NULL ) {
+			return false;
+		}
+		byte header[18];
+		const int length = file->Length();
+		const int read = file->Read( header, sizeof( header ) );
+		fileSystem->CloseFile( file );
+		if ( read != static_cast<int>( sizeof( header ) ) || header[0] != 0 || header[1] != 0 || header[2] != 2 || header[16] != 24 ) {
+			return false;
+		}
+		const int width = header[12] + 256 * header[13];
+		const int height = header[14] + 256 * header[15];
+		if ( !size ) {
+			size = width;
+		}
+		if ( size < 16 || size > 1024 || ( size & ( size - 1 ) ) || width != size || height != size || length != 18 + 3 * size * size ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+static void R_BakeRoomCubes( int size, bool here, bool automatic ) {
+	const idRenderWorldLocal *world = tr.primaryWorld;
+	// Each capture starts frames that reuse the memory tr.primaryView points into.
+	const renderView_t primary = tr.primaryRenderView;
+	const int viewArea = world->PointInArea( primary.vieworg );
+	idMat3 faceAxes[6];
+	R_SetNativeCubeAxes( faceAxes );
+	int baked = 0;
+	int asked = 0;
+	int reused = 0;
+	if ( automatic ) {
+		roomBakeNames.Clear();
+		roomBakeNames.SetNum( world->numPortalAreas );
+	}
+	bool shadowed = false;
+	std::optional<cubeCaptureScope_t> captureScope;
+	for ( int area = here ? viewArea : 0; area >= 0 && area < world->numPortalAreas; ++area ) {
+		if ( here && area != viewArea ) {
+			break;
+		}
+		renderView_t ref = primary;
+		if ( !R_SurfaceBuffer_RoomCubePoint( world, area, ref.vieworg ) ) {
+			continue;
+		}
+		++asked;
+		ref.x = ref.y = 0;
+		ref.fov_x = ref.fov_y = 90;
+		ref.width = SCREEN_WIDTH;
+		ref.height = SCREEN_HEIGHT;
+		idStr name;
+		R_SurfaceBuffer_RoomCubeName( world, area, name );
+		if ( automatic ) {
+			const bool manual = R_RoomCubeComplete( name, r_roomCubeResolution.GetInteger() == 0 ? 0 : size );
+			if ( !manual ) {
+				name.Append( va( "_auto_%08x_%i", world->mapFileCRC, size ) );
+			}
+			if ( manual || R_RoomCubeComplete( name, size ) ) {
+				roomBakeNames[area] = name;
+				++reused;
+				continue;
+			}
+		}
+		if ( !captureScope ) {
+			captureScope.emplace();
+		}
+		bool captured = true;
+		for ( int face = 0; face < 6 && captured; ++face ) {
+			ref.viewaxis = faceAxes[face];
+			tr.TakeScreenshot( size, size, va( "%s%s", name.c_str(), roomFaceSuffixes[face] ), 1, &ref );
+			// As in bakeReflectionProbes: release what the face allocated.
+			R_ToggleSmpFrame();
+			vertexCache.EndFrame();
+			R_RendererUpload_EndFrame();
+			captured = !r_screenshotCaptureFailed;
+		}
+		if ( !captured || ( automatic && !R_RoomCubeComplete( name, size ) ) ) {
+			common->Warning( "bakeRoomCubes: the capture of area %i is incomplete", area );
+			continue;
+		}
+		shadowed |= !R_SavedFileLoads( va( "%s%s", name.c_str(), roomFaceSuffixes[0] ) );
+		idImage *image = globalImages->GetImage( name );
+		if ( image != NULL ) {
+			image->Reload( true );
+		}
+		if ( world == roomBakeWorld && area < roomBakeNames.Num() ) {
+			roomBakeNames[area] = name;
+		}
+		++baked;
+	}
+	tr.primaryRenderView = primary;
+	R_SurfaceBuffer_ForgetRoomCubes();
+	if ( shadowed ) {
+		common->Warning( "bakeRoomCubes: another copy of a cube loads before the one just written" );
+	}
+	if ( automatic ) {
+		common->Printf( "bakeRoomCubes: auto %i captured, %i reused, %i failed at %ix%i\n",
+			baked, reused, asked - baked - reused, size, size );
+		return;
+	}
+	common->Printf( "bakeRoomCubes: baked %i of %i rooms at %ix%i\n", baked, asked, size, size );
+}
+
 /*
 ==================
 R_BakeRoomCubes_f
@@ -5360,7 +5505,6 @@ r_glassRoomCubes, on maps without authored reflection probes. "here" bakes only 
 ==================
 */
 static void R_BakeRoomCubes_f( const idCmdArgs &args ) {
-	static const char *suffixes[6] = { "_px.tga", "_nx.tga", "_py.tga", "_ny.tga", "_pz.tga", "_nz.tga" };
 	int size = 64;
 	bool here = false;
 	for ( int i = 1; i < args.Argc(); ++i ) {
@@ -5378,59 +5522,33 @@ static void R_BakeRoomCubes_f( const idCmdArgs &args ) {
 		common->Printf( "bakeRoomCubes: no map is being rendered\n" );
 		return;
 	}
-	const idRenderWorldLocal *world = tr.primaryWorld;
-	// Each capture starts frames that reuse the memory tr.primaryView points into.
-	const renderView_t primary = tr.primaryView->renderView;
-	const int viewArea = world->PointInArea( primary.vieworg );
-	idMat3 faceAxes[6];
-	R_SetNativeCubeAxes( faceAxes );
-	int baked = 0;
-	int asked = 0;
-	bool shadowed = false;
-	{
-		const cubeCaptureScope_t captureScope;
-		for ( int area = here ? viewArea : 0; area >= 0 && area < world->numPortalAreas; ++area ) {
-			if ( here && area != viewArea ) {
-				break;
-			}
-			renderView_t ref = primary;
-			if ( !R_SurfaceBuffer_RoomCubePoint( world, area, ref.vieworg ) ) {
-				continue;
-			}
-			++asked;
-			ref.x = ref.y = 0;
-			ref.fov_x = ref.fov_y = 90;
-			ref.width = SCREEN_WIDTH;
-			ref.height = SCREEN_HEIGHT;
-			idStr name;
-			R_SurfaceBuffer_RoomCubeName( world, area, name );
-			bool captured = true;
-			for ( int face = 0; face < 6 && captured; ++face ) {
-				ref.viewaxis = faceAxes[face];
-				tr.TakeScreenshot( size, size, va( "%s%s", name.c_str(), suffixes[face] ), 1, &ref );
-				// As in bakeReflectionProbes: release what the face allocated.
-				R_ToggleSmpFrame();
-				vertexCache.EndFrame();
-				R_RendererUpload_EndFrame();
-				captured = !r_screenshotCaptureFailed;
-			}
-			if ( !captured ) {
-				common->Warning( "bakeRoomCubes: the capture of area %i is incomplete", area );
-				continue;
-			}
-			shadowed |= !R_SavedFileLoads( va( "%s%s", name.c_str(), suffixes[0] ) );
-			idImage *image = globalImages->GetImage( name );
-			if ( image != NULL ) {
-				image->Reload( true );
-			}
-			++baked;
-		}
+	R_BakeRoomCubes( size, here, false );
+}
+
+// Arm only from a real primary view. Captures start frames themselves, so
+// consume the request between frames and clear it before the first face.
+void R_RequestRoomCubeBake( const viewDef_t *view ) {
+	if ( tr.takingScreenshot || view != tr.primaryView || view->renderWorld != roomBakeWorld || !roomBakeWorld ) {
+		return;
 	}
-	R_SurfaceBuffer_ForgetRoomCubes();
-	if ( shadowed ) {
-		common->Warning( "bakeRoomCubes: another copy of a cube loads before the one just written" );
+	// The default (reuse any manual size) and an explicit 64 are
+	// different requests even though both capture at 64.
+	roomBakePending = roomBakeResolution != r_roomCubeResolution.GetInteger();
+}
+
+void R_CheckRoomCubeBake( void ) {
+	if ( !roomBakePending || tr.takingScreenshot ) {
+		return;
 	}
-	common->Printf( "bakeRoomCubes: baked %i of %i rooms at %ix%i\n", baked, asked, size, size );
+	roomBakePending = false;
+	if ( tr.primaryWorld != roomBakeWorld || !tr.primaryWorld || !tr.primaryView ||
+			( !r_surfaceRoomCubes.GetInteger() && !r_glassRoomCubes.GetInteger() ) ) {
+		return;
+	}
+	R_RenderThread_Sync( "room cube cache" );
+	roomBakeResolution = r_roomCubeResolution.GetInteger();
+	const int size = roomBakeResolution >= 64 && !( roomBakeResolution & ( roomBakeResolution - 1 ) ) ? roomBakeResolution : 64;
+	R_BakeRoomCubes( size, false, true );
 }
 
 //============================================================================

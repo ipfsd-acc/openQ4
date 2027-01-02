@@ -18,7 +18,8 @@ stock map (hidden window, frozen game time, no synthesized input):
   a camera step and baked room cubes; the two backends against each other;
 - rooms: r_surfaceRoomCubes puts the room's baked cube on smooth surfaces, stock
   and automatic PBR ones, without r_surfaceBuffer or r_rendererSSR: nothing
-  changes without a bake, past the roughness limit or behind r_rendererSSR, 0
+  changes past the roughness limit or behind r_rendererSSR, the first view
+  bakes missing cubes, switching back to a cached size reuses them, 0
   gives the first frame back, and the two backends agree;
 - lifecycle: resize, vid_restart, multisampling, half resolution, resolution
   scale and a map change with everything on, back to the first frame;
@@ -168,8 +169,9 @@ ALONE = method(0, QUALITY, NO_AO, {'r_screenReflectionMaxRoughness': '0.6', 'r_s
                                    'g_renderFastNoPostDirect': '0'})
 ROOM_CASES = [
     ('plain', ALONE, False),
-    ('unbaked', {'r_surfaceRoomCubes': '2'}, False),
-    # Baked between these two.
+    ('cold', {'r_surfaceRoomCubes': '2', 'r_roomCubeResolution': '64'}, False),
+    ('larger', {'r_roomCubeResolution': '128'}, False),
+    ('cached', {'r_roomCubeResolution': '64'}, False),
     ('direction', {'r_surfaceRoomCubes': '1'}, False),
     ('walls', {'r_surfaceRoomCubes': '2'}, False),
     ('walls-moved', {}, True),
@@ -580,7 +582,6 @@ def compare_reflections(gl: dict, vk: dict) -> dict:
 
 def run_rooms(args, backend: str, pose_name: str) -> dict:
     lines = captures(ROOM_CASES, POSES[pose_name][1], 12)
-    lines.insert(next(i for i, line in enumerate(lines) if marker('direction') in line) - 1, 'bakeRoomCubes 128 here\nwait 24')
     result = launch(args, args.runtime_root, backend, pose_name, f'rooms-{backend}-{pose_name}', lines, {'g_autoExecAfterMapLoadDelayMs': '0'})
     failures = list(result['failures'])
     images = {name: load(result, name, 'RGB') for name, _, _ in ROOM_CASES}
@@ -588,7 +589,11 @@ def run_rooms(args, backend: str, pose_name: str) -> dict:
     if missing:
         return {'failures': failures + [f'missing captures: {", ".join(missing)}']}
     drew = {name for name, _, _ in ROOM_CASES if 'room cube on every smooth surface' in state(result, name)}
-    expected = {'direction', 'walls', 'walls-moved', 'matte', 'alone', 'roughness', 'kind', 'buffered', 'occluded', 'automatic-walls', 'automatic-alone'}
+    captures_by_size = re.findall(r'bakeRoomCubes: auto (\d+) captured, (\d+) reused, (\d+) failed at (\d+)x', result['log'])
+    count = captures_by_size[0][0] if captures_by_size else '0'
+    if count == '0' or captures_by_size != [(count, '0', '0', '64'), (count, '0', '0', '128'), ('0', count, '0', '64')]:
+        failures.append(f'expected two complete bakes and a cache hit: {captures_by_size}')
+    expected = {'cold', 'larger', 'cached', 'direction', 'walls', 'walls-moved', 'matte', 'alone', 'roughness', 'kind', 'buffered', 'occluded', 'automatic-walls', 'automatic-alone'}
     if drew != expected:
         failures.append(f'the room pass drew in {sorted(drew)}, not {sorted(expected)}')
     world = (images['kind'].max(axis=2) > 127) & (images['kind'][..., 0] < 127)
@@ -606,9 +611,9 @@ def run_rooms(args, backend: str, pose_name: str) -> dict:
                'lined up against by direction': change('walls', 'direction', world), 'automatic materials': change('automatic-walls', 'automatic', world),
                'rough surfaces': change('walls', 'plain', rough), 'nothing smooth enough': change('matte', 'plain', everywhere),
                'the buffer on too': change('buffered', 'walls', everywhere), 'over occlusion': change('occluded', 'occluded-plain', world),
-               'behind rays': change('rays-walls', 'rays', everywhere), 'without a bake': change('unbaked', 'plain', everywhere),
+               'behind rays': change('rays-walls', 'rays', everywhere), 'cache replay': change('cached', 'cold', everywhere),
                'off again': change('plain-again', 'plain', everywhere)}
-    for name in ('rough surfaces', 'nothing smooth enough', 'the buffer on too', 'behind rays', 'without a bake', 'off again'):
+    for name in ('rough surfaces', 'nothing smooth enough', 'the buffer on too', 'behind rays', 'cache replay', 'off again'):
         if metrics[name]['changed']:
             failures.append(f'{name}: {metrics[name]}')
     for name in ('by direction', 'lined up', 'lined up against by direction', 'automatic materials', 'over occlusion'):

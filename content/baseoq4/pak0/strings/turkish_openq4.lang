@@ -2938,6 +2938,9 @@
 	"#str_234470"	"3D görüntünün kenarlarına doğru, kamera merceğindeki gibi renk saçakları ekler. HUD ve menüler net kalır. Hemen uygulanır."
 	"#str_234471"	"VHS Modu"
 	"#str_234472"	"Tüm oyunu eskimiş bir video kaset gibi oynatır: dağılan renkler, parazit ve izleme çizgileri, dalgalanan ve tıslayan ses. Hemen uygulanır."
+	"#str_234473"	"Oda yansıma çözünürlüğü"
+	"#str_234474"	"Kapalı;64;128;256;512;1024"
+	"#str_234475"	"Odayı cam ve parlak yüzeylere yansıtır. Yüksek değerler daha fazla zaman ve disk alanı gerektirir. Kaydedilen yansımalar yeniden kullanılır."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Mutlu"

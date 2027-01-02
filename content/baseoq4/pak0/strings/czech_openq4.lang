@@ -2938,6 +2938,9 @@
 	"#str_234470"	"Přidává barevné lemy směrem k okrajům 3D pohledu jako objektiv kamery. HUD a nabídky zůstávají ostré. Projeví se okamžitě."
 	"#str_234471"	"Režim VHS"
 	"#str_234472"	"Přehrává celou hru jako opotřebovanou videokazetu: rozmazané barvy, šum a rušivé pruhy, s kolísavým a šumícím zvukem. Projeví se okamžitě."
+	"#str_234473"	"Rozlišení odrazů v místnosti"
+	"#str_234474"	"Vypnuto;64;128;256;512;1024"
+	"#str_234475"	"Zobrazí odrazy místnosti na skle a lesklých površích. Vyšší rozlišení vyžaduje více času a místa na disku. Hra uložené odrazy znovu použije."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Šťastně"

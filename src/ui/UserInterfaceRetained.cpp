@@ -484,6 +484,7 @@ const PlayerSetting* FindPlayerSetting(const std::string& cvar) {
 		// follows from the next frame (screen-space reflections and bounce
 		// light, Vulkan ray tracing, dynamic resolution, GPU skinning,
 		// character mesh refinement).
+		{"r_roomCubeResolution",{0,0,1024,true,{},{0,64,128,256,512,1024}}},
 		{"r_rendererSSR",{1}},
 		{"r_rendererSSGI",{1}},{"r_rayTracing",{0,0,2,true,{},{0,1,2}}},{"r_rendererDynamicResolution",{1}},
 		{"r_dynamicResolutionMinScale",{0,50,85,true,{},{50,60,70,75,85}}},
@@ -2286,6 +2287,11 @@ bool idUserInterfaceRetained::DispatchApplicationActions(const char* command, bo
 			} else if (accepted && setting->integer) {
 				cvarSystem->SetCVarInteger(cvar.c_str(),static_cast<int>(std::get<double>(value)));
 				accepted = cvarSystem->GetCVarInteger(cvar.c_str()) == static_cast<int>(std::get<double>(value));
+				if (accepted && cvar == "r_roomCubeResolution") {
+					const int mode = std::get<double>(value) > 0 ? 2 : 0;
+					cvarSystem->SetCVarInteger("r_glassRoomCubes", mode);
+					cvarSystem->SetCVarInteger("r_surfaceRoomCubes", mode);
+				}
 			} else if (accepted) {
 				cvarSystem->SetCVarFloat(cvar.c_str(),static_cast<float>(std::get<double>(value)));
 				accepted = cvarSystem->GetCVarFloat(cvar.c_str()) == static_cast<float>(std::get<double>(value));

@@ -1276,6 +1276,14 @@ def system_document(touch: bool = False) -> dict:
                  "r_chromaticAberration", "r_vhs"):
         doc.actions[f"set.{cvar}"] = {"operation": "settings.player.set", "input": "boolean",
                                       "arguments": {"cvar": cvar, "value": {"input": "value"}}}
+    doc.actions["set.r_roomCubeResolution"] = {"operation": "settings.player.set", "input": "number",
+                                               "arguments": {"cvar": "r_roomCubeResolution", "value": {"input": "value"}}}
+    rooms_on = op("||", op(">", live_setting("r_surfaceRoomCubes", "number"), 0),
+                  op(">", live_setting("r_glassRoomCubes", "number"), 0))
+    room_size = op("select", rooms_on, op("max", live_setting("r_roomCubeResolution", "number"), 64), 0)
+    room_cubes = choice(doc, "settings_room_cubes", "#str_234473", x, "set.r_roomCubeResolution", room_size,
+                        listed("#str_234474", (0, 64, 128, 256, 512, 1024)))
+    gate(doc, "settings_room_cubes", both(LIVE, screen_lighting), opacity=dim(screen_lighting, 0.45))
     contact_shadows = row(doc, "settings_contact_shadows", "#str_234359", "toggle", x,
                           value=live_setting("r_contactShadows", "boolean"), action="set.r_contactShadows")
     skin_subsurface = row(doc, "settings_skin_subsurface", "#str_234361", "toggle", x,
@@ -1354,7 +1362,7 @@ def system_document(touch: bool = False) -> dict:
         ("effects", "#str_229963", [
             [heading("#str_232546"), toggles["settings_shadows"], self_shadow, toggles["settings_volumetrics"], contact_shadows,
              skin_subsurface, decal_lit_highlights, decal_surface_response, irradiance, preload, preload_help, preload_status],
-            [heading("#str_232547"), toggles["settings_bloom"], toggles["settings_ssao"], toggles["settings_tonemap"],
+            [heading("#str_232547"), toggles["settings_bloom"], toggles["settings_ssao"], room_cubes, toggles["settings_tonemap"],
              toggles["settings_motionblur"], toggles["settings_depthoffield"], chromatic_aberration, crt, vhs]]),
         ("experimental", "#str_233584", [
             [heading("#str_233585"), ssr, ssgi, ray_tracing, ray_tracing_status, experimental_note],

@@ -214,6 +214,7 @@ TOOLTIPS = {
     "settings_depthoffield": "#str_233107",
     "settings_chromatic_aberration": "#str_234470",
     "settings_crt": "#str_233108",
+    "settings_room_cubes": "#str_234475",
     "settings_vhs": "#str_234472",
     "settings_ssr": "#str_233599",
     "settings_ssgi": "#str_233600",

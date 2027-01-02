@@ -532,18 +532,17 @@ between a quarter longer and a little over twice as long. See
 
 On Vulkan, PBR materials near doorways no longer lose their baked light.
 
-## Unreleased — The room in its windows
+## Unreleased — Room reflections
 
-`r_glassRoomCubes 2` makes each pane reflect its own room, lined up
-with its walls, once `bakeRoomCubes` has captured the map. It works without
-screen-space reflections, on OpenGL and Vulkan, and is off by default. `1` leaves
-out the lining up. See
-[advanced screen-space lighting](../user/advanced-screen-space-lighting.md).
+Choose **Settings → Display → Effects → Room Cubemap Resolution** to see each
+room reflected in its windows, floors and polished metal. Crossing a doorway
+keeps reflections on the surfaces they belong to. This works on OpenGL and
+Vulkan with screen-space reflections off.
 
-`r_surfaceRoomCubes 2` does the same for glossy, metallic and PBR surfaces,
-including automatic PBR materials. Crossing a doorway no longer switches every
-reflection at once. The setting is off by default. For performance details,
-see [the surface buffer](surface-buffer.md#every-smooth-surface).
+Start at **64**. The first visit captures each room and saves the pictures
+for later visits. Higher settings take more time and disk space. The option
+is off by default. See [room reflections](../user/advanced-screen-space-lighting.md#the-room-in-its-windows)
+for sizes and separate glass and surface controls.
 
 `bakeRoomCubes` and `bakeReflectionProbes` no longer write some pictures under a
 wrong name on maps with many rooms. Bake such a map again.

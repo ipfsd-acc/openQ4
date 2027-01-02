@@ -2952,6 +2952,9 @@
 	"#str_234470"	"Aggiunge frange di colore verso i bordi della vista 3D, come l'obiettivo di una telecamera. HUD e menu restano nitidi. Ha effetto immediato."
 	"#str_234471"	"Modalità VHS"
 	"#str_234472"	"Riproduce tutto il gioco come una videocassetta consumata: colori sbavati, rumore e righe di tracking, con audio instabile e fruscio. Ha effetto immediato."
+	"#str_234473"	"Risoluzione riflessi locali"
+	"#str_234474"	"No;64;128;256;512;1024"
+	"#str_234475"	"Riflette ogni stanza sul vetro e sulle superfici lucide. Valori alti richiedono più tempo e spazio su disco. I riflessi salvati vengono riutilizzati."
 
 	// Facial-animation cues (stage directions)
 	"#str_cue_happy"	"Felice"
